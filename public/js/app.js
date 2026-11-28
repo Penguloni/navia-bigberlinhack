@@ -3,6 +3,7 @@
 // Navia steht als 3D-Modell in der Farbe, die die Familie gekauft hat (wie ein Auto in der BMW-App).
 
 import { spiele } from '/js/schmetterling.js';
+import { zeigeAnruf } from '/js/anruf.js';
 
 const $ = (id) => document.getElementById(id);
 const { t, lang, uhr, FARBEN } = window.Navia;
@@ -731,6 +732,8 @@ function starte() {
     zeigeStatus(s);
   });
   quelle.addEventListener('praesenz', (e) => zeigePraesenz(JSON.parse(e.data)));
+  // Navia ruft Anna an (Demo ohne echte Telefonnummer): das Handy klingelt in der App
+  quelle.addEventListener('anruf', (e) => zeigeAnruf(JSON.parse(e.data)));
   quelle.onerror = async () => {
     const ich = await fetch('/api/login/ich').then((a) => a.json()).catch(() => ({ angemeldet: true }));
     if (!ich.angemeldet) { quelle.close(); zeige('login'); }

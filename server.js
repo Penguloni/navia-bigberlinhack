@@ -222,13 +222,21 @@ function merke(role, text) {
 // ---------------------------------------------------------------
 let meldungLaeuft = false;
 
+// Demo-Anruf: Ohne Vonage-Nummer klingelt Annas Familien-App (sichtbar auf der Bühne).
+// Nur, wenn die App gerade offen ist; sonst zählt es nicht als Anruf.
+function demoAnruf(text, lang, grund) {
+  if (!S.demoAnruf || zuhoerer.familie.size === 0) return false;
+  sende('familie', 'anruf', { text, sprache: lang, grund });
+  return true;
+}
+
 async function notfallMelden() {
   const st = speicher.holeStatus();
   if (!st.notfall) return false;
   if (st.notfall.gemeldet) return true;
   if (netz.istOffline() || meldungLaeuft) return false;
   const telefon = speicher.holeProfil().notfallTelefon || S.familieTelefon; // Notfallkontakt aus der App, sonst Anna
-  if (!telefon) {
+  if (!telefon && !(S.demoAnruf && zuhoerer.familie.size)) {
     console.log('Notfall: kein Notfallkontakt (App) und kein ANNA_TELEFON in schluessel.txt, kein Anruf möglich');
     return false;
   }
@@ -242,8 +250,10 @@ async function notfallMelden() {
         await vonage.rufeAn(telefon, sprache.satz('anrufAnsage', lang, n), lang);
         wege.push('anruf');
       } catch (f) { console.log('Notruf-Anruf:', f.message); }
+    } else if (demoAnruf(sprache.satz('anrufAnsage', lang, n), lang, 'notfall')) {
+      wege.push('anruf'); // Demo: Annas App klingelt (kein echter Telefonanruf eingerichtet)
     }
-    if (vonage.eingerichtet()) {
+    if (telefon && vonage.eingerichtet()) {
       try {
         await vonage.sendeSms(telefon, sprache.satz('smsNotfall', lang, n));
         wege.push('sms');
@@ -266,14 +276,16 @@ async function rueckrufBitten(lang) {
   if (netz.istOffline()) return false;
   if (Date.now() - letzterRueckruf < 5 * 60 * 1000) return true; // gerade erst Bescheid gegeben
   const telefon = speicher.holeProfil().notfallTelefon || S.familieTelefon;
-  if (!telefon) return false;
   const n = namen();
   let weg = null;
   if (vonage.anrufEingerichtet()) {
     try { await vonage.rufeAn(telefon, sprache.satz('anrufRueckruf', lang, n), lang); weg = 'anruf'; } catch (f) { console.log('Rückruf-Anruf:', f.message); }
+  } else if (demoAnruf(sprache.satz('anrufRueckruf', lang, n), lang, 'rueckruf')) {
+    weg = 'anruf';
   }
-  if (!weg && vonage.eingerichtet()) {
-    try { await vonage.sendeSms(telefon, sprache.satz('smsRueckruf', lang, n)); weg = 'sms'; } catch (f) { console.log('Rückruf-SMS:', f.message); }
+  if (telefon && vonage.eingerichtet()) {
+    // SMS zusätzlich (auch nach dem Demo-Anruf), damit Anna es sicher mitbekommt
+    try { await vonage.sendeSms(telefon, sprache.satz('smsRueckruf', lang, n)); weg = weg || 'sms'; } catch (f) { console.log('Rückruf-SMS:', f.message); }
   }
   if (!weg) return false;
   letzterRueckruf = Date.now();
@@ -622,6 +634,7 @@ async function route(anfrage, antwort) {
   if (methode === 'GET' && weg === '/navia') return dateiSenden(antwort, 'navia.html');
   if (methode === 'GET' && weg === '/app') return dateiSenden(antwort, 'app.html');
   if (methode === 'GET' && weg === '/stimmen') return dateiSenden(antwort, 'stimmen.html'); // Stimmen-Probe für Navia
+  if (methode === 'GET' && weg === '/pruefstand') return dateiSenden(antwort, 'pruefstand.html'); // Lärmtest (Messung)
   if (methode === 'GET' && weg === '/verbinden') return dateiSenden(antwort, 'verbinden.html'); // Entwurf: Pop-up zum Verbinden
   if (methode === 'GET' && !weg.startsWith('/api/')) return dateiSenden(antwort, weg.slice(1));
 
@@ -761,6 +774,15 @@ async function route(anfrage, antwort) {
     const satzText = String(text || '').trim().slice(0, 1000);
     if (!satzText) return json(antwort, 400, { fehler: 'Kein Text' });
     return json(antwort, 200, await verarbeiteSatz(satzText, lang));
+  }
+
+  // Prüfstand (Lärmtest): nur einordnen, ohne Folgen (keine SMS, kein Alarm, kein Verlauf)
+  if (methode === 'POST' && weg === '/api/test/absicht') {
+    const { text } = await leseJson(anfrage);
+    const erkannt = await absicht.erkenneAbsicht(String(text || '').slice(0, 500));
+    const wunsch = sprache.hilfeWunsch(text);
+    const label = erkannt.label !== 'NOTFALL' && (wunsch === 'notfall' || wunsch === 'notfall112') ? 'NOTFALL' : erkannt.label;
+    return json(antwort, 200, { label, quelle: erkannt.quelle, ms: erkannt.ms });
   }
 
   // Nur zum Vergleichen von Gemini-Modellen (eval/modelle): eine Antwort ohne Verlauf und ohne Folgen

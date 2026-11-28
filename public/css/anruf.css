@@ -1,0 +1,42 @@
+/* Eingehender Anruf von Navia (Demo in der Familien-App) */
+.anruf {
+  position: fixed; inset: 0; z-index: 1000; display: flex; flex-direction: column; align-items: center;
+  padding: 96px 28px 36px; text-align: center; color: #F4EEE3;
+  background: radial-gradient(ellipse 120% 70% at 50% 25%, #4B2A42, #1E1520 70%);
+  animation: anruf-rein .35s ease-out;
+}
+.anruf.weg { opacity: 0; transition: opacity .35s; }
+.anruf-bild {
+  width: 112px; height: 112px; border-radius: 50%; display: grid; place-items: center;
+  background: radial-gradient(circle at 40% 35%, #FFF8EA, #E2D4BA);
+  box-shadow: 0 0 0 10px rgba(240, 180, 130, .18), 0 0 0 22px rgba(240, 180, 130, .08);
+  animation: anruf-puls 1.6s ease-in-out infinite;
+}
+.anruf-bild img { width: 46%; opacity: .85; }
+.anruf-name { margin: 26px 0 0; font-size: 34px; font-weight: 700; }
+.anruf-wo { margin: 4px 0 0; font-size: 17px; color: #C9B8A8; }
+.anruf-zustand { margin: 18px 0 0; font-size: 16px; color: #F0B482; }
+.anruf-knoepfe { margin-top: auto; display: flex; gap: 64px; justify-content: center; }
+.anruf-knoepfe button {
+  width: 76px; height: 76px; border-radius: 50%; border: 0; color: #fff; font-size: 0;
+  position: relative; cursor: pointer;
+}
+.anruf-knoepfe button::after { position: absolute; left: 50%; top: calc(100% + 10px); transform: translateX(-50%); font-size: 14px; white-space: nowrap; color: #E6D9CB; }
+.anruf-nein { background: #D9483B; }
+.anruf-nein::after { content: attr(aria-label); }
+.anruf-ja { background: #4E9A5B; }
+.anruf-ja::before { animation: anruf-wackeln 1.2s ease-in-out infinite; }
+.anruf-nein::before, .anruf-ja::before {
+  content: ""; position: absolute; inset: 22px; background: #fff;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+.anruf-nein::before { transform: rotate(135deg); }
+.anruf-ja::after { content: attr(data-text); }
+.anruf.laeuft .anruf-bild { animation: none; box-shadow: 0 0 0 10px rgba(159, 194, 154, .25); }
+.anruf-hinweis { margin: 46px 0 0; font-size: 12px; color: #9C8B7E; max-width: 280px; }
+
+@keyframes anruf-rein { from { opacity: 0; transform: translateY(12px); } }
+@keyframes anruf-puls { 50% { box-shadow: 0 0 0 16px rgba(240, 180, 130, .22), 0 0 0 32px rgba(240, 180, 130, .06); } }
+@keyframes anruf-wackeln { 0%, 100% { transform: rotate(0); } 10%, 30% { transform: rotate(-9deg); } 20%, 40% { transform: rotate(9deg); } 50% { transform: rotate(0); } }
+@media (prefers-reduced-motion: reduce) { .anruf, .anruf-bild, .anruf-ja::before { animation: none; } }

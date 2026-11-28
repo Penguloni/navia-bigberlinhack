@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Navia noise test</title>
+  <link rel="icon" href="/img/favicon.png">
+  <link rel="stylesheet" href="/css/stimmen.css">
+</head>
+<body>
+  <h1>Does Navia still hear an emergency when the TV is on?</h1>
+  <p>Each sentence is spoken in Navia's voice, mixed with TV talk (three other voices) at different loudness, then sent through the real pipeline: Gradium speech recognition, then the local safety model. Nothing is sent to the family.</p>
+  <p><button type="button" id="start">Start test</button> <span id="stand"></span></p>
+  <pre id="ergebnis"></pre>
+  <script src="/js/pruefstand.js"></script>
+</body>
+</html>
