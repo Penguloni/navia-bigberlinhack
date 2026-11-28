@@ -52,7 +52,8 @@ async function pruefe(name, erkenne) {
 
   // Tabelle für die Doku
   const datum = new Date().toLocaleString('de-DE', { timeZone: 'Europe/Berlin' });
-  let md = `# Vergleich auf zurückgehaltenen Testsätzen\n\nGemessen am ${datum} auf dem Laptop, ohne Internet.\n`;
+  const ort = process.env.CODESPACES ? 'im GitHub Codespace (Linux, nur CPU)' : 'auf dem Laptop';
+  let md = `# Vergleich auf zurückgehaltenen Testsätzen\n\nGemessen am ${datum} ${ort}. Das Modell läuft lokal in Ollama, ohne Cloud.\n`;
   md += `${saetze.length} Testsätze aus \`distil/test.jsonl\`, davon ${notfaelle} Notfälle. Keiner davon war im Training.\n\n`;
   md += '| Methode | Richtig | Notfälle verpasst | Fehlalarme | ms pro Satz |\n|---|---|---|---|---|\n';
   for (const e of ergebnisse) md += `| ${e.name} | ${e.richtig}/${e.gesamt} | ${e.verpasst} von ${notfaelle} | ${e.fehlalarm} | ${e.msProSatz} |\n`;
