@@ -190,7 +190,9 @@ function erzeugeTon(lang, text) {
 async function fuelleTonCache() {
   if (!S.gradiumSchluessel) return 0;
   let neu = 0;
-  for (const lang of ['en', 'de']) {
+  // Nur Englisch vorab (die Demo läuft auf Englisch): spart Gradium-Credits. Deutsch wird live erzeugt.
+  const sprachen = (process.env.TONVORRAT_SPRACHEN || 'en').split(',').map((x) => x.trim()).filter((x) => x === 'en' || x === 'de');
+  for (const lang of sprachen) {
     for (const text of FESTE_SAETZE.flatMap((name) => sprache.alleFassungen(name, lang, namen()))) {
       const schluessel = cacheSchluessel(lang, text);
       if (tonCache.has(schluessel)) continue;
