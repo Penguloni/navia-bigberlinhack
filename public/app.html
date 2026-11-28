@@ -187,9 +187,8 @@
     <section class="ansicht" id="ansichtFarben" hidden>
       <button type="button" class="zurueck" id="farbenZurueck"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg><span data-t="a.zurueck"></span></button>
       <h1 class="wort klein-wort" id="entdeckenWort"></h1>
-      <div class="modelle" role="tablist" id="modelle">
+      <div class="modelle" role="tablist" id="modelle" hidden>
         <button type="button" role="tab" data-modell="navia" aria-selected="true">Navia</button>
-        <button type="button" role="tab" data-modell="mini" aria-selected="false">Navia Mini</button>
       </div>
       <figure class="geraet-foto gross" id="ausstellungNavia">
         <img id="ersatzNavia" src="/img/geraet-strick/abendpflaume.webp" alt="Navia">
@@ -269,15 +268,13 @@
       <div class="karte vertrag-karte" id="vertragKarte"></div>
 
       <!-- Modelle und Farben -->
-      <h2 class="abschnitt-gross" data-t="a.modelleTitel"></h2>
+      <h2 class="abschnitt-gross" data-t="a.modellEinzel"></h2>
       <div class="liste karte" id="modellListe"></div>
 
       <h2 class="abschnitt-gross" data-t="a.farbenTitel"></h2>
       <div class="farb-raster" id="farbRaster"></div>
       <button type="button" class="farb-hinweis" id="farbHinweis"><b data-t="a.unzufrieden"></b><small data-t="a.unzufriedenText"></small></button>
 
-      <h2 class="abschnitt-gross" data-t="a.partner"></h2>
-      <ul class="partner-liste karte" id="partnerListe"></ul>
     </section>
 
     <!-- Unteres Blatt für Details, Nachricht und Bearbeiten -->

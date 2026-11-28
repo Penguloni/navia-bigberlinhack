@@ -870,3 +870,30 @@ body, button, input, textarea { font-family: var(--text); }
 .tarif-wahl > span:first-child { display: grid; gap: 2px; }
 .tarif-wahl b { font-family: var(--anzeige); font-weight: 700; font-size: 17px; }
 .tarif-wahl.gewaehlt { border-color: var(--braun); }
+
+/* ---------- Feedback Lean 28.11. (abends) ---------- */
+/* Gewählte Stimme deutlich zeigen: Salbei-Rahmen, zarter Salbei-Grund, runder Haken */
+.stimme[data-gewaehlt="true"] { border: 2.5px solid var(--salbei-tief); background: color-mix(in srgb, var(--salbei) 16%, var(--papier)); }
+.stimme-wahl { grid-template-columns: 26px 1fr; align-items: center; column-gap: 12px; }
+.stimme-texte { display: grid; gap: 2px; }
+.stimme-punkt { width: 24px; height: 24px; border-radius: 50%; border: 2px solid var(--linie); display: grid; place-items: center; background: var(--papier); }
+.stimme-punkt svg { width: 15px; height: 15px; fill: none; stroke: var(--papier); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; opacity: 0; }
+.stimme[data-gewaehlt="true"] .stimme-punkt { background: var(--salbei-tief); border-color: var(--salbei-tief); }
+.stimme[data-gewaehlt="true"] .stimme-punkt svg { opacity: 1; }
+
+/* Tarife nebeneinander: der empfohlene steht in der Mitte und ist hervorgehoben */
+.tarif-raster { display: grid; grid-template-columns: 1fr 1.12fr 1fr; gap: 8px; align-items: center; margin: 4px 0 14px; }
+.tarif-raster .tarif-wahl { display: grid; justify-items: center; align-content: start; gap: 6px; margin: 0; padding: 16px 8px; text-align: center; border: 2px solid var(--linie); background: var(--papier); }
+.tarif-raster .tarif-name { font-family: var(--anzeige); font-size: 14px; line-height: 1.2; min-height: 2.4em; display: grid; place-items: center; }
+.tarif-preis { display: grid; gap: 0; }
+.tarif-preis b { font-family: var(--anzeige); font-size: 22px; font-weight: 700; }
+.tarif-preis small, .tarif-info { font-size: 12px; color: var(--weich); line-height: 1.3; }
+.tarif-band { font-style: normal; font-size: 11px; font-weight: 700; letter-spacing: .02em; padding: 4px 10px; border-radius: 8px; background: var(--papier); color: var(--salbei-tief); }
+.tarif-raster .tarif-wahl.empfohlen { padding: 22px 8px; background: var(--salbei-tief); border-color: var(--salbei-tief); color: var(--papier); box-shadow: 0 10px 24px rgba(67, 39, 18, .18); }
+.tarif-raster .tarif-wahl.empfohlen small { color: color-mix(in srgb, var(--papier) 82%, transparent); }
+.tarif-raster .tarif-wahl.gewaehlt { border-color: var(--braun); }
+.tarif-raster .tarif-wahl.empfohlen.gewaehlt { box-shadow: 0 0 0 3px var(--braun), 0 10px 24px rgba(67, 39, 18, .18); }
+
+/* Medizin: Präparat, Stärke, Anzahl und Hinweis */
+.med-dosis { font-size: 13px; font-weight: 700; color: var(--braun); }
+.med-hinweis { font-size: 13px; color: var(--weich); }

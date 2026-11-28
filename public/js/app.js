@@ -552,7 +552,13 @@ function zeigeMedizin() {
     const zeit = el('b', 'med-zeit', m.uhrzeit);
     const text = el('span', 'med-text');
     const name = lang === 'de' ? m.name : (m.nameEn || m.name);
-    text.append(el('b', '', name.charAt(0).toUpperCase() + name.slice(1)), el('small', 'med-zustand', zustand[1]));
+    text.append(el('b', '', name.charAt(0).toUpperCase() + name.slice(1)));
+    // Details für die Familie: "Ramipril 5 mg · 1 Tablette" und ein Hinweis
+    const dosis = [m.staerke, m.anzahl ? t.a.stueck(m.anzahl) : ''].filter(Boolean).join(' · ');
+    if (dosis) text.append(el('small', 'med-dosis', dosis));
+    const hinweis = lang === 'de' ? m.hinweis : (m.hinweisEn || m.hinweis);
+    if (hinweis) text.append(el('small', 'med-hinweis', hinweis));
+    text.append(el('small', 'med-zustand', zustand[1]));
     const aktionen = el('span', 'med-aktionen');
     if (zustand[0] !== 'genommen') aktionen.append(knopf(t.a.erinnernJetzt, 'mini-knopf', () => erinnereJetzt(m.id)));
     const bearbeiten = knopf('', 'icon-knopf', () => bearbeiteMedizin(m));
@@ -580,13 +586,27 @@ function bearbeiteMedizin(m) {
     const zeit = el('input', 'sheet-feld'); zeit.type = 'time'; zeit.value = m?.uhrzeit || '08:00';
     const l1 = el('label', 'sheet-label'); l1.append(el('span', '', t.a.medName), name);
     const l2 = el('label', 'sheet-label'); l2.append(el('span', '', t.a.medUhrzeit), zeit);
+    const staerke = el('input', 'sheet-feld'); staerke.type = 'text'; staerke.maxLength = 60; staerke.placeholder = t.a.medStaerkeBeispiel; staerke.value = m?.staerke || '';
+    const anzahl = el('select', 'sheet-feld');
+    for (const n of ['½', '1', '2', '3', '4']) { const o = el('option', '', t.a.stueck(n)); o.value = n; anzahl.append(o); }
+    anzahl.value = m?.anzahl || '1';
+    const hinweis = el('input', 'sheet-feld'); hinweis.type = 'text'; hinweis.maxLength = 80; hinweis.placeholder = t.a.medHinweisBeispiel; hinweis.value = m ? (lang === 'de' ? (m.hinweis || '') : (m.hinweisEn || m.hinweis || '')) : '';
+    const l3 = el('label', 'sheet-label'); l3.append(el('span', '', t.a.medStaerke), staerke);
+    const l4 = el('label', 'sheet-label'); l4.append(el('span', '', t.a.medAnzahl), anzahl);
+    const l5 = el('label', 'sheet-label'); l5.append(el('span', '', t.a.medHinweis), hinweis);
     const speichern = knopf(t.speichern, 'haupt breit', () => {
       if (!name.value.trim() || !zeit.value) return name.focus();
       const liste = (profil?.medizin || []).filter((x) => !m || x.id !== m.id);
-      const eintrag = { id: m?.id || 'm' + Date.now(), uhrzeit: zeit.value, name: lang === 'de' ? name.value.trim() : (m?.name || name.value.trim()), nameEn: lang === 'de' ? (m?.nameEn || name.value.trim()) : name.value.trim() };
+      const h = hinweis.value.trim();
+      const eintrag = {
+        id: m?.id || 'm' + Date.now(), uhrzeit: zeit.value,
+        name: lang === 'de' ? name.value.trim() : (m?.name || name.value.trim()), nameEn: lang === 'de' ? (m?.nameEn || name.value.trim()) : name.value.trim(),
+        staerke: staerke.value.trim(), anzahl: anzahl.value,
+        hinweis: lang === 'de' ? h : (m?.hinweis || h), hinweisEn: lang === 'de' ? (m?.hinweisEn || h) : h,
+      };
       speichereMedizin([...liste, eintrag], t.a.medGespeichert);
     });
-    ziel.append(l1, l2, speichern);
+    ziel.append(l1, l3, l4, l2, l5, speichern);
     if (!neu) ziel.append(knopf(t.a.loeschen, 'leise rot', () => speichereMedizin((profil?.medizin || []).filter((x) => x.id !== m.id), t.a.medGeloescht)));
   });
 }
@@ -707,9 +727,14 @@ function zeigeStimmen() {
   $('stimmen').replaceChildren(...Object.entries(t.a.stimmen).map(([id, [name, wer]]) => {
     const karte = el('div', 'stimme karte');
     karte.dataset.gewaehlt = String(id === stimmeGewaehlt);
-    const waehlen = knopf('', 'stimme-wahl', () => { stimmeGewaehlt = id; zeigeStimmen(); });
+    const waehlen = knopf('', 'stimme-wahl', () => { stimmeGewaehlt = id; zeigeStimmen(); speichereEinrichten(); });
     waehlen.setAttribute('aria-pressed', String(id === stimmeGewaehlt));
-    waehlen.append(el('b', '', name), el('small', '', id === stimmeGewaehlt ? `${t.a.gewaehlt} · ${wer}` : wer));
+    // Runder Auswahlpunkt links: leer oder Salbei mit Haken
+    const punkt = el('i', 'stimme-punkt');
+    punkt.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 12.5 4 4 8-9"/></svg>';
+    const texte = el('span', 'stimme-texte');
+    texte.append(el('b', '', name), el('small', '', id === stimmeGewaehlt ? `${t.a.gewaehlt} · ${wer}` : wer));
+    waehlen.append(punkt, texte);
     const hoeren = knopf(t.a.anhoeren, 'mini-knopf hoeren', () => hoereProbe(id, hoeren));
     karte.append(waehlen, hoeren);
     return karte;
@@ -752,14 +777,29 @@ async function fuelleEinrichten() {
   for (const feld of $('profilForm').elements) if (feld.name && profil[feld.name] !== undefined) feld.value = profil[feld.name];
 }
 
-$('speichern').addEventListener('click', async () => {
+// Speichert alles aus "Einrichten". Vorher ging das nur mit dem Knopf ganz unten,
+// wer ihn übersah, verlor Notfallkontakt und Profil beim Wechsel der Ansicht.
+let autoZeit = null;
+async function speichereEinrichten(meldung = t.a.autoGespeichert) {
+  clearTimeout(autoZeit);
+  autoZeit = null;
   const daten = Object.fromEntries(new FormData($('profilForm')));
   Object.assign(daten, { naviaName: $('naviaName').value.trim(), notfallName: $('notfallName').value.trim(), notfallTelefon: $('notfallTelefon').value.trim(), stimme: stimmeGewaehlt });
   try {
     profil = await post('/api/familie/profil', daten);
-    toast(t.a.gespeichert);
+    if (meldung) toast(meldung);
   } catch (fehler) { toast(fehler.message); }
-});
+}
+function spaeterSpeichern() { clearTimeout(autoZeit); autoZeit = setTimeout(() => speichereEinrichten(), 900); }
+for (const id of ['naviaName', 'notfallName', 'notfallTelefon']) {
+  $(id).addEventListener('input', spaeterSpeichern);
+  $(id).addEventListener('change', () => speichereEinrichten());
+}
+$('profilForm').addEventListener('input', spaeterSpeichern);
+$('profilForm').addEventListener('change', () => speichereEinrichten());
+// Wird die Seite verlassen, solange noch etwas offen ist: sofort speichern
+document.addEventListener('visibilitychange', () => { if (document.hidden && autoZeit) speichereEinrichten(null); });
+$('speichern').addEventListener('click', () => speichereEinrichten(t.a.gespeichert));
 
 // ---------- Service: Einblicke, Modelle, Farben (einmal aufbauen) ----------
 const EINBLICK_SYMBOL = {
@@ -772,10 +812,10 @@ $('einblickRaster').replaceChildren(...t.a.karten.map((k) => {
   b.append(el('b', '', k.titel));
   return b;
 }));
-$('modellListe').replaceChildren(...['navia', 'mini'].map((m) => {
+$('modellListe').replaceChildren(...['navia'].map((m) => {
   const z = el('div', 'zeile');
   const sp = el('span');
-  sp.append(el('b', '', m === 'mini' ? 'Navia Mini' : 'Navia'), el('small', '', t.a.modelle[m]));
+  sp.append(el('b', '', 'Navia'), el('small', '', t.a.modelle[m]));
   z.append(sp);
   return z;
 }));
@@ -815,19 +855,21 @@ function zeigeVertrag() {
 function oeffneTarife() {
   oeffneBlatt((ziel) => {
     blattKopf(ziel, t.a.planWechseln, t.a.geplantePreise);
+    const raster = el('div', 'tarif-raster');
     for (const p of t.a.plaene) {
-      const b = knopf('', 'tarif-wahl' + (p.id === tarifId ? ' gewaehlt' : ''), () => {
+      const b = knopf('', 'tarif-wahl' + (p.id === tarifId ? ' gewaehlt' : '') + (p.empfohlen ? ' empfohlen' : ''), () => {
         tarifId = p.id;
         try { localStorage.setItem(TARIF_SCHLUESSEL, p.id); } catch { /* egal */ }
         zeigeVertrag(); schliesseBlatt(); toast(t.a.planGewechselt);
       });
-      const links = el('span');
-      links.append(el('b', '', p.name), el('small', '', `${t.a.einmalig(p.einmal)} · ${p.laufzeit}`));
-      const rechts = el('span', 'vertrag-preis');
-      rechts.append(el('b', '', p.preis), el('small', '', t.a.proMonat));
-      b.append(links, rechts);
-      ziel.append(b);
+      if (p.empfohlen) b.append(el('em', 'tarif-band', t.a.empfohlenPlan));
+      b.append(el('b', 'tarif-name', p.name));
+      const preis = el('span', 'tarif-preis');
+      preis.append(el('b', '', p.preis), el('small', '', t.a.proMonat));
+      b.append(preis, el('small', 'tarif-info', t.a.einmalig(p.einmal)), el('small', 'tarif-info', p.laufzeit));
+      raster.append(b);
     }
+    ziel.append(raster);
     ziel.append(knopf(t.a.schliessen, 'leise', schliesseBlatt));
   });
 }
@@ -856,17 +898,13 @@ async function ladeService() {
   });
   $('serviceListe').replaceChildren(
     zeile(t.a.modell, s.ollama.modellDa ? t.a.modellAn : t.a.modellAus, null, el('i', 'punkt' + (s.ollama.modellDa ? '' : ' aus'))),
+    zeile(t.a.bluetooth, s.geraetVerbunden ? t.a.bluetoothAn : t.a.bluetoothAus, null, el('i', 'punkt' + (s.geraetVerbunden ? '' : ' aus'))),
     wlan,
     zeile(t.a.testton, t.a.testtonText, async () => { try { await post('/api/familie/testton'); toast(t.a.testtonGesendet); } catch (f) { toast(f.message); } }),
     zeile(t.a.anleitung, t.a.anleitungText, () => oeffneBlatt((ziel) => { blattKopf(ziel, t.a.handbuch.titel); schritte(ziel, t.a.handbuch.schritte); ziel.append(knopf(t.a.schliessen, 'leise', schliesseBlatt)); })),
     zeile(t.a.version, t.a.versionText(s.version)),
   );
-  const partner = [['Gradium', s.dienste.gradium], ['Gemini', s.dienste.gemini], ['Tavily', s.dienste.tavily], ['distil labs', s.ollama.modellDa], ['Vonage', s.dienste.vonage], ['ClickHouse', s.dienste.clickhouse]];
-  $('partnerListe').replaceChildren(...partner.map(([name, an]) => {
-    const li = el('li', an ? 'an' : '');
-    li.append(el('b', '', name), el('small', '', an ? t.a.verbunden : t.a.nichtEingerichtet));
-    return li;
-  }));
+
 }
 
 // ---------- 3D-Modell laden (wenn es nicht geht: Foto vom Gerät) ----------

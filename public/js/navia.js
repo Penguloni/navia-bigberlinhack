@@ -539,7 +539,8 @@
           $('ingrid').hidden = true;
           $('naviaText').textContent = a.text;
           if (a.grund === 'erinnerung' || a.grund === 'nachfrage' || a.grund === 'termin') await gong();
-          await vorlesen(a.text, a.sprache, { unterbrechbar: modus === 'gradium' });
+          // Nachrichten von Anna immer ganz vorlesen: ein Geräusch im Raum soll sie nicht abschneiden
+          await vorlesen(a.text, a.sprache, { unterbrechbar: modus === 'gradium' && a.grund !== 'nachricht' });
           leer = 0;
         }
         const text = await hoereEinmal(mitVorlauf);
