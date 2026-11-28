@@ -198,7 +198,7 @@
       $('label').textContent = `${t.labels[d.absicht] || d.absicht} · ${quelle} · ${d.ms} ms`;
       $('label').dataset.label = d.absicht;
       $('naviaText').textContent = d.antwort;
-      merkeSprache(d.sprache);
+      if (d.spracheSicher) merkeSprache(d.sprache);
       if (d.absicht === 'NOTFALL') zustand('alarm');
       await vorlesen(d.antwort, d.sprache);
     } catch {

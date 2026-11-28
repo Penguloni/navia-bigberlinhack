@@ -274,8 +274,11 @@ function stichwoerter() {
 // ---------------------------------------------------------------
 // Der Kern: Ingrid hat etwas gesagt
 // ---------------------------------------------------------------
-async function verarbeiteSatz(text, spracheHinweis) {
-  const lang = sprache.erkenne(text, spracheHinweis || letzteSprache);
+async function verarbeiteSatz(text) {
+  // Sprache aus dem Satz selbst; ist er zu kurz oder uneindeutig, bleibt die bisherige Gesprächssprache
+  // (nicht die Sprache der Bedienoberfläche: sonst antwortet Navia auf "Hallo" englisch)
+  const erkannteSprache = sprache.erkenneGenau(text, letzteSprache);
+  const lang = erkannteSprache.sprache;
   letzteSprache = lang;
   const n = namen();
 
@@ -337,7 +340,7 @@ async function verarbeiteSatz(text, spracheHinweis) {
 
   merke('user', text);
   merke('model', antwort);
-  return { antwort, absicht: erkannt.label, quelle: erkannt.quelle, ms: erkannt.ms, herkunft, sprache: lang };
+  return { antwort, absicht: erkannt.label, quelle: erkannt.quelle, ms: erkannt.ms, herkunft, sprache: lang, spracheSicher: erkannteSprache.sicher };
 }
 
 // ---------------------------------------------------------------
@@ -495,10 +498,10 @@ async function route(anfrage, antwort) {
   }
 
   if (methode === 'POST' && weg === '/api/geraet/sagen') {
-    const { text, lang } = await leseJson(anfrage);
+    const { text } = await leseJson(anfrage);
     const satzText = String(text || '').trim().slice(0, 500);
     if (!satzText) return json(antwort, 400, { fehler: 'Kein Text' });
-    return json(antwort, 200, await verarbeiteSatz(satzText, ['de', 'en'].includes(lang) ? lang : null));
+    return json(antwort, 200, await verarbeiteSatz(satzText));
   }
 
   if (methode === 'POST' && weg === '/api/geraet/zustand') {
