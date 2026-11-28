@@ -4,3 +4,10 @@
 .m-titel { letter-spacing: -.025em; }
 /* Bricolage hat keine Kursive: Zitate und Claim aufrecht statt künstlich schräg */
 .m-szene .blase, .m-claim, .anstoss p { font-style: normal; }
+
+/* Feedback 28.11.: Titel in der Markenschrift Champagne & Limousines (rund wie das Logo).
+   Die Datei liegt nur lokal in fonts/marke (Lizenz erlaubt keine Weitergabe im öffentlichen Repo);
+   fehlt sie, bleibt es bei Navia Neu. */
+@font-face { font-family: "Navia Kurve"; src: url("fonts/marke/ChampagneLimousines-Bold.ttf") format("truetype"); font-weight: 700; font-display: block; }
+:root, .m11 { --schrift-titel: "Navia Kurve", "Navia Neu", system-ui, sans-serif; }
+.m-titel { letter-spacing: 0; }

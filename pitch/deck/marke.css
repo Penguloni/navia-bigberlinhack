@@ -583,3 +583,41 @@ body.m11 .hintergrund { display: none; }
 
 /* Track des Hackathons, gut sichtbar auf der Startfolie */
 .m-track { margin: 18px 0 0; font-size: 22px; font-weight: 600; color: var(--m-braun); text-align: center; }
+
+
+/* ==========================================================
+   Feedback-Runde 28.11. abends (Lean und Elina)
+   ========================================================== */
+/* Keine Quellen und keine Foliennummer mehr im Hauptteil (Anhang behält seine Quellen) */
+.m-folie:not(.anhang) .m-quelle { display: none; }
+.m-fuss span { display: none; }
+
+/* Problem-Folie: die zwei Zahlen in runden Bubbles */
+.folie[data-name=problem] .m-fakten { border-top: 0; padding-top: 0; gap: 30px; }
+.folie[data-name=problem] .m-fakten > div { display: flex; flex-direction: column; align-items: flex-start; }
+.folie[data-name=problem] .m-fakten b {
+  display: grid; place-items: center; width: 250px; height: 250px; border-radius: 50%;
+  background: var(--m-rost); color: var(--m-creme); font-size: 60px; letter-spacing: -.01em;
+}
+.folie[data-name=problem] .m-fakten p { margin-top: 20px; max-width: 300px; }
+
+/* App-Folie: Handys aufrecht nebeneinander, leicht versetzt, wie echte Geräte (nicht schräg schwebend) */
+.m-handys .h1 { --ry: -8deg; --rx: 0deg; --rz: 0deg; --s: 1; margin-top: 70px; }
+.m-handys .h2 { --ry: -8deg; --rx: 0deg; --rz: 0deg; --s: 1; margin-top: 0; }
+.m-handys .h3 { --ry: -8deg; --rx: 0deg; --rz: 0deg; --s: 1; margin-top: 110px; }
+
+/* Offline-Folie: überall Icon oben, Text darunter (auch Ingrids Satz) */
+.m-szene .sz .zitat { font-family: var(--schrift-titel); font-size: 30px; color: var(--m-braun); }
+.m-szene .sz .zitat::before { content: "\201C"; } .m-szene .sz .zitat::after { content: "\201D"; }
+
+/* Weniger "KI-Look": keine Pillen und keine stark gerundeten Karten mehr */
+.m-folie:not(.anhang) :is(.m-offline, .m-matrix .mp b, .m-mensch .rolle, .m-plan .pille, .m-karte .rolle, .m-karte .chips span, .m-fluss .geraet > em, .m-pilot-cta, .o-etikett) {
+  border-radius: 4px;
+}
+.m-folie:not(.anhang) :is(.m-geraet, .m-tarif, .m-plan, .m-karte, .m-kontakt2, .m-b2b, .m-demo-schild, .m-sicher-dialog p, .o-band) { border-radius: 8px; }
+.m-fluss .geraet > em { background: none; color: var(--m-salbei-tief); padding: 0; font-weight: 700; }
+
+/* Schlussfolie: glückliche Bilder mit Navia, hell statt grau (Feedback 28.11.) */
+.m-mosaik .k { background: var(--m-creme); }
+.m-mosaik .k img { filter: brightness(1.04) saturate(1.02); object-position: center 60%; }
+.folie.aktiv .m-mosaik .k img { filter: brightness(1.08) saturate(1.06); }
