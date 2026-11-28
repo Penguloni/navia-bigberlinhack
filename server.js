@@ -709,6 +709,7 @@ server.listen(S.port, S.host, async () => {
   console.log('');
   console.log('  Schlüsseldatei gefunden: ' + (S.envGefunden ? 'ja' : 'NEIN (schluessel-vorlage.txt als schluessel.txt kopieren)'));
   console.log(`  Gemini ${ja(d.gemini)} | Gradium ${ja(d.gradium)} | Tavily ${ja(d.tavily)} | Vonage SMS/2FA ${ja(d.vonage)} | Vonage Anruf ${ja(vonage.anrufEingerichtet())} | ClickHouse ${ja(d.clickhouse)} | Anna-Telefon ${ja(d.familieTelefon)}`);
+  console.log('  Familien-App auf diesem Laptop ohne SMS-Code: ' + (S.lokalOhneLogin ? 'an' : 'aus (LOKAL_OHNE_LOGIN=ja in schluessel.txt)'));
   console.log(`  Sicherheitsmodell: ${ollama.laeuft ? (ollama.modellDa ? S.ollamaModell + ' läuft lokal' : S.ollamaModell + ' fehlt in Ollama, Regeln aktiv') : 'Ollama läuft nicht, Regeln aktiv'}`);
   console.log('');
   // Modell vorab laden, damit schon der erste Satz in der Demo schnell erkannt wird
