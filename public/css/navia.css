@@ -103,6 +103,21 @@ button { cursor: pointer; }
 [data-zustand="alarm"] .g-ring { box-shadow: 0 0 calc(var(--groesse) * .1) var(--schein); opacity: 1; animation: atmen .9s ease-in-out infinite; }
 [data-zustand="alarm"] .g-zustand { color: #FF8A70; }
 
+/* 3D-Ansicht (geraet3d.js): Navia leicht von der Seite, Knopf liegt unsichtbar über dem Gerät */
+.g-3d { display: none; }
+.g-zylinder.mit-3d {
+  --groesse: min(58vh, 44vw);
+  width: var(--groesse); aspect-ratio: 1; border-radius: 0;
+  background: none; box-shadow: none;
+}
+.g-zylinder.mit-3d::before { inset: -22% -30% 0; }
+.mit-3d .g-3d { display: block; position: absolute; inset: 0; }
+.mit-3d .g-3d canvas { display: block; width: 100%; height: 100%; }
+.mit-3d .g-stoff, .mit-3d .g-ring { display: none; }
+.mit-3d .g-knopf { inset: 8% 22% 6%; border-radius: 40%; background: transparent; box-shadow: none; }
+.mit-3d .g-knopf img { display: none; }
+.mit-3d .g-knopf:active { transform: none; }
+
 @keyframes pegel { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.04); } }
 @keyframes drehen { to { transform: rotate(360deg); } }
 @keyframes atmen { 0%, 100% { opacity: .65; } 50% { opacity: 1; } }

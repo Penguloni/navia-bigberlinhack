@@ -20,9 +20,10 @@
   </header>
 
   <main class="g-mitte">
-    <!-- Draufsicht auf Navia: Stoffzylinder mit Lichtring und Knopf -->
+    <!-- Navia in 3D, leicht von der Seite (geraet3d.js). Ohne WebGL bleibt die Draufsicht: Stoffzylinder mit Lichtring und Knopf -->
     <section class="g-zylinder-buehne">
       <div class="g-zylinder" id="zylinder">
+        <div class="g-3d" id="buehne3d" aria-hidden="true"></div>
         <div class="g-stoff"></div>
         <div class="g-ring" id="ring"></div>
         <button class="g-knopf" id="knopf" type="button" aria-label="Press to talk">
@@ -57,5 +58,6 @@
   <script src="/js/gemeinsam.js"></script>
   <script src="/js/aufnahme.js"></script>
   <script src="/js/navia.js"></script>
+  <script type="module" src="/js/geraet3d.js"></script>
 </body>
 </html>
