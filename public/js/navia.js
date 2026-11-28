@@ -14,7 +14,7 @@
   const tonFrei = () => { audioErlaubt = true; };
   window.addEventListener('pointerdown', tonFrei);
   window.addEventListener('keydown', tonFrei);
-  let gedruecktSeit = 0;
+  let gespraech = false; // läuft gerade ein Gespräch (einmal angetippt)?
   // Sprache des laufenden Gesprächs: so weiß die Spracherkennung, ob Deutsch oder Englisch kommt
   let gespraechsSprache = null;
   let gespraechsZeit = 0;
@@ -45,7 +45,8 @@
       fetch('/api/geraet/zustand', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ zustand: z }) }).catch(() => {});
     }
     koerper.dataset.zustand = z;
-    $('zustandText').textContent = { ruhe: t.sprechen, hoert: t.hoert, denkt: t.denkt, spricht: t.spricht, alarm: t.alarm }[z];
+    const text = { ruhe: t.sprechen, hoert: t.hoert, denkt: t.denkt, spricht: t.spricht, alarm: t.alarm }[z];
+    $('zustandText').textContent = gespraech && z === 'hoert' ? `${text} · ${t.beenden}` : text;
   }
 
   // ---------- Netz ----------
@@ -92,24 +93,37 @@
     } catch { return null; }
   }
 
-  async function vorlesen(text, sprache) {
+  // Liest vor. Mit unterbrechbar=true hört Navia dabei zu: Redet Ingrid deutlich rein, hört sie auf.
+  // Ergebnis: 'fertig' oder 'unterbrochen'
+  async function vorlesen(text, sprache, { unterbrechbar = false } = {}) {
     const teile = teileText(text);
     // Beide Teile gleichzeitig bestellen, dann nacheinander abspielen
     const toene = teile.map((teil) => holeTon(teil, sprache));
     await fuellerFertig;
     zustand(koerper.dataset.zustand === 'alarm' ? 'alarm' : 'spricht');
-    for (let i = 0; i < teile.length; i++) {
-      const url = await toene[i];
-      // Auch ohne Klick versuchen: im Pitch-Deck darf die Demo oft schon Ton abspielen
-      const geklappt = url ? await spieleAb(url) : false;
-      if (url) URL.revokeObjectURL(url);
-      if (!geklappt) {
-        // Kein Gradium-Ton: Rest mit der eingebauten Stimme des Browsers
-        toene.slice(i + 1).forEach((p) => p.then((u) => u && URL.revokeObjectURL(u)));
-        await browserStimme(teile.slice(i).join(' '), sprache);
-        return;
+    let unterbrochen = false;
+    const hoerAuf = unterbrechbar && window.Aufnahme.offen()
+      ? window.Aufnahme.wacheUnterbrechung(() => { unterbrochen = true; if (stoppeAktuell) stoppeAktuell(); })
+      : () => {};
+    try {
+      for (let i = 0; i < teile.length && !unterbrochen; i++) {
+        const url = await toene[i];
+        if (unterbrochen) break;
+        // Auch ohne Klick versuchen: im Pitch-Deck darf die Demo oft schon Ton abspielen
+        const ergebnis = url ? await spieleAb(url) : 'fehler';
+        if (ergebnis === 'gestoppt') { unterbrochen = true; break; }
+        if (ergebnis === 'fehler') {
+          // Kein Gradium-Ton: Rest mit der eingebauten Stimme des Browsers
+          if ((await browserStimme(teile.slice(i).join(' '), sprache)) === 'gestoppt') unterbrochen = true;
+          break;
+        }
       }
+    } finally {
+      hoerAuf();
+      stoppeAktuell = null;
+      toene.forEach((p) => p.then((u) => u && URL.revokeObjectURL(u)));
     }
+    return unterbrochen ? 'unterbrochen' : 'fertig';
   }
 
   // "Moment, ich schau kurz nach": sofort sagen, während Navia im Netz sucht
@@ -126,39 +140,95 @@
     } finally { fertigMelden(); }
   }
 
+  // Spielt eine Tondatei ab. Ergebnis: 'ok', 'fehler' oder 'gestoppt'
+  let stoppeAktuell = null;
   function spieleAb(url) {
     return new Promise((fertig) => {
       const ton = new Audio(url);
-      ton.onended = () => fertig(true);
-      ton.onerror = () => fertig(false);
-      ton.play().catch(() => fertig(false));
+      stoppeAktuell = () => { ton.pause(); fertig('gestoppt'); };
+      ton.onended = () => fertig('ok');
+      ton.onerror = () => fertig('fehler');
+      ton.play().catch(() => fertig('fehler'));
     });
   }
 
   // Eingebaute Stimme des Browsers: funktioniert auch ohne Internet
   function browserStimme(text, sprache) {
     return new Promise((fertig) => {
-      if (!('speechSynthesis' in window) || !audioErlaubt) return setTimeout(fertig, 1500);
+      if (!('speechSynthesis' in window) || !audioErlaubt) return setTimeout(() => fertig('ok'), 1500);
       const satz = new SpeechSynthesisUtterance(text);
       satz.lang = sprache === 'de' ? 'de-DE' : 'en-GB';
       satz.rate = 1.0;
       const stimme = speechSynthesis.getVoices().find((v) => v.lang && v.lang.startsWith(sprache === 'de' ? 'de' : 'en'));
       if (stimme) satz.voice = stimme;
-      satz.onend = fertig;
-      satz.onerror = fertig;
+      stoppeAktuell = () => { speechSynthesis.cancel(); fertig('gestoppt'); };
+      satz.onend = () => fertig('ok');
+      satz.onerror = () => fertig('ok');
       speechSynthesis.cancel();
       speechSynthesis.speak(satz);
     });
   }
 
   // ---------- Hören (Ton -> Text) ----------
-  async function hoereMitGradium() {
+  // Live-Erkennung: Ton geht alle 0,12 s an den Server und von dort sofort an Gradium.
+  // Ist Ingrid fertig, liegt der Text fast schon vor.
+  function liveSender(id) {
+    let puffer = [];
+    let kette = Promise.resolve();
+    let kaputt = false;
+    const schicke = () => {
+      if (!puffer.length) return;
+      const laenge = puffer.reduce((n, t) => n + t.length, 0);
+      const alles = new Int16Array(laenge);
+      let o = 0;
+      for (const t of puffer) { alles.set(t, o); o += t.length; }
+      puffer = [];
+      kette = kette
+        .then(() => fetch('/api/geraet/live/ton?id=' + id, { method: 'POST', headers: { 'Content-Type': 'application/octet-stream' }, body: alles.buffer }))
+        .then((a) => { if (!a.ok) kaputt = true; })
+        .catch(() => { kaputt = true; });
+    };
+    const takt = setInterval(schicke, 120);
+    return {
+      puffere(pcm) { puffer.push(pcm); },
+      async ende() {
+        clearInterval(takt);
+        schicke();
+        await kette;
+        if (kaputt) { this.abbrechen(); return null; }
+        try {
+          const a = await fetch('/api/geraet/live/ende?id=' + id, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+          if (!a.ok) return null;
+          return (await a.json()).text || '';
+        } catch { return null; }
+      },
+      abbrechen() {
+        clearInterval(takt);
+        fetch('/api/geraet/live/ende?abbrechen=1&id=' + id, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' }).catch(() => {});
+      },
+    };
+  }
+
+  let aktuellerSatz = null; // laufende Aufnahme (zum Abbrechen per Knopf)
+  async function hoereMitGradium(mitVorlauf = false) {
     zustand('hoert');
-    await new Promise((weiter) => window.Aufnahme.start(weiter).catch(weiter));
-    const wav = await window.Aufnahme.stopp();
-    if (!wav || wav.size < 8000) return '';
+    await window.Aufnahme.oeffne();
+    let live = null;
+    try {
+      const a = await fetch('/api/geraet/live/start?lang=' + hoerSprache(), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+      if (a.ok) live = liveSender((await a.json()).id);
+    } catch { /* dann ohne Live */ }
+    aktuellerSatz = window.Aufnahme.satz({ mitVorlauf, beiStueck: live ? (pcm) => live.puffere(pcm) : null });
+    const pcm = await aktuellerSatz.fertig;
+    aktuellerSatz = null;
+    if (!pcm) { if (live) live.abbrechen(); return ''; }
     zustand('denkt');
-    const antwort = await fetch('/api/geraet/hoeren?lang=' + hoerSprache(), { method: 'POST', headers: { 'Content-Type': 'audio/wav' }, body: wav });
+    if (live) {
+      const text = await live.ende();
+      if (text) return text;
+    }
+    // Ersatz: die ganze Aufnahme auf einmal schicken
+    const antwort = await fetch('/api/geraet/hoeren?lang=' + hoerSprache(), { method: 'POST', headers: { 'Content-Type': 'audio/wav' }, body: window.Aufnahme.zuWav(pcm) });
     if (!antwort.ok) throw new Error('hoeren');
     return (await antwort.json()).text || '';
   }
@@ -181,9 +251,10 @@
   }
 
   // ---------- Ein Gesprächsschritt ----------
-  async function verarbeite(text) {
+  // Ergebnis: 'fertig', 'unterbrochen', 'notfall' oder 'leer'
+  async function verarbeite(text, { unterbrechbar = false } = {}) {
     text = String(text || '').trim();
-    if (!text) { zustand('ruhe'); return; }
+    if (!text) return 'leer';
     $('ingrid').hidden = false;
     $('ingridText').textContent = text;
     $('label').textContent = '';
@@ -199,73 +270,93 @@
       $('label').dataset.label = d.absicht;
       $('naviaText').textContent = d.antwort;
       if (d.spracheSicher) merkeSprache(d.sprache);
-      if (d.absicht === 'NOTFALL') zustand('alarm');
-      await vorlesen(d.antwort, d.sprache);
+      if (d.absicht === 'NOTFALL') {
+        zustand('alarm');
+        await vorlesen(d.antwort, d.sprache);
+        return 'notfall';
+      }
+      return await vorlesen(d.antwort, d.sprache, { unterbrechbar });
     } catch {
       $('naviaText').textContent = '…';
+      return 'fertig';
     }
-    if (koerper.dataset.zustand !== 'alarm') zustand('ruhe');
   }
 
   async function sagSatz(text) {
     audioErlaubt = true;
     if (beschaeftigt) return;
     beschaeftigt = true;
-    try { await verarbeite(text); } finally { beschaeftigt = false; }
-  }
-
-  async function zuhoeren() {
-    if (beschaeftigt) return;
-    beschaeftigt = true;
-    try {
-      let text = '';
-      if (modus === 'gradium') {
-        try { text = await hoereMitGradium(); } catch { modus = 'browser'; text = await hoereMitBrowser().catch(() => ''); }
-      } else if (modus === 'browser') {
-        text = await hoereMitBrowser().catch(() => '');
-      }
-      await verarbeite(text);
-    } finally {
+    try { await verarbeite(text); } finally {
       beschaeftigt = false;
       if (koerper.dataset.zustand !== 'alarm') zustand('ruhe');
     }
   }
 
-  function aufnahmeBeenden() {
-    if (koerper.dataset.zustand !== 'hoert') return;
-    if (modus === 'gradium') window.Aufnahme.beende();
-    else if (erkennung) erkennung.stop();
+  // ---------- Gespräch: einmal antippen, dann einfach hin und her reden ----------
+  // Navia hört nach jeder Antwort von selbst wieder zu. Redet Ingrid deutlich rein, hört Navia auf zu sprechen.
+  // Nochmal antippen beendet das Gespräch. Zweimal nichts gehört (etwa 16 Sekunden): Gespräch endet leise.
+  async function hoereEinmal(mitVorlauf) {
+    if (modus === 'gradium') {
+      try { return await hoereMitGradium(mitVorlauf); } catch { modus = 'browser'; }
+    }
+    if (modus === 'browser') return hoereMitBrowser().catch(() => '');
+    return '';
   }
 
-  // Knopf: drücken = zuhören, loslassen nach langem Halten = fertig, kurz tippen = bis zur Stille
-  $('knopf').addEventListener('pointerdown', (e) => {
-    e.preventDefault();
-    audioErlaubt = true;
-    if (koerper.dataset.zustand === 'alarm') zustand('ruhe');
-    if (modus === 'tippen') { $('tippenFeld').focus(); return; }
-    if (koerper.dataset.zustand === 'hoert') { aufnahmeBeenden(); return; }
-    gedruecktSeit = Date.now();
-    zuhoeren();
-  });
-  $('knopf').addEventListener('pointerup', () => {
-    if (Date.now() - gedruecktSeit > 600) aufnahmeBeenden();
-  });
+  async function starteGespraech() {
+    if (gespraech || beschaeftigt) return;
+    gespraech = true;
+    beschaeftigt = true;
+    koerper.classList.add('gespraech');
+    let leer = 0;
+    let mitVorlauf = false;
+    try {
+      while (gespraech) {
+        const text = await hoereEinmal(mitVorlauf);
+        mitVorlauf = false;
+        if (!gespraech) break;
+        if (!text) {
+          leer++;
+          if (leer >= 2) break;
+          continue;
+        }
+        leer = 0;
+        const ergebnis = await verarbeite(text, { unterbrechbar: modus === 'gradium' });
+        if (ergebnis === 'notfall') break; // Alarm bleibt sichtbar, Anna wird benachrichtigt
+        if (ergebnis === 'unterbrochen') mitVorlauf = true; // den Anfang des Reinredens mitnehmen
+      }
+    } finally {
+      gespraech = false;
+      beschaeftigt = false;
+      koerper.classList.remove('gespraech');
+      if (aktuellerSatz) aktuellerSatz.abbrechen();
+      window.Aufnahme.schliesse();
+      if (koerper.dataset.zustand !== 'alarm') zustand('ruhe');
+    }
+  }
 
-  // Leertaste halten = sprechen; Tasten 1 bis 5 = Demo-Sätze
+  function beendeGespraech() {
+    gespraech = false;
+    if (aktuellerSatz) aktuellerSatz.abbrechen();
+    if (erkennung) { try { erkennung.stop(); } catch { /* egal */ } }
+    if (stoppeAktuell) stoppeAktuell();
+  }
+
+  function knopfGedrueckt() {
+    audioErlaubt = true;
+    if (modus === 'tippen') { $('tippenFeld').focus(); return; }
+    if (gespraech) { beendeGespraech(); return; }
+    if (koerper.dataset.zustand === 'alarm') zustand('ruhe');
+    starteGespraech();
+  }
+
+  // Knopf oder Leertaste: Gespräch starten bzw. beenden. Tasten 1 bis 5 = Demo-Sätze
+  $('knopf').addEventListener('pointerdown', (e) => { e.preventDefault(); knopfGedrueckt(); });
   document.addEventListener('keydown', (e) => {
     if (document.activeElement.tagName === 'INPUT') return;
-    if (e.code === 'Space' && !e.repeat) {
-      e.preventDefault();
-      audioErlaubt = true;
-      if (koerper.dataset.zustand === 'alarm') zustand('ruhe');
-      gedruecktSeit = Date.now();
-      zuhoeren();
-    }
+    if (e.code === 'Space' && !e.repeat) { e.preventDefault(); knopfGedrueckt(); }
     const nr = Number(e.key);
     if (nr >= 1 && nr <= 5) sagSatz(t.saetze[nr - 1]);
-  });
-  document.addEventListener('keyup', (e) => {
-    if (e.code === 'Space' && document.activeElement.tagName !== 'INPUT') aufnahmeBeenden();
   });
 
   $('tippen').addEventListener('submit', (e) => {
@@ -308,7 +399,7 @@
     beschaeftigt = false;
     zustand('ruhe');
     // Nach einer Erinnerung direkt zuhören, damit Ingrid antworten kann
-    if (modus !== 'tippen' && audioErlaubt && (grund === 'erinnerung' || grund === 'nachfrage')) zuhoeren();
+    if (modus !== 'tippen' && audioErlaubt && (grund === 'erinnerung' || grund === 'nachfrage')) starteGespraech();
   });
   quelle.addEventListener('status', (e) => netzAnzeige(JSON.parse(e.data).offline));
 

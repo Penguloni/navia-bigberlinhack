@@ -124,6 +124,7 @@ function ereignis(art, text) {
 // Gespräch: Verlauf nur im Arbeitsspeicher, nach 30 Minuten Stille vergessen
 // ---------------------------------------------------------------
 let verlauf = [];
+const liveSitzungen = new Map(); // id -> laufende Live-Erkennung bei Gradium
 let letzteAktivitaet = 0;
 let letztesGeredetEreignis = 0;
 
@@ -503,6 +504,42 @@ async function route(anfrage, antwort) {
     } catch (fehler) {
       if (!fehler.offline) console.log('Gradium STT:', fehler.message);
       return json(antwort, fehler.offline ? 503 : 502, { fehler: fehler.offline ? 'offline' : 'stt' });
+    }
+  }
+
+  // Live-Erkennung (schneller): Gerät meldet Beginn, schickt Ton in kleinen Stücken, meldet Ende
+  if (methode === 'POST' && weg === '/api/geraet/live/start') {
+    if (!gradium.liveVerfuegbar() || netz.istOffline()) return json(antwort, 503, { fehler: 'live nicht verfügbar' });
+    // Höchstens zwei gleichzeitig (ein Gerät, ein Ersatz), alte zuerst schließen
+    while (liveSitzungen.size >= 2) { const [alteId, alte] = liveSitzungen.entries().next().value; alte.abbrechen(); liveSitzungen.delete(alteId); }
+    const hinweis = ['de', 'en'].includes(url.searchParams.get('lang')) ? url.searchParams.get('lang') : 'any';
+    const id = crypto.randomBytes(8).toString('hex');
+    try {
+      liveSitzungen.set(id, gradium.starteLive(hinweis, stichwoerter()));
+    } catch (fehler) {
+      console.log('Gradium Live:', fehler.message);
+      return json(antwort, 503, { fehler: 'live nicht verfügbar' });
+    }
+    setTimeout(() => { const l = liveSitzungen.get(id); if (l) { l.abbrechen(); liveSitzungen.delete(id); } }, 70000);
+    return json(antwort, 200, { id });
+  }
+  if (methode === 'POST' && weg === '/api/geraet/live/ton') {
+    const sitzung = liveSitzungen.get(url.searchParams.get('id') || '');
+    if (!sitzung) return json(antwort, 404, { fehler: 'unbekannt' });
+    sitzung.sende(await lesen(anfrage, 256 * 1024));
+    return json(antwort, 200, { ok: true });
+  }
+  if (methode === 'POST' && weg === '/api/geraet/live/ende') {
+    const id = url.searchParams.get('id') || '';
+    const sitzung = liveSitzungen.get(id);
+    if (!sitzung) return json(antwort, 404, { fehler: 'unbekannt' });
+    liveSitzungen.delete(id);
+    if (url.searchParams.get('abbrechen') === '1') { sitzung.abbrechen(); return json(antwort, 200, { ok: true }); }
+    try {
+      return json(antwort, 200, { text: await sitzung.ende() });
+    } catch (fehler) {
+      console.log(fehler.message);
+      return json(antwort, 502, { fehler: 'stt' });
     }
   }
 

@@ -7,7 +7,7 @@ window.Navia = (function () {
   const TEXTE = {
     en: {
       // Gerät
-      sprechen: 'Press to talk', hoert: 'Listening', denkt: 'Thinking', spricht: 'Speaking', alarm: 'Emergency',
+      sprechen: 'Tap to talk', beenden: 'tap to end', hoert: 'Listening', denkt: 'Thinking', spricht: 'Speaking', alarm: 'Emergency',
       untertitelHinweis: 'Subtitles for the demo. The real Navia has no screen.',
       mitInternet: 'Online', ohneInternet: 'Offline',
       erinnerung: 'Reminder 18:00', spulen: '+30 min', internetAus: 'Internet off', internetAn: 'Internet on', neu: 'Reset',
@@ -101,7 +101,7 @@ window.Navia = (function () {
       },
     },
     de: {
-      sprechen: 'Drücken und sprechen', hoert: 'Ich höre zu', denkt: 'Moment', spricht: 'Ich spreche', alarm: 'Notfall',
+      sprechen: 'Antippen und reden', beenden: 'antippen zum Beenden', hoert: 'Ich höre zu', denkt: 'Moment', spricht: 'Ich spreche', alarm: 'Notfall',
       untertitelHinweis: 'Untertitel nur für die Demo. Die echte Navia hat keinen Bildschirm.',
       mitInternet: 'Online', ohneInternet: 'Ohne Internet',
       erinnerung: 'Erinnerung 18:00', spulen: '+30 Min.', internetAus: 'Internet aus', internetAn: 'Internet an', neu: 'Neu',
