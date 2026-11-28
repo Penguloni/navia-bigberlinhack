@@ -8,7 +8,7 @@
   @font-face { font-family: "Kurve"; src: url("a/ChampagneLimousines-Bold.ttf"); }
   @font-face { font-family: "Manrope"; src: url("a/manrope-variable.woff2"); font-weight: 200 800; }
   :root { --creme: #F8F4EC; --papier: #FFFDF8; --salbei: #8D9E8C; --salbei-hell: #E1E5DC; --salbei-tief: #55664F; --rost: #965923;
-    --braun: #432712; --weich: #7A6650; --alarm: #C2452D; --pflaume: #271A25; --licht: #FF6A4A; --koralle: #E07A55; }
+    --braun: #432712; --weich: #7A6650; --alarm: #C2452D; --pflaume: #432712; --licht: #FF6A4A; --koralle: #E07A55; }
   * { box-sizing: border-box; margin: 0; padding: 0; }
   html, body { width: 1920px; height: 1080px; overflow: hidden; background: #000; }
   #buehne { position: absolute; inset: 0; overflow: hidden; background: var(--pflaume); }
@@ -30,7 +30,7 @@
   .sag .wer { font: 700 22px "Manrope"; color: var(--salbei); margin-bottom: 12px; letter-spacing: .3px; height: 26px; }
   .sag .wer img { height: 26px; display: block; }
   .sag p { font: 600 42px/1.28 "Manrope"; color: var(--creme); letter-spacing: -.3px; }
-  .sag.ingrid p { font-style: italic; font-weight: 500; color: #EADFE7; }
+  .sag.ingrid p { font-style: italic; font-weight: 500; color: #F1E6D6; }
   .sag.dunkel p { color: var(--braun); font-size: 40px; }
   .sag.dunkel .wer { color: var(--salbei-tief); }
   .wort { opacity: .18; }
@@ -42,12 +42,10 @@
 
   /* Gerät (Foto des 3D-Drucks) */
   .geraet { width: 640px; height: 640px; }
-  .geraet img { position: absolute; inset: 0; width: 100%; height: 100%;
-    -webkit-mask-image: radial-gradient(ellipse 50% 50% at 50% 50%, #000 70%, transparent 100%); mask-image: radial-gradient(ellipse 50% 50% at 50% 50%, #000 70%, transparent 100%); }
-  .geraet .schein { position: absolute; inset: 0; mix-blend-mode: screen; -webkit-mask: url(a/ring-schein.png) center / 100% 100% no-repeat; mask: url(a/ring-schein.png) center / 100% 100% no-repeat; }
-  .rund { width: 340px; height: 340px; border-radius: 50%; overflow: hidden; background: var(--pflaume); box-shadow: 0 34px 70px -24px rgba(39, 26, 37, .65); }
-  .rund img { position: absolute; inset: -7%; width: 114%; height: 114%; }
-  .rund .schein { position: absolute; inset: -7%; mix-blend-mode: screen; -webkit-mask: url(a/ring-schein.png) center / 100% 100% no-repeat; mask: url(a/ring-schein.png) center / 100% 100% no-repeat; }
+  .geraet .g-bild { position: absolute; left: 137px; top: 60px; width: 366px; height: 520px; filter: drop-shadow(0 40px 50px rgba(20, 10, 3, .45)); }
+  .g-ring { position: absolute; left: 0; top: 0; overflow: visible; }
+  .rund { width: 340px; height: 340px; border-radius: 50%; overflow: hidden; background: var(--pflaume); box-shadow: 0 34px 70px -24px rgba(40, 22, 8, .6); }
+  .rund .g-bild { position: absolute; left: 82px; top: 58px; width: 176px; height: 250px; }
 
   /* Handy */
   .handy { width: 398px; height: 829px; border-radius: 60px; background: #1c130b; padding: 14px; box-shadow: 0 60px 100px -34px rgba(30, 15, 5, .55), 0 0 0 2px #5a4535 inset; }
@@ -92,7 +90,7 @@
 
   /* Messwert */
   .balken { width: 120px; border-radius: 14px 14px 0 0; transform-origin: 50% 100%; }
-  .balken.a { background: #CDBFC8; }
+  .balken.a { background: #D9C7A9; }
   .balken.b { background: var(--salbei-tief); }
   .wert { width: 120px; text-align: center; font: 800 36px "Neu"; color: var(--braun); }
   .gruppe { width: 380px; text-align: center; }
@@ -127,16 +125,16 @@
   <div id="rot"></div>
 
   <!-- 1 Hook -->
-  <div class="kin mitte" id="a1" style="top:150px"><span style="font-size:330px; letter-spacing:-10px">1</span> <span style="font-size:140px; color:#C9B6C4">in</span> <span style="font-size:330px; letter-spacing:-10px">3</span></div>
+  <div class="kin mitte" id="a1" style="top:150px"><span style="font-size:330px; letter-spacing:-10px">1</span> <span style="font-size:140px; color:#DFCDAE">in</span> <span style="font-size:330px; letter-spacing:-10px">3</span></div>
   <div class="kin mitte" id="a2" style="top:560px; font-size:84px; letter-spacing:-2px">people over 65 in Germany live alone.</div>
   <div class="kin mitte" id="a3" style="top:300px; font-size:112px">Between two phone calls,</div>
-  <div class="kin mitte" id="a4" style="top:440px; font-size:112px; color:#C9B6C4">nobody knows how they are.</div>
+  <div class="kin mitte" id="a4" style="top:440px; font-size:112px; color:#DFCDAE">nobody knows how they are.</div>
   <svg class="abs" id="a5" width="900" height="120" viewBox="0 0 900 120" style="left:510px; top:660px">
     <g fill="none" stroke="#F8F4EC" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
       <path d="M38 34c0-6 5-10 10-10h10l8 20-10 8c6 12 14 20 26 26l8-10 20 8v10c0 6-4 10-10 10C66 96 38 68 38 34z" transform="translate(-4 4)"/>
       <path d="M808 34c0-6 5-10 10-10h10l8 20-10 8c6 12 14 20 26 26l8-10 20 8v10c0 6-4 10-10 10C836 96 808 68 808 34z" transform="translate(-4 4)"/>
     </g>
-    <line id="a5l" x1="150" y1="64" x2="750" y2="64" stroke="#C9B6C4" stroke-width="5" stroke-linecap="round" stroke-dasharray="2 22"/>
+    <line id="a5l" x1="150" y1="64" x2="750" y2="64" stroke="#DFCDAE" stroke-width="5" stroke-linecap="round" stroke-dasharray="2 22"/>
   </svg>
 
   <!-- 3 Wendepunkt -->
@@ -145,7 +143,7 @@
   <div class="kin mitte braun" id="b1" style="top:640px">breaks the pattern.</div>
 
   <!-- 4.1 Ingrid fragt -->
-  <div class="abs geraet" id="g"><img class="g-ruhe" src="a/navia-cord-ruhe.webp"><img class="g-hoert" src="a/navia-cord-hoert.webp"><img class="g-spricht" src="a/navia-cord-spricht.webp"><img class="g-alarm" src="a/navia-cord-alarm.webp"><div class="schein"></div></div>
+  <div class="abs geraet" id="g"><img class="g-bild" src="a/geraet-creme.png" alt=""><svg class="g-ring" width="640" height="640" viewBox="0 0 640 640"><defs><filter id="gra" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="4.5"/></filter><filter id="grb" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="15"/></filter></defs><ellipse class="halo" cx="323.7" cy="104.7" rx="146.7" ry="39.6" fill="none" stroke-width="26" filter="url(#grb)"/><ellipse class="kern" cx="323.7" cy="104.7" rx="146.7" ry="39.6" fill="none" stroke-width="7" filter="url(#gra)"/></svg></div>
   <div class="kin titel" id="c1t1" style="left:110px; top:90px">Ingrid asks.</div>
   <div class="kin titel" id="c1t2" style="left:110px; top:190px; display:flex; gap:22px; align-items:center"><img src="a/navia-wortmarke-creme.png" alt="Navia"> looks it up.</div>
   <div class="abs" id="n-tv" style="left:1150px; top:300px"><span class="chip"><svg viewBox="0 0 34 34" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><rect x="4" y="7" width="26" height="18" rx="3"/><path d="M12 30h10M17 25v5"/></svg>TV</span></div>
@@ -162,7 +160,7 @@
   <div class="abs sag" id="s-antwort" style="left:1110px; top:420px"><div class="wer"><img src="a/navia-wortmarke-creme.png" alt="Navia"></div><p data-text="Tomorrow in Berlin it will stay cold and mostly cloudy with up to one degree, and drop to minus four at night."></p></div>
   <div class="abs sag ingrid" id="s-frage2" style="left:1110px; top:250px"><div class="wer">Ingrid</div><p data-text="Remind me to call Paul tomorrow at ten."></p></div>
   <div class="abs sag" id="s-antwort2" style="left:1110px; top:430px"><div class="wer"><img src="a/navia-wortmarke-creme.png" alt="Navia"></div><p data-text="I'll remind you tomorrow at ten."></p></div>
-  <div class="abs" id="erinnerung" style="left:1110px; top:610px"><div class="glocke"><svg width="34" height="34" viewBox="0 0 34 34" fill="none" stroke="#271A25" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 24V15a8 8 0 0 1 16 0v9l2 3H7z"/><path d="M14 30a3 3 0 0 0 6 0"/></svg></div><div><b>Tomorrow, 10:00</b><span>Call Paul</span></div></div>
+  <div class="abs" id="erinnerung" style="left:1110px; top:610px"><div class="glocke"><svg width="34" height="34" viewBox="0 0 34 34" fill="none" stroke="#432712" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 24V15a8 8 0 0 1 16 0v9l2 3H7z"/><path d="M14 30a3 3 0 0 0 6 0"/></svg></div><div><b>Tomorrow, 10:00</b><span>Call Paul</span></div></div>
 
   <!-- 4.2 Anna sieht und schreibt -->
   <div class="abs" id="ort" style="left:735px; top:62px"><span class="pille tief"><i></i>Anna, Munich</span></div>
@@ -171,7 +169,7 @@
   <div class="abs" id="tast"></div>
   <div class="kin titel braun" id="c2t1" style="left:110px; top:110px">Anna writes.</div>
   <div class="kin titel braun" id="c2t2" style="left:110px; top:210px; display:flex; gap:22px; align-items:center"><img src="a/navia-wortmarke-braun.png" alt="Navia"> reads it aloud.</div>
-  <div class="abs rund" id="mini"><img src="a/navia-cord-spricht.webp" alt=""><div class="schein"></div></div>
+  <div class="abs rund" id="mini"><img class="g-bild" src="a/geraet-creme.png" alt=""><svg class="g-ring" width="340" height="340" viewBox="0 0 340 340"><defs><filter id="mra" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2.5"/></filter><filter id="mrb" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="8"/></filter></defs><ellipse class="halo" cx="171.8" cy="79.5" rx="70.5" ry="19.1" fill="none" stroke-width="14" filter="url(#mrb)"/><ellipse class="kern" cx="171.8" cy="79.5" rx="70.5" ry="19.1" fill="none" stroke-width="4" filter="url(#mra)"/></svg></div>
   <div class="abs" id="flug">I'll call you at seven tonight.</div>
   <div class="abs sag dunkel" id="s-vorlesen" style="left:640px; top:420px; width:640px"><div class="wer"><img src="a/navia-wortmarke-braun.png" alt="Navia"></div><p data-text="Ingrid, a message from Anna: I'll call you at seven tonight."></p></div>
 
@@ -208,7 +206,7 @@
   <!-- 5 Messwert -->
   <div class="kin titel braun" id="m1" style="left:110px; top:80px">We tested it with the TV on.</div>
   <div class="abs klein-text" id="m2" style="left:114px; top:186px">Every level: 8 emergency sentences and 8 everyday sentences, with TV voices in the room.</div>
-  <div class="abs" id="m-leg" style="left:1280px; top:250px; display:flex; gap:34px"><span class="legende"><i style="background:#CDBFC8"></i>Speech to text only</span><span class="legende"><i style="background:#55664F"></i>With ai-coustics</span></div>
+  <div class="abs" id="m-leg" style="left:1280px; top:250px; display:flex; gap:34px"><span class="legende"><i style="background:#D9C7A9"></i>Speech to text only</span><span class="legende"><i style="background:#55664F"></i>With ai-coustics</span></div>
   <div class="abs" id="m-achse" style="left:150px; top:860px; width:1640px; height:4px; background:#432712; border-radius:2px"></div>
   <div id="m-gruppen"></div>
   <svg class="abs" id="m-linie" width="1640" height="40" viewBox="0 0 1640 40" style="left:150px; top:455px"><line x1="0" y1="20" x2="1640" y2="20" stroke="#965923" stroke-width="3" stroke-dasharray="14 12"/></svg>
@@ -227,7 +225,7 @@
   <div class="abs" id="e-band">Stored: labels with a time. Never the conversation.</div>
 
   <!-- Schlussbild -->
-  <div class="abs" id="ende"><img class="s" src="a/navia-schmetterling.png" alt=""><img class="wm" src="a/navia-wortmarke-creme.png" alt="Navia"><p>So nobody has to be alone.</p><small>github.com/Penguloni/navia-bigberlinhack</small></div>
+  <div class="abs" id="ende"><img class="s" src="a/navia-schmetterling-salbei.png" alt=""><img class="wm" src="a/navia-wortmarke-creme.png" alt="Navia"><p>So nobody has to be alone.</p><small>github.com/Penguloni/navia-bigberlinhack</small></div>
 
   <div class="abs" id="tippkreis"></div>
 </div>
@@ -241,7 +239,7 @@ const raus = (x) => { x = klemm(x); return 1 - Math.pow(1 - x, 4); };
 const feder = (x) => { x = klemm(x); const c1 = 1.7, c3 = c1 + 1; return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2); };
 const ab = (t, a, d = .4) => glatt((t - a) / d);
 const mix = (a, b, x) => a + (b - a) * x;
-const C = { creme: '#F8F4EC', pflaume: '#271A25', pflaume2: '#4B2A42', salbei: '#8D9E8C', salbeiHell: '#E1E5DC', rost: '#965923', koralle: '#E07A55' };
+const C = { creme: '#F8F4EC', pflaume: '#432712', pflaume2: '#7A6650', salbei: '#8D9E8C', salbeiHell: '#E1E5DC', rost: '#965923', koralle: '#E07A55' };
 
 function sicht(e, o) { e.style.opacity = o; e.style.visibility = o > .001 ? 'visible' : 'hidden'; }
 
@@ -325,7 +323,7 @@ function hintergrund(t) {
   } else { wa.style.visibility = 'hidden'; wb.style.visibility = 'hidden'; }
   // weiche Wolken für Tiefe
   const hell = farbe === 'pflaume';
-  const f1 = hell ? 'rgba(255,240,250,.05)' : 'rgba(67,39,18,.045)';
+  const f1 = hell ? 'rgba(255,236,210,.06)' : 'rgba(67,39,18,.045)';
   for (const [id, ph, sx, sy] of [['wo1', 0, 380, 260], ['wo2', 2.4, 1250, 520]]) {
     const e = $(id); e.style.background = `radial-gradient(circle at 50% 50%, ${f1}, transparent 62%)`;
     e.style.transform = `translate(${sx - 750 + Math.sin(t * .23 + ph) * 160}px, ${sy - 750 + Math.cos(t * .19 + ph) * 120}px)`;
@@ -456,17 +454,16 @@ const KS = bahn([[0, { x: 473, y: 712, s: .474, ry: 16, o: 0 }], [24.95, {}, 'ha
 const KM = bahn([[0, { x: 646, y: 712, s: .474, ry: 16, o: 0 }], [25.1, {}, 'hart'], [25.15, { o: 1 }, 'hart'], [25.8, { x: 1470, y: 520, s: 1.3, ry: 0 }, 'feder'], [26.5, {}], [27.0, { x: 700, y: 712, s: .474, ry: 16, o: 0 }, 'glatt']]);
 const K = bahn([[0, { x: 620, y: 1450, rx: 22, o: 0 }], [27.35, { o: 1 }, 'hart'], [27.95, { y: 790 }, 'feder'], [SENDEN + .05, {}], [SENDEN + .5, { y: 1450 }, 'glatt'], [SENDEN + .55, { o: 0 }, 'hart']]);
 const S1 = bahn([[0, { x: 960, y: 170, s: .66, o: 0 }], [40.75, {}, 'hart'], [41.05, { y: 215, o: 1 }, 'raus'], [41.4, {}], [41.95, { x: 1450, y: 430, s: 1.12 }, 'feder'], [44.97, {}], [44.98, { o: 0 }, 'hart']]);
-const S2 = bahn([[0, { x: 960, y: 170, s: .66, o: 0 }], [51.85, {}, 'hart'], [52.15, { y: 215, o: 1 }, 'raus'], [52.45, {}], [53.0, { x: 1470, y: 330, s: 1.08 }, 'feder'], [55.3, {}], [55.6, { o: 0 }, 'glatt']]);
+const S2 = bahn([[0, { x: 960, y: 170, s: .66, o: 0 }], [51.85, {}, 'hart'], [52.15, { y: 215, o: 1 }, 'raus'], [52.45, {}], [53.0, { x: 1510, y: 330, s: 1.08 }, 'feder'], [55.3, {}], [55.6, { o: 0 }, 'glatt']]);
 const UH = bahn([[0, { x: 960, y: 175, s: 1, o: 0 }], [35.15, { o: 1 }, 'hart'], [39.7, {}], [40.3, { x: 250, y: 120, s: .4 }, 'glatt'], [44.97, {}], [44.98, { o: 0 }, 'hart']]);
 
-function zustand(e, z, t) {
-  const nur = (k, v) => { const im = e.querySelector('.g-' + k); if (im) im.style.opacity = v; };
-  nur('ruhe', 1); nur('hoert', z === 'hoert' ? 1 : 0); nur('spricht', z === 'spricht' ? 1 : 0); nur('alarm', z === 'alarm' ? 1 : 0);
-  const puls = .5 + .5 * Math.sin(t * (z === 'alarm' ? 8 : z === 'ruhe' ? 2.5 : 6));
-  const sc = e.querySelector('.schein');
-  sc.style.background = z === 'alarm' ? '#ff6a4a' : '#d8f0d4';
-  sc.style.opacity = z === 'alarm' ? .4 + .5 * puls : z === 'ruhe' ? .1 + .15 * puls : .25 + .45 * puls;
+// Lichtring oben am Gerät: Ruhe warm und leise, Zuhören hell, Sprechen grün, Notfall rot
+const RING = { ruhe: ['#F0B482', .22, .08, 2.5], hoert: ['#FFF4E0', .6, .2, 5], spricht: ['#A6DA9F', .5, .45, 6], alarm: ['#FF4A2E', .6, .4, 8] };
+function ring(e, z, t, faktor = 1) {
+  const [farbe, grund, hub, tempo] = RING[z]; const puls = .5 + .5 * Math.sin(t * tempo);
+  for (const [k, f] of [['halo', .9], ['kern', 1]]) { const el = e.querySelector('.' + k); el.setAttribute('stroke', farbe); el.style.opacity = Math.min(1, (grund + hub * puls) * f * faktor); }
 }
+function zustand(e, z, t) { ring(e, z, t); }
 function schirm(name, weich = 0) { for (const im of $('h1').querySelectorAll('.sc')) im.style.opacity = im.dataset.n === name ? 1 : 0; }
 function tippkreis(t, a, x, y) {
   const p = klemm((t - a) / .45); const e = $('tippkreis');
@@ -568,9 +565,8 @@ function render(t) {
   }
   { const v = wo(M, t); const puls = (t > SENDEN + 1.05 && t < SENDEN + 1.35) ? 1 + .12 * Math.sin((t - SENDEN - 1.05) / .3 * Math.PI) : 1;
     stell('mini', { ...v, s: v.s * puls });
-    const sc = $('mini').querySelector('.schein'); sc.style.background = '#d8f0d4';
     const spricht = (t > SENDEN + 1.1 && t < 34.6) || (t > 35.9 && t < 37.7) || (t > 37.85 && t < 38.6) || (t > 39.05 && t < 39.6);
-    sc.style.opacity = spricht ? .3 + .45 * (.5 + .5 * Math.sin(t * 6)) : .12; }
+    ring($('mini'), spricht ? 'spricht' : 'ruhe', t); }
   sag('s-vorlesen', t, SENDEN + 1.15, 34.6, 2.0);
 
   // ---- 4.3 Tablette (35 bis 45) ----
