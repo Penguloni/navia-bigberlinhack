@@ -96,7 +96,9 @@
     const zeilen = [];
     try {
       $('stand').textContent = 'Preparing voices ...';
-      const stoerTeile = await Promise.all(STOER.map(stimme));
+      // Nacheinander holen: Gradium erlaubt nur 2 Stimmen gleichzeitig
+      const stoerTeile = [];
+      for (const satz of STOER) stoerTeile.push(await stimme(satz));
       // Fernseher: die drei Stimmen gleichzeitig, versetzt
       const laenge = Math.max(...stoerTeile.map((x) => x.length)) + RATE;
       const tv = new Float32Array(laenge);

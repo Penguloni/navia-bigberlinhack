@@ -187,7 +187,11 @@ async function fuelleTonCache() {
       const text = sprache.satz(name, lang, namen());
       const schluessel = cacheSchluessel(lang, text);
       if (tonCache.has(schluessel)) continue;
-      try { tonCache.set(schluessel, await erzeugeTon(lang, text)); neu++; } catch { /* dann eben live */ }
+      try { tonCache.set(schluessel, await erzeugeTon(lang, text)); neu++; } catch {
+        // Gradium erlaubt nur 2 Stimmen gleichzeitig: kurz warten und einmal neu versuchen, sonst eben live
+        await new Promise((r) => setTimeout(r, 1500));
+        try { tonCache.set(schluessel, await erzeugeTon(lang, text)); neu++; } catch { /* dann eben live */ }
+      }
     }
   }
   return neu;
