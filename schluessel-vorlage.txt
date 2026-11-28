@@ -1,5 +1,5 @@
 # Navia Einstellungen
-# Kopie dieser Datei heißt ".env". Schlüssel NIE ins Repo oder in einen Chat.
+# Kopie dieser Datei heißt "schluessel.txt" (oder ".env"). Schlüssel NIE ins Repo oder in einen Chat.
 
 # --- Personen im Szenario ---
 SENIOR_NAME=Ingrid

@@ -506,7 +506,7 @@ server.listen(S.port, S.host, async () => {
   console.log('');
   console.log('  Navia läuft:  http://localhost:' + S.port);
   console.log('');
-  console.log('  .env gefunden: ' + (S.envGefunden ? 'ja' : 'NEIN (bitte .env.beispiel kopieren)'));
+  console.log('  Schlüsseldatei gefunden: ' + (S.envGefunden ? 'ja' : 'NEIN (bitte schluessel-vorlage.txt als schluessel.txt kopieren)'));
   console.log(`  Gemini ${ja(d.gemini)} | Gradium ${ja(d.gradium)} | Tavily ${ja(d.tavily)} | Vonage ${ja(d.vonage)} | Familien-Telefon ${ja(d.familieTelefon)}`);
   console.log(`  Lokales Modell (Ollama): ${ollama.laeuft ? (ollama.modellDa ? S.ollamaModell + ' ok' : S.ollamaModell + ' fehlt, Stichwortliste aktiv') : 'Ollama läuft nicht, Stichwortliste aktiv'}`);
   console.log('');

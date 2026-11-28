@@ -7,10 +7,10 @@ if errorlevel 1 (
   pause
   exit /b
 )
-if not exist ".env" (
-  copy ".env.beispiel" ".env" >nul
-  echo .env wurde angelegt. Bitte die Schluessel eintragen.
-  notepad ".env"
+if not exist "schluessel.txt" if not exist ".env" (
+  copy "schluessel-vorlage.txt" "schluessel.txt" >nul
+  echo schluessel.txt wurde angelegt. Bitte die Schluessel eintragen und speichern.
+  notepad "schluessel.txt"
 )
 start "" cmd /c "timeout /t 2 >nul & start http://localhost:3000"
 node server.js

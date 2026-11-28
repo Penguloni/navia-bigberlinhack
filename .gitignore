@@ -1,5 +1,6 @@
 # Geheimnisse nie ins Repo
 .env
+schluessel.txt
 *.key
 *.pem
 # Laufzeitdaten
