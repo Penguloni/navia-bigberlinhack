@@ -5,9 +5,14 @@
   "main": "server.js",
   "private": true,
   "license": "MIT",
-  "engines": { "node": ">=18" },
+  "engines": {
+    "node": ">=18"
+  },
   "scripts": {
     "start": "node server.js",
     "vergleich": "node eval/vergleich.js"
+  },
+  "optionalDependencies": {
+    "@ai-coustics/aic-sdk": "^0.26.0"
   }
 }

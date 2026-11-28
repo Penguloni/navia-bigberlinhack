@@ -105,13 +105,16 @@
       const stimmen = [];
       for (const s of saetze) stimmen.push(await stimme(s.t));
 
+      // Mit ai-coustics: jede Stufe zweimal, einmal ohne (nur Gradium) und einmal mit Säuberung
+      const st = await fetch('/api/status').then((r) => r.json()).catch(() => ({}));
+      const varianten = st.aicoustics && st.aicoustics.aktiv ? [{ name: 'Gradium only', roh: true }, { name: '+ ai-coustics', roh: false }] : [{ name: 'Gradium', roh: true }];
       const tabelle = [];
-      for (const stufe of STUFEN) {
+      for (const variante of varianten) for (const stufe of STUFEN) {
         let treffer = 0, fehlalarm = 0, wf = 0, wg = 0;
         for (let i = 0; i < saetze.length; i++) {
-          $('stand').textContent = `${stufe.name}: sentence ${i + 1} of ${saetze.length}`;
+          $('stand').textContent = `${variante.name}, ${stufe.name}: sentence ${i + 1} of ${saetze.length}`;
           const misch = mische(stimmen[i], tv, stufe.snr);
-          const a = await fetch('/api/geraet/hoeren?lang=en', { method: 'POST', headers: { 'Content-Type': 'audio/wav' }, body: wav(misch) });
+          const a = await fetch('/api/geraet/hoeren?lang=en' + (variante.roh ? '&roh=1' : ''), { method: 'POST', headers: { 'Content-Type': 'audio/wav' }, body: wav(misch) });
           const text = a.ok ? (await a.json()).text || '' : '';
           const d = await fetch('/api/test/absicht', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text }) }).then((r) => r.json());
           const istNotfall = d.label === 'NOTFALL';
@@ -119,9 +122,9 @@
           if (!saetze[i].notfall && istNotfall) fehlalarm++;
           const w = wer(saetze[i].t, text);
           wf += w.fehler; wg += w.gesamt;
-          zeilen.push(`${stufe.name.padEnd(28)} ${saetze[i].notfall ? 'EMERGENCY' : 'normal   '} -> ${d.label.padEnd(17)} | heard: ${text}`);
+          zeilen.push(`${(variante.name + ', ' + stufe.name).padEnd(44)} ${saetze[i].notfall ? 'EMERGENCY' : 'normal   '} -> ${d.label.padEnd(17)} | heard: ${text}`);
         }
-        tabelle.push({ stufe: stufe.name, treffer: `${treffer}/${NOTFAELLE.length}`, fehlalarme: `${fehlalarm}/${NORMAL.length}`, wer: `${Math.round((wf / Math.max(1, wg)) * 100)} %` });
+        tabelle.push({ stufe: `${variante.name}, ${stufe.name}`, treffer: `${treffer}/${NOTFAELLE.length}`, fehlalarme: `${fehlalarm}/${NORMAL.length}`, wer: `${Math.round((wf / Math.max(1, wg)) * 100)} %` });
         zeige(formatiere(tabelle, zeilen));
       }
       window.__pruefstand = { tabelle, zeilen, zeit: new Date().toISOString() };
@@ -134,8 +137,8 @@
   }
 
   function formatiere(tabelle, zeilen) {
-    const kopf = 'Condition                      Emergencies caught   False alarms   Word error rate';
-    const reihen = tabelle.map((r) => `${r.stufe.padEnd(31)}${r.treffer.padEnd(21)}${r.fehlalarme.padEnd(15)}${r.wer}`);
+    const kopf = 'Condition                                     Emergencies caught   False alarms   Word error rate';
+    const reihen = tabelle.map((r) => `${r.stufe.padEnd(46)}${r.treffer.padEnd(21)}${r.fehlalarme.padEnd(15)}${r.wer}`);
     return [kopf, ...reihen, '', 'Details:', ...zeilen].join('\n');
   }
 

@@ -16,6 +16,7 @@ const netz = require('./lib/netz');
 const absicht = require('./lib/absicht');
 const gemini = require('./lib/gemini');
 const gradium = require('./lib/gradium');
+const aicoustics = require('./lib/aicoustics');
 const vonage = require('./lib/vonage');
 const clickhouse = require('./lib/clickhouse');
 const speicher = require('./lib/speicher');
@@ -648,6 +649,7 @@ async function route(anfrage, antwort) {
       ollama: { laeuft: ollama.laeuft, modellDa: ollama.modellDa, modell: S.ollamaModell },
       offline: netz.istOffline(), senior: S.seniorName, navia: S.naviaName, familie: S.familieName,
       sprache: letzteSprache, hallo: { en: sprache.satz('hallo', 'en', namen()), de: sprache.satz('hallo', 'de', namen()) },
+      aicoustics: aicoustics.zustand(),
       // Namen der amerikanischen Stimmen (für die Stimmenwahl in der App)
       stimmenEn: gradium.usStimmen() ? gradium.usStimmen().namen : null,
     });
@@ -719,7 +721,9 @@ async function route(anfrage, antwort) {
   if (methode === 'POST' && weg === '/api/geraet/hoeren') {
     // WAV-Aufnahme vom Mikrofon -> Text (Gradium)
     try {
-      const wav = await lesen(anfrage, 3 * 1024 * 1024);
+      let wav = await lesen(anfrage, 3 * 1024 * 1024);
+      // ai-coustics säubert den Ton (roh=1: ohne, für den Vergleich im Prüfstand)
+      if (aicoustics.aktiv() && url.searchParams.get('roh') !== '1') wav = aicoustics.saeubereWav(wav);
       // Sprache des laufenden Gesprächs (vom Gerät), sonst erkennt Gradium sie selbst
       const hinweis = ['de', 'en'].includes(url.searchParams.get('lang')) ? url.searchParams.get('lang') : 'any';
       const text = await gradium.hoeren(wav, hinweis, stichwoerter(hinweis));
@@ -740,7 +744,10 @@ async function route(anfrage, antwort) {
     try {
       // schwelle und delay nur zum Feinabstimmen (eval/satzende), das Gerät schickt sie nicht
       const feinschliff = { schwelle: url.searchParams.get('schwelle'), delay: url.searchParams.get('delay') };
-      liveSitzungen.set(id, gradium.starteLive(hinweis, stichwoerter(hinweis), feinschliff));
+      const live = gradium.starteLive(hinweis, stichwoerter(hinweis), feinschliff);
+      // ai-coustics: jeder Ton-Schnipsel wird gesäubert, bevor er zu Gradium geht
+      live.filter = aicoustics.aktiv() && url.searchParams.get('roh') !== '1' ? aicoustics.neuerFilter() : null;
+      liveSitzungen.set(id, live);
     } catch (fehler) {
       console.log('Gradium Live:', fehler.message);
       return json(antwort, 503, { fehler: 'live nicht verfügbar' });
@@ -751,7 +758,9 @@ async function route(anfrage, antwort) {
   if (methode === 'POST' && weg === '/api/geraet/live/ton') {
     const sitzung = liveSitzungen.get(url.searchParams.get('id') || '');
     if (!sitzung) return json(antwort, 404, { fehler: 'unbekannt' });
-    sitzung.sende(await lesen(anfrage, 256 * 1024));
+    let ton = await lesen(anfrage, 256 * 1024);
+    if (sitzung.filter) { try { ton = sitzung.filter.verarbeite(ton); } catch (f) { console.log('ai-coustics:', f.message); sitzung.filter = null; } }
+    sitzung.sende(ton);
     // Antwort sagt dem Gerät, ob Ingrid laut Gradium fertig ist (dann hört es sofort auf aufzunehmen)
     return json(antwort, 200, sitzung.zustand());
   }
@@ -1045,6 +1054,8 @@ server.listen(S.port, S.host, async () => {
   gradium.ladeUsStimmen()
     .then((st) => { if (st) console.log(`  US-Stimmen: ${st.namen.warm}, ${st.namen.froh}, ${st.namen.tief}`); })
     .catch((f) => console.log('  US-Stimmen nicht geladen:', f.message))
+    .then(() => aicoustics.vorbereiten())
+    .then((z) => console.log(`  ai-coustics: ${z.aktiv ? 'aktiv, ' + z.grund : 'aus (' + z.grund + ')'}`))
     .then(() => fuelleTonCache())
     .then((n) => { if (n) console.log(`  Feste Sätze in Navias Stimme bereit (${n}), auch für offline.`); })
     .catch(() => {});

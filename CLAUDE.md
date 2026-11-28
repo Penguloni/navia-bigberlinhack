@@ -9,7 +9,7 @@ Team: Lean Zuschlag (Produkt, Bau) und Elina (Design), beide CODE University Ber
 - Vor jedem Push `git pull --rebase`. Kleine Commits mit klarer Nachricht. Wer an einer fremden Datei etwas ändern muss, schreibt es in die Commit-Nachricht.
 
 ## So arbeitest du hier
-- Einfacher Code mit **deutschen Kommentaren**, Schritt für Schritt verständlich. Keine npm-Pakete ohne guten Grund (heute: null Abhängigkeiten).
+- Einfacher Code mit **deutschen Kommentaren**, Schritt für Schritt verständlich. Keine npm-Pakete ohne guten Grund. Einzige Ausnahme: `@ai-coustics/aic-sdk` (optional, Pflicht für den Track "Voice AI that works in the wild"); ohne das Paket läuft alles wie vorher.
 - Oberflächen auf **Englisch** (Jury), Deutsch über `?lang=de`. Alle Texte stehen in `public/js/gemeinsam.js`, feste Sätze von Navia in `lib/sprache.js`.
 - Design: Farben und Schriften wie in `public/css/app.css` und `public/css/navia.css` (Creme, Salbei, Rost, Braun, Gerät in Abendpflaume; Source Serif für Titel, Manrope für Text). Die Familien-App folgt den App-Screens aus dem Pitch.
 - Datenschutz ist Teil des Produkts: gespeichert werden nur Labels mit Uhrzeit, nie Gesprächsinhalte.
