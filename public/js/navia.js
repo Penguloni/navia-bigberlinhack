@@ -513,7 +513,7 @@
           wartendeAnsage = null;
           $('ingrid').hidden = true;
           $('naviaText').textContent = a.text;
-          if (a.grund === 'erinnerung' || a.grund === 'nachfrage') await gong();
+          if (a.grund === 'erinnerung' || a.grund === 'nachfrage' || a.grund === 'termin') await gong();
           await vorlesen(a.text, a.sprache, { unterbrechbar: modus === 'gradium' });
           leer = 0;
         }
@@ -602,12 +602,12 @@
     if (beschaeftigt) return;
     beschaeftigt = true;
     // Erinnerung: erst ein sanfter Gong, dann spricht Navia von selbst
-    if (grund === 'erinnerung' || grund === 'nachfrage') await gong();
+    if (grund === 'erinnerung' || grund === 'nachfrage' || grund === 'termin') await gong();
     await vorlesen(text, sprache);
     beschaeftigt = false;
     zustand('ruhe');
     // Nach einer Erinnerung direkt zuhören, damit Ingrid antworten kann
-    if (modus !== 'tippen' && audioErlaubt && (grund === 'erinnerung' || grund === 'nachfrage')) starteGespraech();
+    if (modus !== 'tippen' && audioErlaubt && (grund === 'erinnerung' || grund === 'nachfrage' || grund === 'termin')) starteGespraech();
   });
   quelle.addEventListener('status', (e) => netzAnzeige(JSON.parse(e.data).offline));
 

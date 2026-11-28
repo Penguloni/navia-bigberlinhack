@@ -741,7 +741,7 @@ function starte() {
 }
 
 // ---------- Startbild: Schmetterling öffnet sich, dann geht der Vorhang auf ----------
-const startbild = spiele($('falter'), { dauer: 1700 }).then(() => new Promise((r) => setTimeout(r, 250)));
+const startbild = spiele($('falter'), { dauer: 2300 }).then(() => new Promise((r) => setTimeout(r, 250)));
 
 function vorhangAuf() {
   $('vorhang').classList.add('weg');

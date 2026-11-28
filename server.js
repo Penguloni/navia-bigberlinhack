@@ -394,6 +394,46 @@ async function tablettePruefen() {
 }
 setInterval(() => { tablettePruefen(); }, 30000);
 
+// ---------------------------------------------------------------
+// Eigene Erinnerungen ("Erinnere mich morgen um zehn an den Arzt").
+// Gemini ruft dafür das Werkzeug "erinnerung" auf. Gespeichert wird nur auf dem Gerät (daten/termine.json),
+// nie bei der Familie, und gelöscht, sobald Navia die Erinnerung gesagt hat.
+// ---------------------------------------------------------------
+const TERMINE_DATEI = path.join(S.wurzel, 'daten', 'termine.json');
+function ladeTermine() { try { return JSON.parse(fs.readFileSync(TERMINE_DATEI, 'utf8')); } catch { return []; } }
+function speichereTermine(liste) {
+  try { fs.mkdirSync(path.dirname(TERMINE_DATEI), { recursive: true }); fs.writeFileSync(TERMINE_DATEI, JSON.stringify(liste, null, 1)); } catch { /* egal */ }
+}
+function neuerTermin({ zeit, text, sprache: lang }) {
+  // Gemini schickt Berliner Ortszeit "YYYY-MM-DDTHH:MM"; der Laptop läuft in derselben Zeitzone
+  const wann = new Date(String(zeit || ''));
+  if (Number.isNaN(wann.getTime())) return { ok: false, grund: 'Zeit nicht verstanden' };
+  if (wann.getTime() < Date.now() - 60000) return { ok: false, grund: 'Zeit liegt in der Vergangenheit' };
+  if (wann.getTime() > Date.now() + 31 * 24 * 3600 * 1000) return { ok: false, grund: 'höchstens einen Monat im Voraus' };
+  const sauber = String(text || '').replace(/\s+/g, ' ').trim().slice(0, 120);
+  if (!sauber) return { ok: false, grund: 'kein Text' };
+  const liste = ladeTermine();
+  if (liste.length >= 20) return { ok: false, grund: 'zu viele Erinnerungen' };
+  liste.push({ id: crypto.randomBytes(4).toString('hex'), zeit: wann.toISOString(), text: sauber, sprache: lang === 'de' ? 'de' : 'en' });
+  speichereTermine(liste);
+  const wannText = wann.toLocaleString(lang === 'de' ? 'de-DE' : 'en-US', { timeZone: 'Europe/Berlin', weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
+  return { ok: true, wann: wannText };
+}
+function termineBeachten() {
+  if (!zuhoerer.geraet.size) return; // Gerät gerade nicht verbunden: später sagen, nicht verlieren
+  const liste = ladeTermine();
+  const faellig = liste.filter((t) => new Date(t.zeit).getTime() <= Date.now());
+  if (!faellig.length) return;
+  speichereTermine(liste.filter((t) => !faellig.includes(t)));
+  const n = namen();
+  for (const t of faellig) {
+    const text = t.sprache === 'de' ? `${n.senior}, du wolltest erinnert werden: ${t.text}.` : `${n.senior}, you asked me to remind you: ${t.text}.`;
+    merke('model', text);
+    sende('geraet', 'sagen', { text, grund: 'termin', sprache: t.sprache });
+  }
+}
+setInterval(termineBeachten, 20000);
+
 // Namen und Begriffe aus dem Familienprofil, damit die Spracherkennung sie richtig schreibt
 // (Gradium "keywords": einzelne Wörter ohne Leerzeichen)
 const NICHT_BOOSTEN = new Set(['Den', 'Die', 'Der', 'Das', 'War', 'Was', 'Ihr', 'Ihre', 'Nie', 'Bei', 'Mit', 'Und', 'Ein', 'Eine', 'Hat', 'Wenn', 'Jahre', 'Neues', 'Spielen', 'Enkel']);
@@ -442,6 +482,7 @@ async function verarbeiteSatz(text, geraetSprache = null) {
         verlauf, text, profil: speicher.holeProfil(), status: speicher.holeStatus(), sprache: lang,
         // Sucht Gemini im Netz, sagt das Gerät sofort einen kurzen Satz, statt still zu warten
         beiSuche: () => { if (!sicherheitFertig || sicherheitFertig === 'PLAUDERN') sende('geraet', 'warte', { text: sprache.satz('moment', lang, n), sprache: lang }); },
+        beiErinnerung: (wunsch) => neuerTermin(wunsch),
       });
       return { ergebnis };
     } catch (fehler) {
@@ -837,6 +878,8 @@ async function route(anfrage, antwort) {
       const ergebnis = await gemini.antworte({
         verlauf: [], text: String(text || '').slice(0, 500), profil: speicher.holeProfil(), status: speicher.holeStatus(), sprache: lang === 'de' ? 'de' : 'en',
         modellWunsch: ERLAUBT.includes(modell) ? modell : null, denken: ['minimal', 'low', 'medium'].includes(denken) ? denken : 'minimal',
+        // Im Test nichts speichern, nur so tun als ob
+        beiErinnerung: ({ zeit }) => ({ ok: true, wann: String(zeit || ''), test: true }),
       });
       return json(antwort, 200, { text: ergebnis.text, modell: ergebnis.modell, ms: Date.now() - start });
     } catch (fehler) {

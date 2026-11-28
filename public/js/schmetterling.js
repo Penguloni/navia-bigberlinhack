@@ -1,4 +1,5 @@
-// Navias Schmetterling als Ladeanimation: vier Blätter öffnen sich im Uhrzeigersinn wie ein Fächer.
+// Navias Schmetterling als Ladeanimation: die Blätter drehen sich einmal ganz im Kreis um die Mitte
+// und fächern sich dabei im Uhrzeigersinn auf, bis sie als Schmetterling stehen bleiben.
 // Vorlage ist das Video von Lean (material/ladeanimation-vorlage.mp4); hier flüssig mit 60 Bildern pro Sekunde.
 // Die Blätter wurden aus dem letzten Bild des Videos nachgezeichnet. Mitte des Schmetterlings = (100, 100).
 
@@ -42,14 +43,16 @@ const ANKER = Math.max(...BLAETTER.map((b) => b.winkel)); // das Blatt oben link
 
 function stelle(pfade, t) {
   const wachsen = raus(abschnitt(t, 0, 0.24));           // erstes Blatt taucht auf
-  const faecher = rein_raus(abschnitt(t, 0.14, 0.8));     // Fächer öffnet sich
+  const faecher = rein_raus(abschnitt(t, 0.12, 0.62));    // Fächer öffnet sich
+  // Eine ganze Umdrehung im Uhrzeigersinn, die sanft ausläuft und genau in der Endlage ankommt
+  const kreis = -360 * (1 - raus(abschnitt(t, 0.02, 0.86)));
   const setzen = abschnitt(t, 0.74, 1);                   // Nachfedern am Ende
   const feder = Math.sin(setzen * Math.PI) * (1 - setzen);
   const groesse = 0.42 + 0.33 * wachsen + 0.25 * sanft(abschnitt(t, 0.18, 0.84)) + feder * 0.035;
   pfade.forEach((p, i) => {
     const weg = (BLAETTER[i].winkel - ANKER + 360) % 360; // so weit dreht dieses Blatt
     const gedreht = weg * faecher + feder * weg * 0.018;
-    const winkel = gedreht - weg; // relativ zur Endlage
+    const winkel = gedreht - weg + kreis; // relativ zur Endlage, plus die gemeinsame Kreisdrehung
     const sichtbar = weg === 0 ? sanft(abschnitt(t, 0, 0.14)) : sanft(abschnitt(gedreht, 5, 28));
     // Jedes Blatt entfaltet sich aus dem Anker heraus: erst klein, dann volle Größe
     const eigen = weg === 0 ? 1 : 0.62 + 0.38 * sanft(abschnitt(gedreht, 0, 50));
