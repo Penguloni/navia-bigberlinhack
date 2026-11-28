@@ -307,7 +307,13 @@
       satz.lang = sprache === 'de' ? 'de-DE' : 'en-US';
       satz.rate = 1.05;
       const stimmen = speechSynthesis.getVoices();
-      const stimme = stimmen.find((v) => v.lang === satz.lang) || stimmen.find((v) => v.lang && v.lang.startsWith(sprache === 'de' ? 'de' : 'en'));
+      // Am natürlichsten klingen die "Natural"-Stimmen (Edge) und die Google-Stimmen (Chrome)
+      const passend = stimmen.filter((v) => v.lang === satz.lang || v.lang.replace('_', '-') === satz.lang);
+      const stimme = passend.find((v) => /natural/i.test(v.name) && /aria|jenny|ava|emma|katja|amala|seraphina/i.test(v.name))
+        || passend.find((v) => /natural/i.test(v.name))
+        || passend.find((v) => /google/i.test(v.name))
+        || passend[0]
+        || stimmen.find((v) => v.lang && v.lang.startsWith(sprache === 'de' ? 'de' : 'en'));
       if (stimme) satz.voice = stimme;
       stoppeAktuell = () => { speechSynthesis.cancel(); fertig('gestoppt'); };
       satz.onend = () => fertig('ok');
@@ -388,6 +394,7 @@
     }
     // Ersatz: die ganze Aufnahme auf einmal schicken
     const antwort = await fetch('/api/geraet/hoeren?lang=' + hoerSprache(), { method: 'POST', headers: { 'Content-Type': 'audio/wav' }, body: window.Aufnahme.zuWav(pcm) });
+    if (antwort.status === 503 && /guthaben/.test(await antwort.clone().text())) { gradiumLeer = true; throw new Error('kein guthaben'); }
     if (!antwort.ok) throw new Error('hoeren');
     return (await antwort.json()).text || '';
   }
@@ -470,16 +477,18 @@
   // Navia hört nach jeder Antwort von selbst wieder zu. Redet Ingrid deutlich rein, hört Navia auf zu sprechen.
   // Nochmal antippen beendet das Gespräch. Zweimal nichts gehört (etwa 16 Sekunden): Gespräch endet leise.
   let gradiumFehler = 0;
+  let gradiumLeer = false; // Gradium-Guthaben leer: sofort die Erkennung des Browsers nehmen
   async function hoereEinmal(mitVorlauf) {
+    if (modus === 'gradium' && gradiumLeer && (window.SpeechRecognition || window.webkitSpeechRecognition)) modus = 'browser';
     // Ohne Internet: Gradium ist weg, also gleich die Erkennung des Browsers (möglichst auf dem Gerät)
     if (offlineJetzt && (window.SpeechRecognition || window.webkitSpeechRecognition)) {
       return hoereMitBrowser(true).catch(() => '');
     }
     if (modus === 'gradium') {
       try { const text = await hoereMitGradium(mitVorlauf); gradiumFehler = 0; return text; } catch {
-        // Erst nach drei Fehlern hintereinander auf die Erkennung des Browsers wechseln
+        // Erst nach drei Fehlern hintereinander auf die Erkennung des Browsers wechseln (bei leerem Guthaben sofort)
         gradiumFehler++;
-        if (gradiumFehler < 3) return '';
+        if (gradiumFehler < 3 && !gradiumLeer) return '';
         modus = 'browser';
       }
     }
@@ -612,9 +621,17 @@
     hallo = s.hallo;
     begruessen();
     const kannAufnehmen = navigator.mediaDevices && window.MediaRecorder;
-    if (s.dienste.gradium && kannAufnehmen) modus = 'gradium';
+    gradiumLeer = Boolean(s.gradiumLeer);
+    if (s.dienste.gradium && kannAufnehmen && !gradiumLeer) modus = 'gradium';
     else if (window.SpeechRecognition || window.webkitSpeechRecognition) modus = 'browser';
     else modus = 'tippen';
   }).catch(() => {});
+  // Jede Minute nachsehen, ob Gradium wieder Guthaben hat (dann zurück zur guten Erkennung)
+  setInterval(() => {
+    fetch('/api/status').then((a) => a.json()).then((s) => {
+      gradiumLeer = Boolean(s.gradiumLeer);
+      if (!gradiumLeer && modus === 'browser' && s.dienste.gradium && navigator.mediaDevices) { modus = 'gradium'; gradiumFehler = 0; }
+    }).catch(() => {});
+  }, 60000);
   zustand('ruhe');
 })();

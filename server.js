@@ -139,7 +139,8 @@ function stimmeFuerGeraet(lang) {
 
 // Stimme als Strom schon öffnen (dauert ein paar hundert Millisekunden), Text kommt später
 function oeffneStimme(lang, probeStimme = null) {
-  if (!S.gradiumSchluessel || netz.istOffline() || typeof WebSocket === 'undefined') return null;
+  // Kein Gradium-Guthaben: gar nicht erst versuchen (das Gerät nimmt dann sofort die Browser-Stimme)
+  if (!S.gradiumSchluessel || netz.istOffline() || gradium.guthabenLeer() || typeof WebSocket === 'undefined') return null;
   const stil = probeStimme ? { [lang]: probeStimme } : stimmeFuerGeraet(lang);
   try { return gradium.starteStimme(lang, stil, tempoVersatz); } catch { return null; }
 }
@@ -187,6 +188,7 @@ async function fuelleTonCache() {
     for (const text of FESTE_SAETZE.flatMap((name) => sprache.alleFassungen(name, lang, namen()))) {
       const schluessel = cacheSchluessel(lang, text);
       if (tonCache.has(schluessel)) continue;
+      if (gradium.guthabenLeer()) return neu; // kein Guthaben: später nochmal
       try { tonCache.set(schluessel, await erzeugeTon(lang, text)); neu++; } catch {
         // Gradium erlaubt nur 2 Stimmen gleichzeitig: kurz warten und einmal neu versuchen, sonst eben live
         await new Promise((r) => setTimeout(r, 1500));
@@ -205,6 +207,7 @@ function merkeTon(sitzung) {
   return id;
 }
 let letzteAktivitaet = 0;
+let letzteGuthabenMeldung = 0;
 let letztesGeredetEreignis = 0;
 
 // Sprechtempo auf Wunsch: "Kannst du langsamer reden?" macht Navia wirklich langsamer.
@@ -650,6 +653,7 @@ async function route(anfrage, antwort) {
     const ollama = await absicht.pruefeOllama();
     return json(antwort, 200, {
       dienste: { ...S.dienste(), vonageAnruf: vonage.anrufEingerichtet() },
+      gradiumLeer: gradium.guthabenLeer(),
       ollama: { laeuft: ollama.laeuft, modellDa: ollama.modellDa, modell: S.ollamaModell },
       offline: netz.istOffline(), senior: S.seniorName, navia: S.naviaName, familie: S.familieName,
       sprache: letzteSprache, hallo: { en: sprache.satz('hallo', 'en', namen()), de: sprache.satz('hallo', 'de', namen()) },
@@ -694,7 +698,11 @@ async function route(anfrage, antwort) {
         (stueck) => { starte(); antwort.write(stueck); },
         (fehler) => {
           if (fehler && !begonnen) {
-            if (fehler.message !== 'abgebrochen') console.log(fehler.message);
+            // Bei leerem Guthaben nur einmal pro Minute melden, sonst läuft das Fenster voll
+            if (fehler.message !== 'abgebrochen' && !(gradium.guthabenLeer() && Date.now() - letzteGuthabenMeldung < 60000)) {
+              letzteGuthabenMeldung = Date.now();
+              console.log(fehler.message);
+            }
             antwort.writeHead(204); antwort.end(); return fertig();
           }
           starte(); antwort.end(); fertig();
@@ -724,6 +732,7 @@ async function route(anfrage, antwort) {
 
   if (methode === 'POST' && weg === '/api/geraet/hoeren') {
     // WAV-Aufnahme vom Mikrofon -> Text (Gradium)
+    if (gradium.guthabenLeer()) return json(antwort, 503, { fehler: 'kein guthaben' });
     try {
       let wav = await lesen(anfrage, 3 * 1024 * 1024);
       // ai-coustics säubert den Ton (roh=1: ohne, für den Vergleich im Prüfstand)
@@ -742,6 +751,7 @@ async function route(anfrage, antwort) {
 
   // Live-Erkennung (schneller): Gerät meldet Beginn, schickt Ton in kleinen Stücken, meldet Ende
   if (methode === 'POST' && weg === '/api/geraet/live/start') {
+    if (gradium.guthabenLeer()) return json(antwort, 503, { fehler: 'kein guthaben' });
     if (!gradium.liveVerfuegbar() || netz.istOffline()) return json(antwort, 503, { fehler: 'live nicht verfügbar' });
     // Höchstens zwei gleichzeitig (ein Gerät, ein Ersatz), alte zuerst schließen
     while (liveSitzungen.size >= 2) { const [alteId, alte] = liveSitzungen.entries().next().value; alte.abbrechen(); liveSitzungen.delete(alteId); }

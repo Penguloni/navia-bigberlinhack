@@ -4,7 +4,7 @@
 
 Built at **BIG BERLIN HACK**, 28 and 29 November 2026, by Lean Zuschlag (CODE University, BME) and Elina (CODE University, Design).
 
-Track: **Voice AI that works in the wild (telli × ai-coustics)**, if we can add the ai-coustics SDK in time; otherwise Wildcard. Partner technologies: Gemini, Gradium, Tavily. Side challenges: Gradium (best use), Aikido (most secure build).
+Track: **Voice AI that works in the wild (telli × ai-coustics)**. Partner technologies: Google DeepMind (Gemini), Gradium, Tavily, plus the ai-coustics SDK. Side challenges: Gradium (best use), Aikido (most secure build).
 
 ## What it does
 
@@ -111,12 +111,14 @@ pitch/deck/            the pitch deck for the final (open pitch/deck/index.html)
 | Partner | Used for | Code |
 |---|---|---|
 | **distil labs** | Fine-tuning the on-device intent model (synthetic data, training, base vs. tuned evaluation) | `distil/` |
-| **Google Gemini** | Navia's replies, with function calling for web search. Model configurable (`GEMINI_MODELL`) | `lib/gemini.js` |
+| **Google Gemini** | Navia's replies, with function calling for web search. Small talk on Gemini 3.5 Flash-Lite (about 0.6 s), real knowledge questions on Gemini 3.5 Flash (about 1.5 s), measured in `eval/latenz.md` | `lib/gemini.js` |
 | **Gradium** | Speech-to-text (`POST /api/speech/asr`) and text-to-speech (`POST /api/speech/tts`), voices Nele (German) and Everly (English) | `lib/gradium.js` |
-| **Tavily** | Current information (weather, news, football) as a Gemini tool | `lib/tavily.js` |
+| **Tavily** | Current information (weather, news, football, today's headlines) as a Gemini tool | `lib/tavily.js` |
+| **ai-coustics** | Speech enhancement (Quail model, Node SDK) on every audio chunk before speech-to-text, so Navia still hears Ingrid with the TV on. Optional: without the package or key everything runs as before | `lib/aicoustics.js` |
 | **Vonage** | Emergency call to Anna (Voice API), SMS alerts and two-factor login for the family app (Verify v2) | `lib/vonage.js` |
 | **Aikido** | Security scan of this repository | see below |
 | Ollama | Runs the trained model locally | `lib/absicht.js` |
+| Own code | Quiet-voice boost (up to 6x, before speech-to-text) and the noise test bench with our own metric | `lib/lautheit.js`, `/pruefstand` |
 
 Full details: [`docs/APIS.md`](docs/APIS.md).
 
@@ -131,7 +133,7 @@ Full details: [`docs/APIS.md`](docs/APIS.md).
 
 ## What was prepared before the hackathon
 
-To be transparent: the idea, the pitch deck, the brand (logo, colours, font) and a short film were made before 28 November. All code in this repository was written at the hackathon, starting 28 November 2026, 12:48 (see commit history). The deck in `pitch/deck/` was first added to this repository on 28 November; its first version is from before the event, the measured numbers on slide 7 and the outlook on slide 11 were added during the hackathon. Logo and font files are reused from our brand assets.
+To be transparent: the idea, the pitch deck, the brand (logo, colours, font) and a short film were made before 28 November. All code in this repository was written at the hackathon, starting 28 November 2026, 12:48 (see commit history). The deck in `pitch/deck/` was first added to this repository on 28 November; its first version is from before the event, the measured numbers on slide 7 and the outlook on slide 11 were added during the hackathon. Logo and font files are reused from our brand assets. The product photo of Navia in corduroy on the device screen was generated at the hackathon (HeyGen, GPT Image 2.6) and recoloured per state in code.
 
 ## Team
 
