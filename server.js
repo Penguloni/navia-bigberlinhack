@@ -59,7 +59,9 @@ function oeffentlicherStatus() {
     zuletztGesprochen: st.zuletztGesprochen,
     notfall: st.notfall,
     idee: speicher.ideeHeute(),
+    ideen: speicher.alleIdeen(), // weitere Gesprächsthemen aus dem Profil
     ereignisse: st.ereignisse.slice(-12).reverse(), // nur Labels, nie Gesprächsinhalte
+    geraet: { farbe: profil.farbe, raum: profil.raum }, // welche Navia bei Ingrid steht
     offline: netz.istOffline(),
   };
 }
@@ -295,7 +297,7 @@ function verdeckt(nummer) {
 // ---------------------------------------------------------------
 const TYPEN = {
   '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
-  '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.ttf': 'font/ttf',
+  '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.ttf': 'font/ttf', '.otf': 'font/otf', '.mp4': 'video/mp4',
   '.json': 'application/json', '.webmanifest': 'application/manifest+json',
 };
 
@@ -497,6 +499,13 @@ async function route(anfrage, antwort) {
       // Aus ClickHouse, falls eingerichtet (sonst null)
       const zeilen = netz.istOffline() ? null : await clickhouse.heute(S.seniorName).catch(() => null);
       return json(antwort, 200, { quelle: zeilen ? 'clickhouse' : 'lokal', zeilen });
+    }
+    // Profil: was Navia über Ingrid weiß (von der Familie eingetragen, nie aus Gesprächen)
+    if (methode === 'GET' && weg === '/api/familie/profil') return json(antwort, 200, speicher.holeProfil());
+    if (methode === 'POST' && weg === '/api/familie/profil') {
+      const neu = speicher.speichereProfil(await leseJson(anfrage));
+      statusVerteilen();
+      return json(antwort, 200, neu);
     }
     if (methode === 'POST' && weg === '/api/familie/notfall-erledigt') {
       speicher.aendereStatus((s) => { s.notfall = null; });

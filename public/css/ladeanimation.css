@@ -1,0 +1,4 @@
+/* Vorschau der Ladeanimation */
+html, body { margin: 0; height: 100%; background: #FFFDF8; }
+body { display: grid; place-items: center; cursor: pointer; }
+svg { width: min(70vmin, 520px); height: min(70vmin, 520px); color: #3A2A22; }

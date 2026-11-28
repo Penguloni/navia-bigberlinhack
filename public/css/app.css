@@ -1,106 +1,287 @@
-/* Familien-App: nach den App-Screens aus dem Pitch (material/app-screens) */
+/* Familien-App für Anna (Tochter von Ingrid).
+   Vorbild: Gesundheits-Apps mit leuchtendem Verlauf, großem Ring und weißem Blatt unten,
+   dazu wie in einer Auto-App: Navia steht als 3D-Modell in der gekauften Farbe im Mittelpunkt. */
 
 @font-face { font-family: "Navia Serif"; src: url("/fonts/SourceSerif4-Display-Bold.ttf") format("truetype"); font-weight: 700; font-display: swap; }
+/* Markenschriften von Lean (liegen nur lokal, siehe .gitignore). Fehlen sie, greifen die Ersatzschriften. */
+@font-face { font-family: "Navia Wort"; src: url("/fonts/marke/Anallop.ttf") format("truetype"); font-display: swap; }
+@font-face { font-family: "Navia Zier"; src: url("/fonts/marke/Dafora.otf") format("opentype"); font-display: swap; }
+@font-face { font-family: "Navia Zahl"; src: url("/fonts/marke/ChampagneLimousines-Bold.ttf") format("truetype"); font-display: swap; }
 @font-face { font-family: "Navia Sans"; src: url("/fonts/manrope-variable.woff2") format("woff2"); font-weight: 200 800; font-display: swap; }
+
+/* Farben des Himmels lassen sich weich überblenden */
+@property --h1 { syntax: "<color>"; inherits: true; initial-value: #E9E1D2; }
+@property --h2 { syntax: "<color>"; inherits: true; initial-value: #F4EEE3; }
+@property --h3 { syntax: "<color>"; inherits: true; initial-value: #F8F4EC; }
 
 :root {
   --creme: #F8F4EC;
   --papier: #FFFDF8;
   --salbei: #8D9E8C;
-  --salbei-hell: #E1E5DC;
   --salbei-tief: #55664F;
   --rost: #965923;
-  --rost-hell: #F3E2CC;
   --braun: #432712;
   --weich: #7A6650;
-  --linie: #E4DCCB;
+  --linie: #E8E0D0;
+  --pflaume: #2E1A28;
   --alarm: #C2452D;
   --serif: "Navia Serif", Georgia, serif;
   --sans: "Navia Sans", system-ui, sans-serif;
+  --wort: "Navia Wort", "Navia Sans", system-ui, sans-serif;   /* großes Statuswort, nur Buchstaben */
+  --zier: "Navia Zier", "Navia Serif", Georgia, serif;         /* Farbname, Titel, Idee */
+  --zahl: "Navia Zahl", "Navia Sans", system-ui, sans-serif;   /* Uhrzeiten, Werte, kleine Titel */
+  --weg: cubic-bezier(.2, .75, .2, 1);
 }
+
+/* Stimmung je nach Lage bei Mama */
+body[data-ampel="gut"]      { --h1: #C9D8C1; --h2: #E3EBDC; --h3: #F5F3EA; --akzent: var(--salbei-tief); }
+body[data-ampel="still"]    { --h1: #E9DCC6; --h2: #F3EADB; --h3: #F8F4EC; --akzent: var(--weich); }
+body[data-ampel="tablette"] { --h1: #F2C99A; --h2: #F8E2C6; --h3: #FAF1E4; --akzent: var(--rost); }
+body[data-ampel="notfall"]  { --h1: #EE9A84; --h2: #F7CDBF; --h3: #FBEAE3; --akzent: var(--alarm); }
 
 * { box-sizing: border-box; }
 html, body { margin: 0; }
-body { font-family: var(--sans); color: var(--braun); background: var(--creme); min-height: 100vh; }
-button, input, a { font: inherit; color: inherit; }
+body {
+  font-family: var(--sans); color: var(--braun); background: var(--h3); min-height: 100vh;
+  -webkit-font-smoothing: antialiased; transition: --h1 1.2s ease, --h2 1.2s ease, --h3 1.2s ease;
+}
+button, input, textarea, a { font: inherit; color: inherit; }
 button { cursor: pointer; }
-:focus-visible { outline: 3px solid var(--rost); outline-offset: 3px; }
+:focus-visible { outline: 3px solid var(--rost); outline-offset: 3px; border-radius: 8px; }
 [hidden] { display: none !important; }
 svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
-main { max-width: 440px; margin: 0 auto; padding: 28px 20px 40px; }
+
+/* ---------- Leuchtender Himmel im Hintergrund ---------- */
+.himmel { position: fixed; inset: 0; z-index: -1; overflow: hidden; background: var(--h3); }
+.himmel::before, .himmel::after {
+  content: ""; position: absolute; border-radius: 50%; filter: blur(60px);
+  animation: treiben 18s ease-in-out infinite alternate;
+}
+.himmel::before { width: 130vw; height: 80vh; left: -30vw; top: -30vh; background: radial-gradient(closest-side, var(--h1), transparent); }
+.himmel::after { width: 110vw; height: 70vh; right: -40vw; top: 5vh; background: radial-gradient(closest-side, var(--h2), transparent); animation-duration: 23s; }
+@keyframes treiben { to { transform: translate(8vw, 6vh) scale(1.08); } }
 
 /* ---------- Simulierte SMS ---------- */
 .sms {
-  position: fixed; top: 10px; left: 10px; right: 10px; z-index: 5; max-width: 420px; margin: 0 auto;
+  position: fixed; top: 10px; left: 10px; right: 10px; z-index: 20; max-width: 420px; margin: 0 auto;
   display: flex; gap: 12px; align-items: center; text-align: left; border: 0; padding: 12px 14px; border-radius: 22px;
-  background: var(--papier); box-shadow: 0 12px 30px rgba(67, 39, 18, .2); animation: rein .35s ease-out;
+  background: rgba(255, 253, 248, .92); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+  box-shadow: 0 14px 34px rgba(67, 39, 18, .18); animation: smsRein .5s var(--weg);
 }
-.sms img { width: 40px; height: 40px; padding: 8px; border-radius: 10px; background: var(--creme); }
+.sms img { width: 40px; height: 40px; padding: 8px; border-radius: 11px; background: var(--creme); }
 .sms-text { display: grid; gap: 1px; font-size: 14px; }
-.sms-kopf { font-size: 11px; color: var(--weich); letter-spacing: .04em; }
-.sms-von { font-size: 15px; }
-.sms-demo { font-size: 11px; color: var(--rost); }
-@keyframes rein { from { transform: translateY(-20px); opacity: 0; } }
+.sms-kopf { font-size: 11px; color: var(--weich); }
+.sms-von { font-size: 14px; }
+.sms-demo { font-size: 11px; color: var(--rost); margin-top: 3px; }
+@keyframes smsRein { from { transform: translateY(-120%); } }
 
-/* ---------- Login ---------- */
-.login { display: flex; flex-direction: column; justify-content: center; min-height: 100vh; }
-.marke { display: grid; justify-items: center; gap: 10px; margin-bottom: 36px; }
-.marke .falter { width: 70px; }
-.marke .wort { width: 150px; }
-.marke p { margin: 0; font-size: 19px; font-weight: 600; color: var(--weich); }
-.feld { display: grid; gap: 12px; }
-.feld label { font-weight: 700; font-size: 16px; }
-.feld input { width: 100%; padding: 16px; border-radius: 16px; border: 2px solid var(--braun); background: var(--papier); font-size: 18px; }
-.feld input.code { text-align: center; letter-spacing: .4em; font-size: 22px; }
-.haupt { padding: 16px; border-radius: 16px; border: 0; background: var(--braun); color: var(--papier); font-weight: 700; font-size: 17px; }
-.leise { background: none; border: 0; padding: 8px; color: var(--rost); font-weight: 700; }
-.leise.hell { color: var(--papier); text-decoration: underline; }
-.meldung { min-height: 1.4em; color: var(--alarm); font-weight: 600; text-align: center; }
-.fuss { display: flex; align-items: center; justify-content: center; gap: 8px; color: var(--weich); font-size: 14px; margin-top: 28px; }
-.fuss svg { width: 18px; height: 18px; }
+/* ---------- Anmelden ---------- */
+.login { max-width: 420px; margin: 0 auto; padding: 24px 24px 40px; min-height: 100vh; display: flex; flex-direction: column; }
+.login-buehne { position: relative; height: 290px; display: grid; place-items: center; }
+.login-buehne::after { content: ""; position: absolute; bottom: 20px; width: 190px; height: 26px; border-radius: 50%; background: radial-gradient(closest-side, rgba(67, 39, 18, .28), transparent); }
+.login-geraet { position: relative; z-index: 1; height: 250px; width: auto; animation: schweben 6s ease-in-out infinite; filter: drop-shadow(0 18px 24px rgba(46, 26, 40, .18)); }
+@keyframes schweben { 50% { transform: translateY(-8px); } }
+.login-wort { height: 26px; width: auto; align-self: flex-start; margin: 6px 0 14px; }
+.login-titel { font-family: var(--zier); font-weight: 400; font-size: 38px; line-height: 1.08; margin: 0 0 26px; }
+.login-titel em, .titel em { font-style: normal; color: var(--salbei-tief); }
 
-/* ---------- Heute ---------- */
-.kopf { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 20px; }
-.datum { margin: 0; font-size: 13px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--weich); }
-.kopf h1 { margin: 2px 0 0; font-family: var(--serif); font-size: 46px; line-height: 1.05; }
-.rund { width: 46px; height: 46px; border-radius: 50%; border: 1px solid var(--linie); background: var(--papier); display: grid; place-items: center; color: var(--weich); }
+.feld { display: grid; gap: 10px; }
+.feld label { font-size: 14px; font-weight: 600; color: var(--weich); }
+.feld input {
+  width: 100%; padding: 16px 18px; border-radius: 18px; border: 1px solid rgba(67, 39, 18, .12);
+  background: rgba(255, 253, 248, .8); font-size: 18px; transition: border-color .2s, box-shadow .2s;
+}
+.feld input:focus { outline: none; border-color: var(--rost); box-shadow: 0 0 0 4px rgba(150, 89, 35, .12); }
+.feld .code { letter-spacing: .4em; text-align: center; font-size: 24px; font-weight: 700; }
+.haupt {
+  border: 0; border-radius: 999px; padding: 16px 22px; background: var(--pflaume); color: var(--creme);
+  font-weight: 700; font-size: 16px; transition: transform .15s var(--weg), background .2s;
+}
+.haupt:hover { background: #452A3C; }
+.haupt:active { transform: scale(.98); }
+.leise { border: 0; background: none; padding: 10px; color: var(--weich); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+.meldung { min-height: 1.4em; color: var(--alarm); font-weight: 600; margin: 12px 0 0; }
+.fuss { margin-top: auto; padding-top: 24px; display: flex; gap: 8px; align-items: center; color: var(--weich); font-size: 13px; }
+.fuss svg { width: 16px; height: 16px; }
 
-.lage { border-radius: 30px; padding: 24px 22px 26px; background: var(--salbei-hell); color: var(--salbei-tief); box-shadow: 0 12px 24px -16px rgba(67, 39, 18, .35); }
-.lage .zeichen { width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center; background: var(--salbei-tief); color: var(--papier); margin-bottom: 16px; }
-.lage .zeichen svg { width: 28px; height: 28px; display: none; }
-.lage h2 { margin: 0 0 6px; font-family: var(--serif); font-size: 32px; line-height: 1.1; }
-.lage p { margin: 0; font-size: 16px; line-height: 1.4; color: var(--weich); }
+/* ---------- App-Gerüst ---------- */
+.app { max-width: 440px; margin: 0 auto; padding: 18px 20px 120px; }
+.ansicht { animation: ansichtRein .45s var(--weg); }
+@keyframes ansichtRein { from { opacity: 0; transform: translateY(10px); } }
 
-[data-ampel="gut"] .i-gut, [data-ampel="still"] .i-still, [data-ampel="tablette"] .i-tablette, [data-ampel="notfall"] .i-warn { display: block !important; }
-[data-ampel="still"] .lage { background: var(--papier); color: var(--braun); }
-[data-ampel="still"] .lage .zeichen { background: var(--linie); color: var(--weich); }
-[data-ampel="tablette"] .lage { background: var(--rost-hell); color: var(--rost); }
-[data-ampel="tablette"] .lage .zeichen { background: var(--rost); }
-[data-ampel="notfall"] .lage { background: var(--alarm); color: #fff; animation: puls 1.6s ease-in-out infinite; }
-[data-ampel="notfall"] .lage p { color: #fff; }
-[data-ampel="notfall"] .lage .zeichen { background: #fff; color: var(--alarm); }
-@keyframes puls { 0%, 100% { box-shadow: 0 0 0 0 rgba(194, 69, 45, .45); } 50% { box-shadow: 0 0 0 12px rgba(194, 69, 45, 0); } }
+.kopf { display: flex; justify-content: space-between; align-items: center; }
+.datum { margin: 0; font-size: 14px; font-weight: 600; color: var(--weich); }
+.avatar {
+  width: 40px; height: 40px; border-radius: 50%; border: 1.5px solid rgba(255, 255, 255, .9);
+  background: var(--salbei); color: var(--creme); font-weight: 700; box-shadow: 0 4px 12px rgba(67, 39, 18, .12);
+}
+.titel { font-family: var(--zier); font-weight: 400; font-size: 40px; line-height: 1.05; margin: 8px 0 0; }
 
-.anrufen { margin-top: 18px; display: inline-flex; align-items: center; gap: 10px; padding: 14px 22px; border-radius: 99px; background: #fff; color: var(--alarm); font-weight: 800; font-size: 18px; text-decoration: none; }
-.lage .leise.hell { display: block; margin-top: 10px; }
+/* ---------- Startbild (Schmetterling) ---------- */
+.vorhang {
+  position: fixed; inset: 0; z-index: 30; display: grid; place-items: center; background: var(--h3);
+  transition: opacity .6s ease, visibility 0s linear .6s;
+}
+.vorhang::before { content: ""; position: absolute; inset: 0; background: radial-gradient(60% 45% at 50% 42%, var(--h1), transparent); opacity: .7; }
+.falter { position: relative; width: min(78vw, 360px); height: min(78vw, 360px); color: var(--braun); transform: translate(-4.2%, -2.9%); transition: transform .7s var(--weg); }
+.vorhang.weg { opacity: 0; visibility: hidden; }
+.vorhang.weg .falter { transform: translate(-4.2%, -12%) scale(.7); }
 
-.kacheln { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 14px 0; }
-.kachel { display: flex; align-items: center; gap: 12px; padding: 16px 14px; border-radius: 22px; background: var(--papier); }
-.kreis { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: var(--salbei-hell); color: var(--salbei-tief); }
-.kachel small { display: block; font-size: 14px; font-weight: 700; color: var(--weich); }
-.kachel b { font-size: 22px; color: var(--salbei-tief); }
+/* ---------- Bühne: großes Wort, davor Navia ---------- */
+.buehne { position: relative; margin-top: 6px; min-height: 360px; }
+.aktualisiert { margin: 0; font-family: var(--zahl); font-size: 14px; color: var(--weich); position: relative; z-index: 1; }
+.wort {
+  position: relative; z-index: 0; margin: 6px 0 0; font-family: var(--wort); font-weight: 800; font-size: 96px; line-height: .86;
+  letter-spacing: -.01em; color: var(--pflaume); text-transform: uppercase; white-space: nowrap; transition: color 1s;
+}
+.wort span { display: block; }
+body[data-ampel="tablette"] .wort { color: #7A4210; }
+body[data-ampel="notfall"] .wort { color: var(--alarm); }
+.buehne .ausstellung { position: absolute; z-index: 1; right: -14px; bottom: 0; width: 66%; height: 290px; margin: 0; }
+.lage { margin: 2px 0 0; font-size: 16px; line-height: 1.45; max-width: 34ch; }
 
-.idee { display: flex; gap: 14px; padding: 18px; border-radius: 22px; border: 2px dashed var(--linie); margin-bottom: 24px; }
-.idee svg { color: var(--rost); width: 26px; height: 26px; }
-.klein { margin: 0 0 6px; font-size: 13px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--weich); }
-.idee-text { margin: 0; font-family: var(--serif); font-size: 21px; line-height: 1.35; font-weight: 700; }
+/* ---------- Ausstellung (3D-Navia) ---------- */
+.ausstellung { position: relative; height: 290px; margin: 0 -20px; }
+.ausstellung.gross { height: 400px; }
+.ausstellung::before {
+  /* heller Lichtkegel, auf dem Navia steht */
+  content: ""; position: absolute; left: 50%; bottom: 8%; width: 78%; height: 62%; transform: translateX(-50%);
+  background: radial-gradient(closest-side, rgba(255, 255, 255, .85), rgba(255, 255, 255, 0)); pointer-events: none;
+}
+.ausstellung canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; }
+.ausstellung canvas:active { cursor: grabbing; }
+.ersatz { position: absolute; left: 50%; bottom: 6%; height: 84%; width: auto; transform: translateX(-50%); }
+.schild {
+  position: absolute; left: 0; bottom: 6px; margin: 0; z-index: 2; font-family: var(--zahl); display: grid; gap: 2px; padding: 10px 14px; border-radius: 16px;
+  background: rgba(255, 253, 248, .6); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, .7); font-size: 12px; color: var(--weich);
+}
+.schild b { font-size: 14px; color: var(--braun); }
+.schild > span { display: flex; align-items: center; gap: 6px; }
+.punkt { width: 7px; height: 7px; border-radius: 50%; background: #6FA36A; box-shadow: 0 0 0 3px rgba(111, 163, 106, .2); }
+.punkt.aus { background: #B9AE9C; box-shadow: none; }
 
-.zeitleiste ol { list-style: none; margin: 0; padding: 0; }
-.zeitleiste li { display: flex; gap: 18px; padding: 14px 0; border-bottom: 1px solid var(--linie); font-size: 17px; }
-.zeitleiste time { color: var(--weich); font-weight: 700; font-variant-numeric: tabular-nums; }
-.zeitleiste li[data-art="notfall"], .zeitleiste li[data-art="anna_angerufen"], .zeitleiste li[data-art="anna_sms"] { color: var(--alarm); font-weight: 700; }
-.privat { display: flex; align-items: center; gap: 10px; margin-top: 22px; color: var(--weich); font-size: 15px; }
-.privat svg { width: 20px; height: 20px; }
+/* ---------- Notfall ---------- */
+.notfall-aktion { display: grid; gap: 8px; justify-items: center; margin: 4px 0 18px; text-align: center; animation: ansichtRein .4s var(--weg); }
+.anrufen {
+  display: flex; gap: 10px; align-items: center; justify-content: center; width: 100%; padding: 18px; border-radius: 999px;
+  background: var(--alarm); color: #fff; text-decoration: none; font-weight: 800; font-size: 18px;
+  box-shadow: 0 0 0 0 rgba(194, 69, 45, .5); animation: rufen 1.6s ease-out infinite;
+}
+@keyframes rufen { to { box-shadow: 0 0 0 18px rgba(194, 69, 45, 0); } }
+.notfall-satz { margin: 0; font-size: 15px; line-height: 1.4; }
+
+/* ---------- Karten ---------- */
+.karte { background: rgba(255, 253, 248, .72); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border: 1px solid rgba(255, 255, 255, .8); border-radius: 26px; }
+
+/* ---------- Kacheln wie in der Auto-App ---------- */
+.kacheln { display: grid; grid-template-columns: 1.15fr 1fr; grid-template-rows: auto auto; gap: 12px; margin-top: 18px; }
+.kachel {
+  position: relative; padding: 16px 16px 18px; border-radius: 24px; background: rgba(255, 253, 248, .66);
+  backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border: 1px solid rgba(255, 255, 255, .85);
+}
+.kachel h2 { margin: 0; font-family: var(--zahl); font-size: 16px; font-weight: 700; letter-spacing: .01em; }
+.kachel.check { grid-row: span 2; display: grid; align-content: space-between; gap: 10px; }
+.kachel.check p { margin: 0; font-size: 13px; line-height: 1.4; color: var(--weich); }
+.check-ring { position: relative; width: 116px; height: 116px; justify-self: center; display: grid; }
+.check-ring svg { width: 116px; height: 116px; transform: rotate(-90deg); grid-area: 1 / 1; }
+.check-ring circle { fill: none; stroke-width: 11; stroke-linecap: round; }
+.check-ring .spur { stroke: rgba(67, 39, 18, .08); }
+.check-ring .teil { stroke: var(--akzent); stroke-dasharray: 0 400; opacity: 0; transition: stroke-dasharray 1.1s var(--weg), stroke 1s, opacity .3s; }
+.check-mitte { grid-area: 1 / 1; display: grid; place-items: center; align-content: center; text-align: center; }
+.check-mitte b { font-family: var(--zahl); font-size: 32px; line-height: 1; }
+.check-mitte small { font-size: 11px; color: var(--weich); font-weight: 600; }
+.klein-kachel { min-height: 116px; }
+.wert { margin: 6px 0 0; font-family: var(--zahl); font-size: 34px; line-height: 1; font-variant-numeric: tabular-nums; transition: color .4s; }
+.wert.offen { color: var(--weich); font-size: 22px; }
+.wert.warnung { color: var(--alarm); font-size: 22px; }
+.kachel .symbol { position: absolute; right: 14px; bottom: 14px; width: 20px; height: 20px; color: var(--weich); }
+.kachel.erledigt .symbol { color: var(--salbei-tief); }
+
+/* ---------- Weißes Blatt unten ---------- */
+.blatt {
+  margin: 18px -20px 0; padding: 26px 22px 30px; border-radius: 32px 32px 0 0; background: var(--papier);
+  box-shadow: 0 -10px 40px rgba(67, 39, 18, .06); min-height: 300px;
+}
+.klein { margin: 0 0 10px; font-size: 13px; font-weight: 700; color: var(--weich); }
+.idee { padding: 18px; border-radius: 22px; background: #F6EDE0; margin-bottom: 26px; }
+.idee .klein { color: var(--rost); }
+.idee-text { margin: 0; font-family: var(--zier); font-size: 25px; line-height: 1.18; }
+.themen { list-style: none; display: flex; flex-wrap: wrap; gap: 6px; margin: 14px 0 0; padding: 0; }
+.themen li { padding: 6px 12px; border-radius: 999px; border: 1.5px dashed rgba(150, 89, 35, .45); font-size: 13px; font-weight: 600; color: var(--rost); cursor: pointer; transition: background .25s, color .25s, border-color .25s; }
+.themen li[aria-pressed="true"] { background: var(--rost); border-color: var(--rost); border-style: solid; color: var(--papier); }
+
+.zeitleiste { list-style: none; margin: 0; padding: 0; position: relative; }
+.zeitleiste::before { content: ""; position: absolute; left: 51px; top: 10px; bottom: 10px; width: 2px; background: var(--linie); }
+.zeitleiste li { display: grid; grid-template-columns: 40px 24px 1fr; align-items: center; gap: 0; padding: 10px 0; font-size: 15px; animation: zeileRein .5s var(--weg) both; }
+.zeitleiste li:nth-child(2) { animation-delay: 60ms; } .zeitleiste li:nth-child(3) { animation-delay: 120ms; }
+.zeitleiste li:nth-child(4) { animation-delay: 180ms; } .zeitleiste li:nth-child(n+5) { animation-delay: 240ms; }
+@keyframes zeileRein { from { opacity: 0; transform: translateX(-8px); } }
+.zeitleiste time { font-family: var(--zahl); font-size: 14px; font-weight: 700; color: var(--weich); font-variant-numeric: tabular-nums; }
+.zeitleiste i { width: 12px; height: 12px; border-radius: 50%; background: var(--papier); border: 2.5px solid var(--salbei); justify-self: center; position: relative; }
+.zeitleiste li[data-art^="notfall"] i { border-color: var(--alarm); background: var(--alarm); }
+.zeitleiste li[data-art^="erinnerung"] i, .zeitleiste li[data-art^="nachfrage"] i, .zeitleiste li[data-art^="familie"] i { border-color: var(--rost); }
+.zeitleiste li[data-art="tablette"] i, .zeitleiste li[data-art="tablette_genommen"] i { background: var(--salbei); }
+.zeitleiste span { padding-left: 10px; }
+.leer { color: var(--weich); font-size: 15px; line-height: 1.5; margin: 0; }
+.privat { display: flex; gap: 8px; align-items: center; margin: 26px 0 0; font-size: 13px; color: var(--weich); }
+.privat svg { width: 15px; height: 15px; }
+
+/* ---------- Ansicht Navia (Ausstellungsraum) ---------- */
+.drehen { margin: -6px 0 18px; text-align: center; font-size: 13px; color: var(--weich); }
+.farben { list-style: none; display: flex; justify-content: space-between; padding: 0; margin: 0 4px 20px; }
+.farben button {
+  width: 44px; height: 44px; border-radius: 50%; border: 0; padding: 0; position: relative; background: var(--f);
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .08), 0 4px 10px rgba(46, 26, 40, .14); transition: transform .3s var(--weg);
+}
+.farben button::after { content: ""; position: absolute; inset: -5px; border-radius: 50%; border: 2px solid var(--braun); opacity: 0; transform: scale(.85); transition: .3s var(--weg); }
+.farben button[aria-pressed="true"] { transform: scale(1.06); }
+.farben button[aria-pressed="true"]::after { opacity: 1; transform: none; }
+.farben li { display: grid; justify-items: center; gap: 6px; }
+.farben small { font-size: 11px; font-weight: 700; color: var(--rost); height: 14px; }
+.setzen { display: block; margin: -6px auto 20px; }
+.daten { display: grid; grid-template-columns: auto 1fr; gap: 0; margin: 0; padding: 6px 18px; }
+.daten dt, .daten dd { margin: 0; padding: 13px 0; border-bottom: 1px solid var(--linie); font-size: 14px; }
+.daten dt { color: var(--weich); padding-right: 16px; }
+.daten dd { text-align: right; font-weight: 600; }
+.daten dt:nth-last-of-type(1), .daten dd:nth-last-of-type(1) { border-bottom: 0; }
+
+/* ---------- Ansicht Profil ---------- */
+.einleitung { color: var(--weich); line-height: 1.5; margin: 10px 0 20px; }
+.profil { display: grid; gap: 14px; padding: 20px; }
+.profil label { display: grid; gap: 6px; font-size: 13px; font-weight: 700; color: var(--weich); }
+.profil input, .profil textarea {
+  width: 100%; padding: 12px 14px; border-radius: 14px; border: 1px solid var(--linie); background: var(--papier);
+  font-size: 15px; font-weight: 500; color: var(--braun); resize: vertical;
+}
+.profil input:focus, .profil textarea:focus { outline: none; border-color: var(--rost); }
+.abmelden { display: block; margin: 22px auto 0; border: 0; background: none; color: var(--alarm); font-weight: 700; padding: 12px; }
+
+/* ---------- Leiste unten ---------- */
+.leiste {
+  position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); z-index: 10;
+  display: grid; grid-template-columns: 1fr 1fr 64px 1fr; align-items: center; width: min(360px, calc(100% - 32px));
+  padding: 7px; border-radius: 999px; background: rgba(46, 26, 40, .94); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+  box-shadow: 0 16px 40px rgba(46, 26, 40, .28);
+}
+.leiste button { display: grid; justify-items: center; gap: 2px; border: 0; background: none; color: rgba(248, 244, 236, .55); padding: 8px 0; font-family: var(--zahl); font-size: 12px; font-weight: 700; border-radius: 999px; transition: color .25s, background .25s; }
+.leiste button svg { width: 21px; height: 21px; }
+.leiste button.aktiv { color: var(--creme); background: rgba(248, 244, 236, .1); }
+.leiste-anruf {
+  width: 54px; height: 54px; justify-self: center; display: grid; place-items: center; border-radius: 50%;
+  background: var(--salbei); color: var(--pflaume); transition: transform .2s var(--weg), background .4s;
+}
+.leiste-anruf:active { transform: scale(.94); }
+.leiste-anruf svg { width: 22px; height: 22px; }
+body[data-ampel="notfall"] .leiste-anruf { background: var(--alarm); color: #fff; animation: rufen 1.6s ease-out infinite; }
+
+/* ---------- Auftritt beim Öffnen (einmal, gestaffelt) ---------- */
+.app.auftritt [data-auf] { animation: auf .8s var(--weg) both; animation-delay: calc(var(--i, 0) * 80ms); }
+@keyframes auf { from { opacity: 0; transform: translateY(18px); } }
+.app.auftritt .blatt[data-auf] { animation-name: blattAuf; animation-duration: 1s; }
+@keyframes blattAuf { from { transform: translateY(60px); opacity: 0; } }
+.app.auftritt .leiste { animation: leisteAuf .9s var(--weg) .5s both; }
+@keyframes leisteAuf { from { transform: translate(-50%, 120%); } }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }

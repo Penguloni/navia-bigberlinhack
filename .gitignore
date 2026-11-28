@@ -13,3 +13,6 @@ modell/*
 *.gguf
 *.tar
 distil/lauf/
+# Markenschriften von Lean: Lizenz erlaubt (noch) keine Weitergabe in einem öffentlichen Repo.
+# Liegen nur lokal; ohne sie nimmt die App Ersatzschriften (siehe public/css/app.css).
+public/fonts/marke/
