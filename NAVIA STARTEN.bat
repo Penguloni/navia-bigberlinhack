@@ -21,10 +21,18 @@ if not exist "modell\navia-sicherheit.gguf" if exist "%USERPROFILE%\Downloads\na
   move "%USERPROFILE%\Downloads\navia-sicherheit.gguf" "modell\navia-sicherheit.gguf" >nul
 )
 REM ...und in Ollama anlegen, falls es dort noch fehlt
+REM Frisch installiertes Ollama ist evtl. noch nicht im PATH: Standardordner dazunehmen
+if exist "%LOCALAPPDATA%\Programs\Ollama\ollama.exe" set "PATH=%PATH%;%LOCALAPPDATA%\Programs\Ollama"
 where ollama >nul 2>nul
 if errorlevel 1 (
   echo Ollama fehlt: Navia nutzt dann die Stichwortliste. Installieren: https://ollama.com/download/windows
 ) else (
+  REM Laeuft der Ollama-Dienst noch nicht, kurz im Hintergrund starten
+  ollama list >nul 2>nul
+  if errorlevel 1 (
+    start "" /min ollama serve
+    timeout /t 5 >nul
+  )
   ollama list | findstr /i "navia-sicherheit" >nul
   if errorlevel 1 if exist "modell\navia-sicherheit.gguf" (
     echo Lege das Navia-Modell in Ollama an...
