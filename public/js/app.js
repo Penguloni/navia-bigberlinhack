@@ -16,6 +16,18 @@ let ideeGewaehlt = null; // angetipptes Gesprächsthema
 let gestartet = false;
 let ersteAnzeige = true; // beim ersten Bild keine Wechsel-Animationen
 
+// Englische Stimmen sind jetzt amerikanisch und kommen aus Gradiums Katalog: echte Namen vom Server holen
+fetch('/api/status').then((a) => a.json()).then((s) => {
+  const n = s.stimmenEn;
+  if (!n) return;
+  for (const stil of ['warm', 'froh', 'tief']) {
+    const [titel, wer] = t.a.stimmen[stil];
+    t.a.stimmen[stil] = [titel, `${wer.split(' · ')[0]} · ${n[stil]}`];
+  }
+  t.datenZeilen.stimmeWert = lang === 'de' ? `Nele (deutsch), ${n.warm} (englisch)` : `Nele (German), ${n.warm} (English)`;
+  if ($('stimmen')) zeigeStimmen();
+}).catch(() => {});
+
 // ---------- Kleine Helfer ----------
 const setze = (id, text) => { if ($(id)) $(id).textContent = text; };
 const farbe = (id) => FARBEN.find((f) => f.id === id) || FARBEN[0];

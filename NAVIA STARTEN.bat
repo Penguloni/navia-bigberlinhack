@@ -42,5 +42,6 @@ if errorlevel 1 (
   )
 )
 start "" cmd /c "timeout /t 2 >nul & start http://localhost:3333/demo"
-node server.js
+REM --watch: Aendert sich eine Programmdatei (z.B. nach einem Update), startet Navia von selbst neu
+node --watch server.js
 pause

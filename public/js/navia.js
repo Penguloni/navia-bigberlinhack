@@ -15,11 +15,9 @@
   window.addEventListener('pointerdown', tonFrei);
   window.addEventListener('keydown', tonFrei);
   let gespraech = false; // läuft gerade ein Gespräch (einmal angetippt)?
-  // Sprache des laufenden Gesprächs: so weiß die Spracherkennung, ob Deutsch oder Englisch kommt
-  let gespraechsSprache = null;
-  let gespraechsZeit = 0;
-  function merkeSprache(sprache) { if (sprache === 'de' || sprache === 'en') { gespraechsSprache = sprache; gespraechsZeit = Date.now(); } }
-  function hoerSprache() { return gespraechsSprache && Date.now() - gespraechsZeit < 5 * 60 * 1000 ? gespraechsSprache : 'any'; }
+  // Sprache der Spracherkennung: fest die des Geräts (Englisch, mit ?lang=de Deutsch).
+  // Mit fester Sprache erkennt Gradium deutlich genauer als mit "selbst erkennen".
+  function hoerSprache() { return lang === 'de' ? 'de' : 'en'; }
   // Läuft gerade der kurze Satz "Moment, ich schau nach"? Dann wartet die Antwort, bis er fertig ist.
   let fuellerFertig = Promise.resolve();
 
@@ -61,7 +59,7 @@
   function zeigePartner(s) {
     const liste = [
       ['Gradium', s.dienste.gradium], ['Gemini', s.dienste.gemini], ['Tavily', s.dienste.tavily],
-      ['distil labs', s.ollama.modellDa], ['Vonage', s.dienste.vonage], ['ClickHouse', s.dienste.clickhouse],
+      ['distil labs', s.ollama.modellDa], ['Vonage', s.dienste.vonage],
     ];
     $('partner').replaceChildren(...liste.map(([name, ok]) => {
       const li = document.createElement('li');
@@ -93,18 +91,92 @@
     } catch { return null; }
   }
 
+  // ---------- Stimme als Strom ----------
+  // Der Server schickt Navias Stimme in kleinen Stücken, während Gradium sie noch erzeugt.
+  // Jedes Stück wird sofort hinter das vorige gelegt: Navia fängt nach einer Viertelsekunde an zu sprechen.
+  let wiedergabe = null;
+  function tonKontext() {
+    if (!wiedergabe) wiedergabe = new (window.AudioContext || window.webkitAudioContext)();
+    if (wiedergabe.state === 'suspended') wiedergabe.resume().catch(() => {});
+    return wiedergabe;
+  }
+  // Ergebnis: 'ok', 'fehler' (kein Ton bekommen) oder 'gestoppt'
+  async function spieleStrom(daten) {
+    let ctx;
+    try { ctx = tonKontext(); } catch { return 'fehler'; }
+    const abbruch = new AbortController();
+    const quellen = [];
+    let gestoppt = false;
+    let aufwachen = null;
+    stoppeAktuell = () => {
+      gestoppt = true;
+      abbruch.abort();
+      quellen.forEach((q) => { try { q.stop(); } catch { /* egal */ } });
+      if (aufwachen) aufwachen();
+    };
+    let antwort;
+    try {
+      antwort = await fetch('/api/geraet/ton', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(daten), signal: abbruch.signal });
+    } catch { return gestoppt ? 'gestoppt' : 'fehler'; }
+    if (antwort.status !== 200 || !antwort.body) return gestoppt ? 'gestoppt' : 'fehler';
+    const rate = Number(antwort.headers.get('X-Rate')) || 48000;
+    const leser = antwort.body.getReader();
+    let zeit = 0;
+    let rest = null; // ein einzelnes Byte, das zum nächsten Stück gehört
+    let irgendwas = false;
+    while (!gestoppt) {
+      let teil;
+      try { teil = await leser.read(); } catch { break; }
+      if (teil.done) break;
+      let bytes = teil.value;
+      if (rest) { const z = new Uint8Array(rest.length + bytes.length); z.set(rest); z.set(bytes, rest.length); bytes = z; rest = null; }
+      const nutzbar = bytes.length - (bytes.length % 2);
+      if (nutzbar < bytes.length) rest = bytes.slice(nutzbar);
+      if (!nutzbar) continue;
+      const werte = new Int16Array(bytes.slice(0, nutzbar).buffer);
+      const puffer = ctx.createBuffer(1, werte.length, rate);
+      const kanal = puffer.getChannelData(0);
+      for (let i = 0; i < werte.length; i++) kanal[i] = werte[i] / 32768;
+      const q = ctx.createBufferSource();
+      q.buffer = puffer;
+      q.connect(ctx.destination);
+      // Erstes Stück mit kleinem Vorlauf, danach lückenlos dahinter
+      if (!irgendwas) { zeit = ctx.currentTime + 0.08; irgendwas = true; } else if (zeit < ctx.currentTime + 0.02) zeit = ctx.currentTime + 0.05;
+      q.start(zeit);
+      zeit += puffer.duration;
+      quellen.push(q);
+    }
+    if (gestoppt) return 'gestoppt';
+    if (!irgendwas) return 'fehler';
+    // Warten, bis das letzte Stück zu Ende gespielt ist (oder jemand reinredet)
+    await new Promise((fertig) => {
+      aufwachen = fertig;
+      setTimeout(fertig, Math.max(0, (zeit - ctx.currentTime) * 1000) + 40);
+    });
+    return gestoppt ? 'gestoppt' : 'ok';
+  }
+
   // Liest vor. Mit unterbrechbar=true hört Navia dabei zu: Redet Ingrid deutlich rein, hört sie auf.
-  // Ergebnis: 'fertig' oder 'unterbrochen'
-  async function vorlesen(text, sprache, { unterbrechbar = false } = {}) {
-    const teile = teileText(text);
-    // Beide Teile gleichzeitig bestellen, dann nacheinander abspielen
-    const toene = teile.map((teil) => holeTon(teil, sprache));
+  // tonId: Ton, den der Server schon erzeugt (schnellster Weg). Ergebnis: 'fertig' oder 'unterbrochen'
+  async function vorlesen(text, sprache, { unterbrechbar = false, tonId = null } = {}) {
     await fuellerFertig;
     zustand(koerper.dataset.zustand === 'alarm' ? 'alarm' : 'spricht');
     let unterbrochen = false;
     const hoerAuf = unterbrechbar && window.Aufnahme.offen()
       ? window.Aufnahme.wacheUnterbrechung(() => { unterbrochen = true; if (stoppeAktuell) stoppeAktuell(); })
       : () => {};
+    // 1. Weg: Stimme als Strom
+    if (audioErlaubt) {
+      const ergebnis = await spieleStrom(tonId ? { id: tonId } : { text, lang: sprache });
+      if (ergebnis !== 'fehler') {
+        hoerAuf();
+        stoppeAktuell = null;
+        return ergebnis === 'gestoppt' || unterbrochen ? 'unterbrochen' : 'fertig';
+      }
+    }
+    // 2. Weg (Ersatz): ganze Tondateien, zur Not die Stimme des Browsers
+    const teile = teileText(text);
+    const toene = teile.map((teil) => holeTon(teil, sprache));
     try {
       for (let i = 0; i < teile.length && !unterbrochen; i++) {
         const url = await toene[i];
@@ -133,10 +205,13 @@
     let fertigMelden;
     fuellerFertig = new Promise((r) => { fertigMelden = r; });
     try {
-      if (!fuellerToene.has(text)) fuellerToene.set(text, await holeTon(text, sprache));
-      const url = fuellerToene.get(text);
-      const geklappt = url ? await spieleAb(url) : false;
-      if (!geklappt) await browserStimme(text, sprache);
+      const ergebnis = audioErlaubt ? await spieleStrom({ text, lang: sprache }) : 'fehler';
+      if (ergebnis === 'fehler') {
+        if (!fuellerToene.has(text)) fuellerToene.set(text, await holeTon(text, sprache));
+        const url = fuellerToene.get(text);
+        const geklappt = url ? (await spieleAb(url)) === 'ok' : false;
+        if (!geklappt) await browserStimme(text, sprache);
+      }
     } finally { fertigMelden(); }
   }
 
@@ -157,9 +232,10 @@
     return new Promise((fertig) => {
       if (!('speechSynthesis' in window) || !audioErlaubt) return setTimeout(() => fertig('ok'), 1500);
       const satz = new SpeechSynthesisUtterance(text);
-      satz.lang = sprache === 'de' ? 'de-DE' : 'en-GB';
-      satz.rate = 1.0;
-      const stimme = speechSynthesis.getVoices().find((v) => v.lang && v.lang.startsWith(sprache === 'de' ? 'de' : 'en'));
+      satz.lang = sprache === 'de' ? 'de-DE' : 'en-US';
+      satz.rate = 1.05;
+      const stimmen = speechSynthesis.getVoices();
+      const stimme = stimmen.find((v) => v.lang === satz.lang) || stimmen.find((v) => v.lang && v.lang.startsWith(sprache === 'de' ? 'de' : 'en'));
       if (stimme) satz.voice = stimme;
       stoppeAktuell = () => { speechSynthesis.cancel(); fertig('gestoppt'); };
       satz.onend = () => fertig('ok');
@@ -172,7 +248,7 @@
   // ---------- Hören (Ton -> Text) ----------
   // Live-Erkennung: Ton geht alle 0,12 s an den Server und von dort sofort an Gradium.
   // Ist Ingrid fertig, liegt der Text fast schon vor.
-  function liveSender(id) {
+  function liveSender(id, beiZustand = () => {}) {
     let puffer = [];
     let kette = Promise.resolve();
     let kaputt = false;
@@ -185,10 +261,10 @@
       puffer = [];
       kette = kette
         .then(() => fetch('/api/geraet/live/ton?id=' + id, { method: 'POST', headers: { 'Content-Type': 'application/octet-stream' }, body: alles.buffer }))
-        .then((a) => { if (!a.ok) kaputt = true; })
+        .then(async (a) => { if (!a.ok) { kaputt = true; return; } beiZustand(await a.json()); })
         .catch(() => { kaputt = true; });
     };
-    const takt = setInterval(schicke, 120);
+    const takt = setInterval(schicke, 100);
     return {
       puffere(pcm) { puffer.push(pcm); },
       async ende() {
@@ -211,14 +287,25 @@
 
   let aktuellerSatz = null; // laufende Aufnahme (zum Abbrechen per Knopf)
   async function hoereMitGradium(mitVorlauf = false) {
-    zustand('hoert');
+    // Erst das Mikrofon öffnen, dann "Ich höre zu" zeigen: sonst gehen die ersten Wörter verloren
     await window.Aufnahme.oeffne();
+    const abNr = window.Aufnahme.jetzt(); // ab hier zählt alles, auch während Gradium noch verbindet
+    zustand('hoert');
     let live = null;
+    let satz = null;
+    // Gradium meldet bei jedem Tonstück: Wörter gehört? Satz zu Ende?
+    const beiZustand = (z) => {
+      if (!satz) return;
+      if (z.vad) satz.setzeStille(2500); // Satzende-Erkennung läuft: Denkpausen nicht mehr abschneiden
+      if (z.woerter) satz.gehoert();
+      if (z.ende) satz.beende(true);
+    };
     try {
       const a = await fetch('/api/geraet/live/start?lang=' + hoerSprache(), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
-      if (a.ok) live = liveSender((await a.json()).id);
+      if (a.ok) live = liveSender((await a.json()).id, beiZustand);
     } catch { /* dann ohne Live */ }
-    aktuellerSatz = window.Aufnahme.satz({ mitVorlauf, beiStueck: live ? (pcm) => live.puffere(pcm) : null });
+    satz = window.Aufnahme.satz({ mitVorlauf, abNr, beiStueck: live ? (pcm) => live.puffere(pcm) : null, stilleMs: live ? 1800 : 1500 });
+    aktuellerSatz = satz;
     const pcm = await aktuellerSatz.fertig;
     aktuellerSatz = null;
     if (!pcm) { if (live) live.abbrechen(); return ''; }
@@ -240,11 +327,18 @@
       if (!Erkennung) return fehler(new Error('keine Spracherkennung'));
       erkennung = new Erkennung();
       erkennung.lang = lang === 'de' ? 'de-DE' : 'en-US';
-      erkennung.interimResults = false;
+      // Weiterhören über Pausen hinweg und alle Teile zusammensetzen (nicht nur das erste Stück)
+      erkennung.continuous = true;
+      erkennung.interimResults = true;
       let text = '';
-      erkennung.onresult = (e) => { text = e.results[0][0].transcript; };
-      erkennung.onend = () => fertig(text);
-      erkennung.onerror = () => fertig(text);
+      let ruhe = null;
+      const fertigNachRuhe = () => { clearTimeout(ruhe); ruhe = setTimeout(() => { try { erkennung.stop(); } catch { /* egal */ } }, 1800); };
+      erkennung.onresult = (e) => {
+        text = Array.from(e.results).map((r) => r[0].transcript).join(' ').replace(/\s+/g, ' ').trim();
+        fertigNachRuhe();
+      };
+      erkennung.onend = () => { clearTimeout(ruhe); fertig(text); };
+      erkennung.onerror = () => { clearTimeout(ruhe); fertig(text); };
       zustand('hoert');
       erkennung.start();
     });
@@ -261,7 +355,7 @@
     zustand('denkt');
     try {
       const antwort = await fetch('/api/geraet/sagen', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text, lang }),
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text, lang: hoerSprache() }),
       });
       const d = await antwort.json();
       // Etikett mit Quelle und Millisekunden (zeigt: das Sicherheitsmodell läuft lokal)
@@ -269,13 +363,12 @@
       $('label').textContent = `${t.labels[d.absicht] || d.absicht} · ${quelle} · ${d.ms} ms`;
       $('label').dataset.label = d.absicht;
       $('naviaText').textContent = d.antwort;
-      if (d.spracheSicher) merkeSprache(d.sprache);
       if (d.absicht === 'NOTFALL') {
         zustand('alarm');
-        await vorlesen(d.antwort, d.sprache);
+        await vorlesen(d.antwort, d.sprache, { tonId: d.tonId });
         return 'notfall';
       }
-      return await vorlesen(d.antwort, d.sprache, { unterbrechbar });
+      return await vorlesen(d.antwort, d.sprache, { unterbrechbar, tonId: d.tonId });
     } catch {
       $('naviaText').textContent = '…';
       return 'fertig';
@@ -284,6 +377,7 @@
 
   async function sagSatz(text) {
     audioErlaubt = true;
+    try { tonKontext(); } catch { /* egal */ }
     if (beschaeftigt) return;
     beschaeftigt = true;
     try { await verarbeite(text); } finally {
@@ -295,9 +389,15 @@
   // ---------- Gespräch: einmal antippen, dann einfach hin und her reden ----------
   // Navia hört nach jeder Antwort von selbst wieder zu. Redet Ingrid deutlich rein, hört Navia auf zu sprechen.
   // Nochmal antippen beendet das Gespräch. Zweimal nichts gehört (etwa 16 Sekunden): Gespräch endet leise.
+  let gradiumFehler = 0;
   async function hoereEinmal(mitVorlauf) {
     if (modus === 'gradium') {
-      try { return await hoereMitGradium(mitVorlauf); } catch { modus = 'browser'; }
+      try { const text = await hoereMitGradium(mitVorlauf); gradiumFehler = 0; return text; } catch {
+        // Erst nach drei Fehlern hintereinander auf die Erkennung des Browsers wechseln
+        gradiumFehler++;
+        if (gradiumFehler < 3) return '';
+        modus = 'browser';
+      }
     }
     if (modus === 'browser') return hoereMitBrowser().catch(() => '');
     return '';
@@ -344,6 +444,7 @@
 
   function knopfGedrueckt() {
     audioErlaubt = true;
+    try { tonKontext(); } catch { /* egal */ }
     if (modus === 'tippen') { $('tippenFeld').focus(); return; }
     if (gespraech) { beendeGespraech(); return; }
     if (koerper.dataset.zustand === 'alarm') zustand('ruhe');
@@ -383,14 +484,13 @@
   });
 
   // ---------- Live vom Server: Erinnerungen und Netzstatus ----------
-  const quelle = new EventSource('/api/geraet/live');
+  const quelle = new EventSource('/api/geraet/live?lang=' + hoerSprache());
   quelle.addEventListener('warte', (e) => {
     const { text, sprache } = JSON.parse(e.data);
     sagFueller(text, sprache);
   });
   quelle.addEventListener('sagen', async (e) => {
     const { text, sprache, grund } = JSON.parse(e.data);
-    merkeSprache(sprache);
     $('ingrid').hidden = true;
     $('naviaText').textContent = text;
     if (beschaeftigt) return;

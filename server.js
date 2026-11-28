@@ -125,6 +125,29 @@ function ereignis(art, text) {
 // ---------------------------------------------------------------
 let verlauf = [];
 const liveSitzungen = new Map(); // id -> laufende Live-Erkennung bei Gradium
+const tonSitzungen = new Map(); // id -> Stimme als Strom (Gradium), wartet aufs Abholen durch das Gerät
+
+// Eigene Stimme aus der Stimmen-Probe (/stimmen): bleibt auch nach "Demo neu" erhalten
+const STIMME_DATEI = path.join(__dirname, 'daten', 'stimme-wahl.json');
+let stimmeEigen = {};
+try { stimmeEigen = JSON.parse(fs.readFileSync(STIMME_DATEI, 'utf8')) || {}; } catch { stimmeEigen = {}; }
+function stimmeFuerGeraet(lang) {
+  return stimmeEigen[lang] ? { [lang]: stimmeEigen[lang] } : speicher.holeProfil().stimme;
+}
+
+// Stimme als Strom schon öffnen (dauert ein paar hundert Millisekunden), Text kommt später
+function oeffneStimme(lang, probeStimme = null) {
+  if (!S.gradiumSchluessel || netz.istOffline() || typeof WebSocket === 'undefined') return null;
+  const stil = probeStimme ? { [lang]: probeStimme } : stimmeFuerGeraet(lang);
+  try { return gradium.starteStimme(lang, stil, tempoVersatz); } catch { return null; }
+}
+function merkeTon(sitzung) {
+  const id = crypto.randomBytes(8).toString('hex');
+  tonSitzungen.set(id, sitzung);
+  // Holt das Gerät den Ton nicht ab (z.B. Browser-Stimme), nach 30 Sekunden wegräumen
+  setTimeout(() => { const t = tonSitzungen.get(id); if (t) { t.abbrechen(); tonSitzungen.delete(id); } }, 30000);
+  return id;
+}
 let letzteAktivitaet = 0;
 let letztesGeredetEreignis = 0;
 
@@ -265,9 +288,15 @@ setInterval(() => { tablettePruefen(); }, 30000);
 // Namen und Begriffe aus dem Familienprofil, damit die Spracherkennung sie richtig schreibt
 // (Gradium "keywords": einzelne Wörter ohne Leerzeichen)
 const NICHT_BOOSTEN = new Set(['Den', 'Die', 'Der', 'Das', 'War', 'Was', 'Ihr', 'Ihre', 'Nie', 'Bei', 'Mit', 'Und', 'Ein', 'Eine', 'Hat', 'Wenn', 'Jahre', 'Neues', 'Spielen', 'Enkel']);
-function stichwoerter() {
+// sprache 'en': nur Namen. Deutsche Profilwörter (Garten, Rosen) würden sonst englische Wörter
+// verdrängen ("garden" würde zu "Garten").
+function stichwoerter(sprache = 'any') {
   const p = speicher.holeProfil();
   const n = namen();
+  if (sprache === 'en') {
+    const namenListe = [n.senior, n.navia, n.familie, 'Navia', 'Paul', p.notfallName].filter(Boolean).map(String);
+    return [...new Set(namenListe.flatMap((q) => q.match(/\p{Lu}[\p{L}-]{2,}/gu) || []))];
+  }
   // Das Tabu-Thema bewusst nicht: Wörter daraus sollen nicht bevorzugt erkannt werden
   const quellen = [n.senior, n.navia, n.familie, 'Navia', p.notfallName, p.erinnerungen, p.hobbys, p.themen,
     ...(p.medizin || []).map((m) => m.name)];
@@ -283,16 +312,37 @@ function stichwoerter() {
 // ---------------------------------------------------------------
 // Der Kern: Ingrid hat etwas gesagt
 // ---------------------------------------------------------------
-async function verarbeiteSatz(text) {
-  // Sprache aus dem Satz selbst; ist er zu kurz oder uneindeutig, bleibt die bisherige Gesprächssprache
-  // (nicht die Sprache der Bedienoberfläche: sonst antwortet Navia auf "Hallo" englisch)
-  const erkannteSprache = sprache.erkenneGenau(text, letzteSprache);
+async function verarbeiteSatz(text, geraetSprache = null) {
+  // Sprache: die des Geräts (Pitch: Englisch, mit ?lang=de Deutsch). Nur wenn der Satz eindeutig
+  // in der anderen Sprache ist, antwortet Navia in dieser.
+  const standard = geraetSprache === 'de' || geraetSprache === 'en' ? geraetSprache : letzteSprache;
+  const erkannteSprache = sprache.erkenneGenau(text, standard);
   const lang = erkannteSprache.sprache;
   letzteSprache = lang;
   const n = namen();
+  tempoWunsch(text);
+
+  // Schneller: Die Stimme wird schon jetzt verbunden, und Gemini fängt schon an,
+  // während das lokale Sicherheitsmodell noch prüft. Ist es ein Notfall oder geht es um die Tablette,
+  // wird die Gemini-Antwort einfach nicht benutzt.
+  const stimme = oeffneStimme(lang);
+  let sicherheitFertig = null;
+  const geminiLauf = (async () => {
+    try {
+      const ergebnis = await gemini.antworte({
+        verlauf, text, profil: speicher.holeProfil(), status: speicher.holeStatus(), sprache: lang,
+        // Sucht Gemini im Netz, sagt das Gerät sofort einen kurzen Satz, statt still zu warten
+        beiSuche: () => { if (!sicherheitFertig || sicherheitFertig === 'PLAUDERN') sende('geraet', 'warte', { text: sprache.satz('moment', lang, n), sprache: lang }); },
+      });
+      return { ergebnis };
+    } catch (fehler) {
+      return { fehler };
+    }
+  })();
 
   // 1. Sicherheitsmodell, lokal auf dem Gerät (kein Internet nötig)
   const erkannt = await absicht.erkenneAbsicht(text);
+  sicherheitFertig = erkannt.label;
   sende('demo', 'absicht', { label: erkannt.label, quelle: erkannt.quelle, ms: erkannt.ms });
   speicher.aendereStatus((s) => { s.zuletztGesprochen = new Date().toISOString(); });
   if (Date.now() - letztesGeredetEreignis > 10 * 60 * 1000) { // höchstens alle 10 Minuten
@@ -328,17 +378,12 @@ async function verarbeiteSatz(text) {
     statusVerteilen();
     antwort = sprache.satz('nochNicht', lang, n);
   } else {
-    tempoWunsch(text);
-    // 2. Normales Gespräch: Gemini in der Cloud (mit Tavily-Suche)
-    try {
-      const ergebnis = await gemini.antworte({
-        verlauf, text, profil: speicher.holeProfil(), status: speicher.holeStatus(), sprache: lang,
-        // Sucht Gemini im Netz, sagt das Gerät sofort einen kurzen Satz, statt still zu warten
-        beiSuche: () => sende('geraet', 'warte', { text: sprache.satz('moment', lang, n), sprache: lang }),
-      });
+    // 2. Normales Gespräch: Gemini in der Cloud (mit Tavily-Suche), läuft schon seit oben
+    const { ergebnis, fehler } = await geminiLauf;
+    if (ergebnis) {
       antwort = ergebnis.text || sprache.satz('fehler', lang, n);
       herkunft = 'gemini';
-    } catch (fehler) {
+    } else {
       if (!fehler.offline) console.log('Gemini:', fehler.message);
       // Ohne Gemini: kurze Antwort aus dem Familienprofil, damit das Gespräch weitergeht
       const ersatz = sprache.ersatzAntwort(text, lang, n);
@@ -350,7 +395,10 @@ async function verarbeiteSatz(text) {
 
   merke('user', text);
   merke('model', antwort);
-  return { antwort, absicht: erkannt.label, quelle: erkannt.quelle, ms: erkannt.ms, herkunft, sprache: lang, spracheSicher: erkannteSprache.sicher };
+  // Die Stimme fängt sofort an zu erzeugen; das Gerät holt den Ton mit tonId ab
+  let tonId = null;
+  if (stimme) { stimme.sprich(antwort); tonId = merkeTon(stimme); }
+  return { antwort, absicht: erkannt.label, quelle: erkannt.quelle, ms: erkannt.ms, herkunft, sprache: lang, spracheSicher: erkannteSprache.sicher, tonId };
 }
 
 // ---------------------------------------------------------------
@@ -474,6 +522,7 @@ async function route(anfrage, antwort) {
   if (methode === 'GET' && (weg === '/' || weg === '/demo' || weg === '/demo/')) return dateiSenden(antwort, 'demo.html'); // /demo/ ruft das Pitch-Deck auf
   if (methode === 'GET' && weg === '/navia') return dateiSenden(antwort, 'navia.html');
   if (methode === 'GET' && weg === '/app') return dateiSenden(antwort, 'app.html');
+  if (methode === 'GET' && weg === '/stimmen') return dateiSenden(antwort, 'stimmen.html'); // Stimmen-Probe für Navia
   if (methode === 'GET' && weg === '/verbinden') return dateiSenden(antwort, 'verbinden.html'); // Entwurf: Pop-up zum Verbinden
   if (methode === 'GET' && !weg.startsWith('/api/')) return dateiSenden(antwort, weg.slice(1));
 
@@ -487,11 +536,71 @@ async function route(anfrage, antwort) {
       ollama: { laeuft: ollama.laeuft, modellDa: ollama.modellDa, modell: S.ollamaModell },
       offline: netz.istOffline(), senior: S.seniorName, navia: S.naviaName, familie: S.familieName,
       sprache: letzteSprache, hallo: { en: sprache.satz('hallo', 'en', namen()), de: sprache.satz('hallo', 'de', namen()) },
+      // Namen der amerikanischen Stimmen (für die Stimmenwahl in der App)
+      stimmenEn: gradium.usStimmen() ? gradium.usStimmen().namen : null,
     });
   }
 
   // --- Gerät ---
-  if (methode === 'GET' && weg === '/api/geraet/live') return sseStart(anfrage, antwort, 'geraet');
+  if (methode === 'GET' && weg === '/api/geraet/live') {
+    // Das Gerät sagt beim Verbinden seine Sprache: Erinnerungen kommen dann gleich richtig
+    const l = url.searchParams.get('lang');
+    if ((l === 'en' || l === 'de') && !verlauf.length) letzteSprache = l;
+    return sseStart(anfrage, antwort, 'geraet');
+  }
+
+  // Stimme als Strom: { id } (vorbereitet beim Antworten) oder { text, lang } (Erinnerung, "Moment")
+  // Antwort: roher Ton (PCM 16 Bit mono), Abtastrate im Kopf X-Rate. 204 = kein Strom, Gerät nimmt den Ersatz.
+  if (methode === 'POST' && weg === '/api/geraet/ton') {
+    const { id, text, lang, stimme } = await leseJson(anfrage);
+    let sitzung = id ? tonSitzungen.get(String(id)) : null;
+    if (id) tonSitzungen.delete(String(id));
+    if (!sitzung && text) {
+      const l = lang === 'de' ? 'de' : 'en';
+      // stimme: nur für die Stimmen-Probe (eine Katalog-ID zum Anhören)
+      sitzung = oeffneStimme(l, stimme && /^[\w-]{6,40}$/.test(String(stimme)) ? String(stimme) : null);
+      if (sitzung) sitzung.sprich(String(text).slice(0, 1200));
+    }
+    if (!sitzung) { antwort.writeHead(204); return antwort.end(); }
+    let begonnen = false;
+    const starte = () => {
+      if (begonnen) return;
+      begonnen = true;
+      antwort.writeHead(200, { 'Content-Type': 'application/octet-stream', 'Cache-Control': 'no-store', 'X-Rate': String(sitzung.rate) });
+    };
+    // Legt das Gerät auf (Ingrid redet rein), Gradium sofort stoppen
+    antwort.on('close', () => { if (!antwort.writableFinished && !sitzung.fertig()) sitzung.abbrechen(); });
+    return new Promise((fertig) => {
+      sitzung.hoerZu(
+        (stueck) => { starte(); antwort.write(stueck); },
+        (fehler) => {
+          if (fehler && !begonnen) {
+            if (fehler.message !== 'abgebrochen') console.log(fehler.message);
+            antwort.writeHead(204); antwort.end(); return fertig();
+          }
+          starte(); antwort.end(); fertig();
+        },
+      );
+    });
+  }
+
+  // Stimmen-Probe (/stimmen): Katalog-Stimmen von Gradium anhören und eine für Navia wählen
+  if (methode === 'GET' && weg === '/api/geraet/stimmen') {
+    const l = url.searchParams.get('lang') === 'de' ? 'de' : 'en';
+    try {
+      return json(antwort, 200, { gewaehlt: stimmeEigen[l] || gradium.stimmeFuer(l, speicher.holeProfil().stimme), stimmen: await gradium.stimmenListe(l) });
+    } catch (fehler) {
+      return json(antwort, 502, { fehler: fehler.message });
+    }
+  }
+  if (methode === 'POST' && weg === '/api/geraet/stimme-wahl') {
+    const { id, lang } = await leseJson(anfrage);
+    const l = lang === 'de' ? 'de' : 'en';
+    if (id && !/^[\w-]{6,40}$/.test(String(id))) return json(antwort, 400, { fehler: 'ungültig' });
+    if (id) stimmeEigen[l] = String(id); else delete stimmeEigen[l];
+    try { fs.mkdirSync(path.dirname(STIMME_DATEI), { recursive: true }); fs.writeFileSync(STIMME_DATEI, JSON.stringify(stimmeEigen)); } catch { /* egal */ }
+    return json(antwort, 200, { ok: true, gewaehlt: stimmeEigen[l] || null });
+  }
 
   if (methode === 'POST' && weg === '/api/geraet/hoeren') {
     // WAV-Aufnahme vom Mikrofon -> Text (Gradium)
@@ -499,7 +608,7 @@ async function route(anfrage, antwort) {
       const wav = await lesen(anfrage, 3 * 1024 * 1024);
       // Sprache des laufenden Gesprächs (vom Gerät), sonst erkennt Gradium sie selbst
       const hinweis = ['de', 'en'].includes(url.searchParams.get('lang')) ? url.searchParams.get('lang') : 'any';
-      const text = await gradium.hoeren(wav, hinweis, stichwoerter());
+      const text = await gradium.hoeren(wav, hinweis, stichwoerter(hinweis));
       return json(antwort, 200, { text });
     } catch (fehler) {
       if (!fehler.offline) console.log('Gradium STT:', fehler.message);
@@ -515,7 +624,9 @@ async function route(anfrage, antwort) {
     const hinweis = ['de', 'en'].includes(url.searchParams.get('lang')) ? url.searchParams.get('lang') : 'any';
     const id = crypto.randomBytes(8).toString('hex');
     try {
-      liveSitzungen.set(id, gradium.starteLive(hinweis, stichwoerter()));
+      // schwelle und delay nur zum Feinabstimmen (eval/satzende), das Gerät schickt sie nicht
+      const feinschliff = { schwelle: url.searchParams.get('schwelle'), delay: url.searchParams.get('delay') };
+      liveSitzungen.set(id, gradium.starteLive(hinweis, stichwoerter(hinweis), feinschliff));
     } catch (fehler) {
       console.log('Gradium Live:', fehler.message);
       return json(antwort, 503, { fehler: 'live nicht verfügbar' });
@@ -527,7 +638,8 @@ async function route(anfrage, antwort) {
     const sitzung = liveSitzungen.get(url.searchParams.get('id') || '');
     if (!sitzung) return json(antwort, 404, { fehler: 'unbekannt' });
     sitzung.sende(await lesen(anfrage, 256 * 1024));
-    return json(antwort, 200, { ok: true });
+    // Antwort sagt dem Gerät, ob Ingrid laut Gradium fertig ist (dann hört es sofort auf aufzunehmen)
+    return json(antwort, 200, sitzung.zustand());
   }
   if (methode === 'POST' && weg === '/api/geraet/live/ende') {
     const id = url.searchParams.get('id') || '';
@@ -544,10 +656,26 @@ async function route(anfrage, antwort) {
   }
 
   if (methode === 'POST' && weg === '/api/geraet/sagen') {
-    const { text } = await leseJson(anfrage);
-    const satzText = String(text || '').trim().slice(0, 500);
+    const { text, lang } = await leseJson(anfrage);
+    const satzText = String(text || '').trim().slice(0, 1000);
     if (!satzText) return json(antwort, 400, { fehler: 'Kein Text' });
-    return json(antwort, 200, await verarbeiteSatz(satzText));
+    return json(antwort, 200, await verarbeiteSatz(satzText, lang));
+  }
+
+  // Nur zum Vergleichen von Gemini-Modellen (eval/modelle): eine Antwort ohne Verlauf und ohne Folgen
+  if (methode === 'POST' && weg === '/api/test/antwort') {
+    const { text, modell, denken, lang } = await leseJson(anfrage);
+    const ERLAUBT = ['gemini-3.5-flash-lite', 'gemini-3.5-flash', 'gemini-3.6-flash', 'gemini-3.7-flash', 'gemini-flash-latest', 'gemini-flash-lite-latest'];
+    const start = Date.now();
+    try {
+      const ergebnis = await gemini.antworte({
+        verlauf: [], text: String(text || '').slice(0, 500), profil: speicher.holeProfil(), status: speicher.holeStatus(), sprache: lang === 'de' ? 'de' : 'en',
+        modellWunsch: ERLAUBT.includes(modell) ? modell : null, denken: ['minimal', 'low', 'medium'].includes(denken) ? denken : 'minimal',
+      });
+      return json(antwort, 200, { text: ergebnis.text, modell: ergebnis.modell, ms: Date.now() - start });
+    } catch (fehler) {
+      return json(antwort, 502, { fehler: fehler.message, ms: Date.now() - start });
+    }
   }
 
   if (methode === 'POST' && weg === '/api/geraet/zustand') {
@@ -563,7 +691,8 @@ async function route(anfrage, antwort) {
     // Text -> Sprache (Gradium). 204 = Gerät nimmt die eingebaute Browser-Stimme.
     const { text, lang } = await leseJson(anfrage);
     try {
-      const wav = await gradium.sprechen(String(text || '').slice(0, 600), lang === 'de' ? 'de' : 'en', speicher.holeProfil().stimme, tempoVersatz);
+      const l = lang === 'de' ? 'de' : 'en';
+      const wav = await gradium.sprechen(String(text || '').slice(0, 600), l, stimmeFuerGeraet(l), tempoVersatz);
       antwort.writeHead(200, { 'Content-Type': 'audio/wav', 'Cache-Control': 'no-store' });
       return antwort.end(wav);
     } catch (fehler) {
@@ -789,4 +918,8 @@ server.listen(S.port, S.host, async () => {
     const ms = await absicht.aufwaermen();
     if (ms !== null) console.log(`  Modell geladen (${ms} ms), bereit.`);
   }
+  // Amerikanische Stimmen aus dem Gradium-Katalog holen
+  gradium.ladeUsStimmen()
+    .then((st) => { if (st) console.log(`  US-Stimmen: ${st.namen.warm}, ${st.namen.froh}, ${st.namen.tief}`); })
+    .catch((f) => console.log('  US-Stimmen nicht geladen:', f.message));
 });

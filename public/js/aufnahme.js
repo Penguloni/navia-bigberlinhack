@@ -13,10 +13,12 @@ window.Aufnahme = (function () {
   let pegelJetzt = 0;
   let rauschen = 0.01; // Grundrauschen im Raum, passt sich langsam an
 
-  // Die letzten 0,7 Sekunden merken: Redet Ingrid Navia ins Wort, fehlt so der Anfang nicht
-  const vorlauf = [];
+  // Die letzten 1,5 Sekunden merken. So fehlt der Anfang nicht, wenn Ingrid sofort losredet
+  // (während die Verbindung zu Gradium noch aufgeht) oder wenn sie Navia ins Wort fällt.
+  const vorlauf = []; // { pcm, pegel, nr }
   let vorlaufLaenge = 0;
-  const VORLAUF_MAX = RATE * 0.7;
+  const VORLAUF_MAX = RATE * 1.5;
+  let zaehler = 0; // fortlaufende Nummer jedes 20-ms-Stücks
 
   const zuhoerer = new Set(); // bekommen jedes 20-ms-Stück (Aufnahme, Unterbrechen)
 
@@ -46,30 +48,41 @@ window.Aufnahme = (function () {
     pegelJetzt = pegel;
     // Grundrauschen: nur in leisen Momenten nachführen
     if (pegel < rauschen * 2) rauschen = rauschen * 0.97 + pegel * 0.03;
-    vorlauf.push(pcm);
+    vorlauf.push({ pcm, pegel, nr: zaehler++ });
     vorlaufLaenge += pcm.length;
-    while (vorlaufLaenge > VORLAUF_MAX) vorlaufLaenge -= vorlauf.shift().length;
+    while (vorlaufLaenge > VORLAUF_MAX) vorlaufLaenge -= vorlauf.shift().pcm.length;
     for (const f of [...zuhoerer]) f(pcm, pegel);
   }
 
-  // Ab wann gilt etwas als Sprache? Mindestens 0,02, und deutlich über dem Grundrauschen
-  const sprachSchwelle = () => Math.max(0.02, rauschen * 3);
+  // Ab wann gilt etwas als Sprache? Mindestens 0,015, und deutlich über dem Grundrauschen
+  const sprachSchwelle = () => Math.max(0.015, rauschen * 3);
 
-  // Einen Satz aufnehmen. Endet nach 1,1 s Ruhe, nach 8 s ohne Sprache (dann null) oder nach 20 s.
+  // Einen Satz aufnehmen. Endet von selbst nach stilleMs Ruhe, nach 8 s ohne Sprache (dann null) oder nach 30 s.
+  // Mit Live-Erkennung beendet meist Gradium den Satz früher (beende), weil es hört, dass der Satz zu Ende ist.
+  // Die Ruhe-Regel ist dann nur noch der Notnagel und darf lang sein, damit Denkpausen nicht abschneiden.
   // mitVorlauf: die letzten 0,7 s vor dem Start mitnehmen (nach dem Reinreden)
   // beiStueck(pcm): bekommt den Ton sofort, z.B. für die Live-Erkennung
-  function satz({ mitVorlauf = false, beiStueck = null } = {}) {
-    const teile = mitVorlauf ? [...vorlauf] : [];
+  // abNr: alles ab diesem Stück mitnehmen (Nummer von jetzt(), z.B. gemerkt, als Navia aufgehört hat zu sprechen)
+  function satz({ mitVorlauf = false, abNr = null, beiStueck = null, stilleMs: stilleGrenze = 1500 } = {}) {
+    const frueher = mitVorlauf
+      ? vorlauf.slice(-35) // die letzten 0,7 s vor dem Reinreden
+      : abNr !== null ? vorlauf.filter((v) => v.nr >= abNr) : [];
+    const teile = frueher.map((v) => v.pcm);
     if (beiStueck) teile.forEach((t) => beiStueck(t));
-    let gesprochenMs = mitVorlauf ? 300 : 0;
+    let gesprochenMs = mitVorlauf ? 300 : frueher.filter((v) => v.pegel > sprachSchwelle()).length * 20;
     let stilleMs = 0;
     let gesamtMs = 0;
     let fertigMelden;
     const fertig = new Promise((r) => { fertigMelden = r; });
 
-    function ende(mitTon) {
+    let vorbei = false;
+    let grenze = stilleGrenze;
+    // sicher: Gradium hat Wörter gehört, dann zählt der Ton auch, wenn er leise war
+    function ende(mitTon, sicher = false) {
+      if (vorbei) return;
+      vorbei = true;
       zuhoerer.delete(hoere);
-      if (!mitTon || gesprochenMs < 250) return fertigMelden(null);
+      if (!mitTon || (!sicher && gesprochenMs < 250)) return fertigMelden(null);
       const laenge = teile.reduce((s, t) => s + t.length, 0);
       const alles = new Int16Array(laenge);
       let o = 0;
@@ -83,12 +96,20 @@ window.Aufnahme = (function () {
       gesamtMs += 20;
       if (pegel > sprachSchwelle()) { gesprochenMs += 20; stilleMs = 0; } else { stilleMs += 20; }
       const gesprochen = gesprochenMs >= 150;
-      if (gesprochen && stilleMs > 1100) ende(true);
+      if (gesprochen && stilleMs > grenze) ende(true);
       else if (!gesprochen && gesamtMs > 8000) ende(false);
-      else if (gesamtMs > 20000) ende(true);
+      else if (gesamtMs > 30000) ende(true);
     }
     zuhoerer.add(hoere);
-    return { fertig, beende: () => ende(true), abbrechen: () => ende(false) };
+    return {
+      fertig,
+      beende: (sicher = false) => ende(true, sicher),
+      abbrechen: () => ende(false),
+      // Gradium hat schon Wörter gehört: zählt als gesprochen, auch wenn es leise war
+      gehoert: () => { if (gesprochenMs < 300) gesprochenMs = 300; },
+      // Ruhe-Grenze ändern (lang, sobald Gradiums Satzende-Erkennung sicher läuft)
+      setzeStille: (ms) => { grenze = ms; },
+    };
   }
 
   // Während Navia spricht: Redet jemand deutlich und eine Weile (0,6 s) rein? Dann beiUnterbrechung().
@@ -126,5 +147,5 @@ window.Aufnahme = (function () {
     return new Blob([puffer], { type: 'audio/wav' });
   }
 
-  return { oeffne, schliesse, satz, wacheUnterbrechung, zuWav, offen: () => Boolean(strom), pegel: () => pegelJetzt };
+  return { oeffne, schliesse, satz, wacheUnterbrechung, zuWav, offen: () => Boolean(strom), pegel: () => pegelJetzt, jetzt: () => zaehler };
 })();

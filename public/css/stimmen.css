@@ -1,0 +1,8 @@
+/* Stimmen-Probe (Werkzeug für Lean, kein Teil der Demo) */
+body { max-width: 760px; margin: 40px auto; padding: 0 20px; }
+.stimme { display: grid; grid-template-columns: 1fr auto auto; gap: 12px; align-items: center; padding: 14px 0; border-bottom: 1px solid #D7D0B0; }
+.stimme b { display: block; font-size: 18px; }
+.stimme small { color: #73604D; }
+.stimme.gewaehlt b::after { content: '  (Navia)'; color: #4E5F4C; }
+button { font: inherit; padding: 8px 16px; border-radius: 999px; border: 1px solid #4E5F4C; background: #F4F2E3; cursor: pointer; }
+button.waehlen { background: #4E5F4C; color: #F4F2E3; }
