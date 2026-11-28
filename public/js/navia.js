@@ -9,7 +9,11 @@
   const koerper = document.body;
   let modus = 'gradium'; // gradium | browser | tippen
   let beschaeftigt = false;
-  let audioErlaubt = false; // Browser spielen Ton erst nach der ersten Berührung ab
+  // Browser spielen Ton erst nach der ersten Berührung ab. Jeder Klick oder Tastendruck auf dem Gerät schaltet ihn frei.
+  let audioErlaubt = !!(navigator.userActivation && navigator.userActivation.hasBeenActive);
+  const tonFrei = () => { audioErlaubt = true; };
+  window.addEventListener('pointerdown', tonFrei);
+  window.addEventListener('keydown', tonFrei);
   let gedruecktSeit = 0;
 
   // ---------- Texte ----------
@@ -66,11 +70,12 @@
       const antwort = await fetch('/api/geraet/stimme', {
         method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text, lang: sprache }),
       });
-      if (antwort.status === 200 && audioErlaubt) {
+      if (antwort.status === 200) {
+        // Auch ohne Klick versuchen: im Pitch-Deck darf die Demo oft schon Ton abspielen
         const url = URL.createObjectURL(await antwort.blob());
-        await spieleAb(url);
+        const geklappt = await spieleAb(url);
         URL.revokeObjectURL(url);
-        return;
+        if (geklappt) return;
       }
     } catch { /* weiter mit Browser-Stimme */ }
     await browserStimme(text, sprache);
@@ -79,9 +84,9 @@
   function spieleAb(url) {
     return new Promise((fertig) => {
       const ton = new Audio(url);
-      ton.onended = fertig;
-      ton.onerror = fertig;
-      ton.play().catch(fertig);
+      ton.onended = () => fertig(true);
+      ton.onerror = () => fertig(false);
+      ton.play().catch(() => fertig(false));
     });
   }
 
