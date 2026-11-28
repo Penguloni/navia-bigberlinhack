@@ -74,7 +74,7 @@ Open:
 Local model:
 
 ```bash
-ollama create navia-absicht -f modell/Modelfile   # after downloading the trained model, see distil/README.md
+ollama create navia-sicherheit -f modell/Modelfile   # after downloading the trained model, see distil/README.md
 ollama pull qwen3:0.6b                             # base model for the comparison
 node tools/vergleich.js
 ```

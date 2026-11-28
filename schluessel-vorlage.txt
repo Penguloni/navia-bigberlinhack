@@ -1,33 +1,49 @@
 # Navia Einstellungen
-# Kopie dieser Datei heißt "schluessel.txt" (oder ".env"). Schlüssel NIE ins Repo oder in einen Chat.
+# Kopie dieser Datei heißt "schluessel.txt". Schlüssel NIE ins Repo oder in einen Chat.
 
 # --- Personen im Szenario ---
 SENIOR_NAME=Ingrid
-NAVIA_NAME=Lotte
+NAVIA_NAME=Navia
 FAMILIE_NAME=Anna
-# Handynummer von Anna (bekommt Notfall-SMS und Login-Code), z.B. 4917612345678
-FAMILIE_TELEFON=
+# Handynummer von Anna (bekommt Anruf, SMS und Login-Code), z.B. 4917612345678
+ANNA_TELEFON=
+# Ingrids Nummer für den Knopf "Call Mum" in der App (optional)
+INGRID_TELEFON=
+# Sprache, bis Ingrid etwas sagt: en oder de
+SPRACHE=en
 
 # --- Google Gemini (aistudio.google.com/api-keys) ---
 GEMINI_API_KEY=
 GEMINI_MODELL=gemini-3.5-flash
 
-# --- Gradium (studio.gradium.ai) ---
+# --- Gradium (studio.gradium.ai, API-Schlüssel) ---
 GRADIUM_API_KEY=
-# Stimme: Nele (deutsch, warm). Leer lassen = Nele
-GRADIUM_STIMME=
+# Stimmen aus dem Gradium-Katalog: Nele (deutsch), Everly (englisch)
+GRADIUM_STIMME_DE=2A2fFf8SkDEJ8nzx
+GRADIUM_STIMME_EN=vjFyp2BcCyTlUmYb
 
 # --- Tavily (app.tavily.com) ---
 TAVILY_API_KEY=
 
-# --- Vonage (dashboard.nexmo.com, API settings) ---
+# --- Vonage SMS und 2FA (dashboard.nexmo.com, API settings) ---
 VONAGE_API_KEY=
 VONAGE_API_SECRET=
 VONAGE_ABSENDER=Navia
+# Vonage Anruf im Notfall (optional): Application mit Voice, privater Schlüssel als Datei, eigene Vonage-Nummer
+VONAGE_APPLICATION_ID=
+VONAGE_PRIVATE_KEY_DATEI=private.key
+VONAGE_NUMMER=
 
-# --- Lokales Modell (Ollama) ---
+# --- ClickHouse Cloud (optional, Zeitleiste) ---
+CLICKHOUSE_URL=
+CLICKHOUSE_USER=default
+CLICKHOUSE_PASSWORD=
+
+# --- Lokales Sicherheitsmodell (Ollama) ---
 OLLAMA_URL=http://127.0.0.1:11434
-OLLAMA_MODELL=navia-absicht
+OLLAMA_MODELL=navia-sicherheit
 
-# Login ohne SMS nur für Proben, wenn Vonage noch fehlt (ja/nein)
-ERLAUBE_DEMO_LOGIN=nein
+# --- Pitch ---
+# ja = Familien-App öffnet auf diesem Laptop ohne SMS (andere Geräte brauchen immer den Code)
+LOKAL_OHNE_LOGIN=nein
+PORT=3333

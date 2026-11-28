@@ -1,16 +1,16 @@
 // Vergleich auf den zurückgehaltenen Testsätzen (distil/test.jsonl):
 //   1. Stichwortliste
 //   2. Basismodell (untrainiert), z.B. qwen3:0.6b in Ollama
-//   3. Unser Modell, mit distil labs trainiert (navia-absicht)
+//   3. Unser Modell, mit distil labs trainiert (navia-sicherheit)
 // Alles läuft lokal. Start:  node tools/vergleich.js [basismodell] [unser-modell]
-// Ergebnis steht danach auch in docs/vergleich.md
+// Ergebnis steht danach auch in eval/ergebnisse.md
 
 const fs = require('fs');
 const path = require('path');
 const { frageOllama, stichwortRegeln } = require('../lib/absicht');
 
 const BASIS = process.argv[2] || 'qwen3:0.6b';
-const UNSER = process.argv[3] || 'navia-absicht';
+const UNSER = process.argv[3] || 'navia-sicherheit';
 
 const testDatei = path.join(__dirname, '..', 'distil', 'test.jsonl');
 const zeilen = fs.readFileSync(testDatei, 'utf8').trim().split('\n').map((z) => JSON.parse(z));
@@ -60,8 +60,8 @@ async function pruefe(name, erkenne) {
     md += `\n### ${e.name}\n\n`;
     md += e.fehler.length ? e.fehler.map((f) => `- ${f}`).join('\n') + '\n' : 'Keine.\n';
   }
-  const ziel = path.join(__dirname, '..', 'docs', 'vergleich.md');
+  const ziel = path.join(__dirname, '..', 'eval', 'ergebnisse.md');
   fs.mkdirSync(path.dirname(ziel), { recursive: true });
   fs.writeFileSync(ziel, md);
-  console.log('\nGespeichert in docs/vergleich.md');
+  console.log('\nGespeichert in eval/ergebnisse.md');
 })();

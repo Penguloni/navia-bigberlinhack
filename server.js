@@ -1,9 +1,9 @@
 // Navia Server
-// Start: node server.js   (oder Doppelklick auf start.bat)
+// Start: node server.js   (oder Doppelklick auf "NAVIA STARTEN.bat")
 //
-// Seiten:
-//   /        Demo: Gerät und Familien-App nebeneinander
-//   /navia   das Gerät bei Ingrid (Sprachbegleiter)
+// Seiten (Englisch, Deutsch mit ?lang=de):
+//   /demo    Gerät und Familien-App nebeneinander (für Bühne und Video)
+//   /navia   das Gerät bei Ingrid
 //   /app     die Familien-App für Anna (Login mit SMS-Code)
 
 const http = require('http');
@@ -17,13 +17,24 @@ const absicht = require('./lib/absicht');
 const gemini = require('./lib/gemini');
 const gradium = require('./lib/gradium');
 const vonage = require('./lib/vonage');
+const clickhouse = require('./lib/clickhouse');
 const speicher = require('./lib/speicher');
+const sprache = require('./lib/sprache');
 
 const S = einstellungen;
 const OEFFENTLICH = path.join(__dirname, 'public');
 
+// Platzhalter für die festen Sätze
+function namen() {
+  const p = speicher.holeProfil();
+  return { senior: S.seniorName, familie: S.familieName, navia: S.naviaName, medikamentDe: p.medikament, medikamentEn: p.medikamentEn || 'evening pill' };
+}
+
+// Sprache, in der Ingrid zuletzt gesprochen hat (für Erinnerungen und Notruf)
+let letzteSprache = S.sprache === 'de' ? 'de' : 'en';
+
 // ---------------------------------------------------------------
-// Live-Updates (Server-Sent Events) an Gerät und Familien-App
+// Live-Updates (Server-Sent Events) an Gerät, Familien-App und Demo
 // ---------------------------------------------------------------
 const zuhoerer = { geraet: new Set(), familie: new Set(), demo: new Set() };
 
@@ -32,7 +43,27 @@ function sende(gruppe, typ, daten) {
   for (const antwort of zuhoerer[gruppe]) antwort.write(nachricht);
 }
 
-// Familie und Demo bekommen nur den Status (Labels), nie Gesprächsinhalte.
+function oeffentlicherStatus() {
+  const st = speicher.holeStatus();
+  const profil = speicher.holeProfil();
+  let ampel = st.zuletztGesprochen || st.medikament.zustand === 'genommen' ? 'gut' : 'still';
+  if (st.medikament.zustand !== 'genommen' && st.medikament.familieInformiert) ampel = 'tablette';
+  if (st.notfall) ampel = 'notfall';
+  return {
+    ampel,
+    senior: S.seniorName,
+    familie: S.familieName,
+    navia: S.naviaName,
+    seniorTelefon: S.seniorTelefon ? '+' + vonage.normalisiereNummer(S.seniorTelefon) : null,
+    medikament: { name: profil.medikament, nameEn: profil.medikamentEn, uhrzeit: profil.medikamentUhrzeit, ...st.medikament },
+    zuletztGesprochen: st.zuletztGesprochen,
+    notfall: st.notfall,
+    idee: speicher.ideeHeute(),
+    ereignisse: st.ereignisse.slice(-12).reverse(), // nur Labels, nie Gesprächsinhalte
+    offline: netz.istOffline(),
+  };
+}
+
 // Ohne Internet kommt bei Anna nichts an: sie sieht den letzten Stand von vor dem Ausfall.
 let familienStand = null;
 
@@ -44,28 +75,15 @@ function familienStatus() {
 
 function statusVerteilen() {
   sende('demo', 'status', oeffentlicherStatus());
-  if (netz.istOffline()) return; // Status verlässt die Wohnung erst, wenn das Netz zurück ist
+  sende('geraet', 'status', { offline: netz.istOffline() });
+  if (netz.istOffline()) return; // der Status verlässt die Wohnung erst, wenn das Netz zurück ist
   sende('familie', 'status', familienStatus());
 }
 
-function oeffentlicherStatus() {
-  const st = speicher.holeStatus();
-  const profil = speicher.holeProfil();
-  let ampel = 'gut';
-  if (st.medikament.zustand !== 'genommen' && st.medikament.familieInformiert) ampel = 'medikament';
-  if (st.notfall) ampel = 'notfall';
-  return {
-    ampel,
-    senior: S.seniorName,
-    navia: S.naviaName,
-    familie: S.familieName,
-    medikament: { name: profil.medikament, uhrzeit: profil.medikamentUhrzeit, ...st.medikament },
-    zuletztGesprochen: st.zuletztGesprochen,
-    notfall: st.notfall,
-    anstoss: st.anstoss,
-    ereignisse: st.ereignisse.slice(-12).reverse(),
-    offline: netz.istOffline(),
-  };
+// Ereignis merken: lokal und (wenn eingerichtet) in ClickHouse
+function ereignis(art, text) {
+  speicher.ereignis(art, text);
+  if (!netz.istOffline()) clickhouse.speichere(S.seniorName, art, text).catch((f) => console.log('ClickHouse:', f.message));
 }
 
 // ---------------------------------------------------------------
@@ -73,6 +91,7 @@ function oeffentlicherStatus() {
 // ---------------------------------------------------------------
 let verlauf = [];
 let letzteAktivitaet = 0;
+let letztesGeredetEreignis = 0;
 
 function merke(role, text) {
   if (Date.now() - letzteAktivitaet > 30 * 60 * 1000) verlauf = [];
@@ -81,157 +100,164 @@ function merke(role, text) {
   verlauf = verlauf.slice(-12);
 }
 
-// Feste Sätze, die auch ohne Internet funktionieren
-function satz(art) {
-  const n = S.seniorName;
-  const f = S.familieName;
-  const p = speicher.holeProfil();
-  const saetze = {
-    notfallOnline: `${n}, ich habe ${f} sofort Bescheid gegeben. Bleib ruhig, ich bin bei dir. Kannst du mir sagen, wo es weh tut?`,
-    notfallOffline: `${n}, ich habe verstanden, dass du Hilfe brauchst. Das Internet ist gerade weg, ich sage ${f} Bescheid, sobald es wieder da ist. Wenn du kannst, drück den roten Knopf an deinem Hausnotruf.`,
-    notfallVersuch: `${n}, ich versuche gerade, ${f} zu erreichen. Bleib ruhig, ich bin bei dir. Wenn du kannst, drück den roten Knopf an deinem Hausnotruf.`,
-    genommen: `Prima, ${n}. Ich habe es für ${f} abgehakt.`,
-    offen: `In Ordnung. Ich frage dich in einer halben Stunde nochmal nach deiner ${p.medikament}.`,
-    offlinePlaudern: `Mein Internet ist gerade weg, ${n}, aber ich höre dir weiter zu. Erzähl ruhig weiter.`,
-    fehler: `Entschuldige, ${n}, ich hatte gerade einen Aussetzer. Sagst du es bitte nochmal?`,
-  };
-  return saetze[art];
-}
+// ---------------------------------------------------------------
+// Notfall: Anna anrufen (Vonage Voice) und per SMS informieren. Ohne Netz: später nachholen.
+// ---------------------------------------------------------------
+let meldungLaeuft = false;
 
-// ---------------------------------------------------------------
-// Notfall: Familie benachrichtigen (SMS über Vonage). Ohne Netz: später nachholen.
-// ---------------------------------------------------------------
 async function notfallMelden() {
   const st = speicher.holeStatus();
-  if (!st.notfall || st.notfall.gemeldet) return true;
+  if (!st.notfall) return false;
+  if (st.notfall.gemeldet) return true;
+  if (netz.istOffline() || meldungLaeuft) return false;
   if (!S.familieTelefon) {
-    console.log('Notfall: FAMILIE_TELEFON fehlt in .env, SMS nicht möglich');
+    console.log('Notfall: ANNA_TELEFON fehlt in schluessel.txt, kein Anruf möglich');
     return false;
   }
+  meldungLaeuft = true;
+  const n = namen();
+  const lang = st.notfall.sprache || letzteSprache;
+  const wege = [];
   try {
-    await vonage.sendeSms(S.familieTelefon,
-      `Navia: ${S.seniorName} braucht vielleicht Hilfe. Navia hat gerade einen Notfall erkannt. Bitte ruf sie sofort an.`);
-    speicher.aendereStatus((s) => { s.notfall.gemeldet = true; s.notfall.gemeldetUm = new Date().toISOString(); });
-    speicher.ereignis('familie_benachrichtigt', `SMS an ${S.familieName} gesendet`);
-    statusVerteilen();
-    return true;
-  } catch (fehler) {
-    console.log('Notfall-SMS noch nicht gesendet:', fehler.message);
-    return false;
+    if (vonage.anrufEingerichtet()) {
+      try {
+        await vonage.rufeAn(S.familieTelefon, sprache.satz('anrufAnsage', lang, n), lang);
+        wege.push('anruf');
+      } catch (f) { console.log('Notruf-Anruf:', f.message); }
+    }
+    if (vonage.eingerichtet()) {
+      try {
+        await vonage.sendeSms(S.familieTelefon, sprache.satz('smsNotfall', lang, n));
+        wege.push('sms');
+      } catch (f) { console.log('Notfall-SMS:', f.message); }
+    }
+  } finally {
+    meldungLaeuft = false;
   }
+  if (!wege.length) return false;
+  speicher.aendereStatus((s) => { if (s.notfall) { s.notfall.gemeldet = true; s.notfall.wege = wege; s.notfall.gemeldetUm = new Date().toISOString(); } });
+  ereignis(wege.includes('anruf') ? 'anna_angerufen' : 'anna_sms', wege.join('+'));
+  statusVerteilen();
+  return true;
 }
 
 // Alle 15 Sekunden: offenen Notfall erneut melden (z.B. wenn das WLAN zurück ist)
 setInterval(() => { notfallMelden(); }, 15000);
 
 // ---------------------------------------------------------------
-// Medikament: erinnern, nach 30 Minuten nachfragen, nach 60 Minuten Familie informieren
+// Tablette: zur Uhrzeit erinnern, nach 30 Minuten nachfragen, nach 60 Minuten Anna informieren
 // ---------------------------------------------------------------
-let zeitVersatzMinuten = 0; // für die Demo: "60 Minuten vorspulen"
+let zeitVersatzMinuten = 0; // Demo: "+30 min"
 
-// Minuten seit der fälligen Uhrzeit (deutsche Zeit)
 function minutenSeitFaellig() {
-  const p = speicher.holeProfil();
-  const [h, m] = p.medikamentUhrzeit.split(':').map(Number);
+  const [h, m] = speicher.holeProfil().medikamentUhrzeit.split(':').map(Number);
   const berlin = new Date(new Date().toLocaleString('en-US', { timeZone: 'Europe/Berlin' }));
   return berlin.getHours() * 60 + berlin.getMinutes() - (h * 60 + m);
 }
 
-// Minuten seit der ersten Erinnerung (plus "vorgespult" in der Demo)
 function minutenSeitErinnerung() {
   const st = speicher.holeStatus();
   if (!st.medikament.ersteErinnerung) return 0;
   return (Date.now() - new Date(st.medikament.ersteErinnerung).getTime()) / 60000 + zeitVersatzMinuten;
 }
 
-function erinnere() {
-  const p = speicher.holeProfil();
-  const text = `${S.seniorName}, hast du deine ${p.medikament} schon genommen?`;
+function erinnere(art = 'erinnerung') {
+  const text = sprache.satz(art, letzteSprache, namen());
   speicher.aendereStatus((s) => {
     s.medikament.erinnert += 1;
     if (!s.medikament.ersteErinnerung) s.medikament.ersteErinnerung = new Date().toISOString();
   });
-  speicher.ereignis('erinnerung', `Erinnerung an ${p.medikament}`);
-  sende('geraet', 'sagen', { text, grund: 'erinnerung' });
+  ereignis(art, '');
+  merke('model', text);
+  sende('geraet', 'sagen', { text, grund: art, sprache: letzteSprache });
   statusVerteilen();
 }
 
-async function medikamentPruefen() {
+async function tablettePruefen() {
   const st = speicher.holeStatus();
   if (st.medikament.zustand === 'genommen') return;
-  // Erste Erinnerung, wenn die Uhrzeit gerade erreicht ist (oder per Demo-Knopf)
   if (st.medikament.erinnert === 0) {
     const m = minutenSeitFaellig();
     if (m >= 0 && m < 10) erinnere();
     return;
   }
   const minuten = minutenSeitErinnerung();
-  if (minuten >= 30 && st.medikament.erinnert === 1) return erinnere();
+  if (minuten >= 30 && st.medikament.erinnert === 1) return erinnere('nachfrage');
   if (minuten >= 60 && !st.medikament.familieInformiert) {
     speicher.aendereStatus((s) => { s.medikament.familieInformiert = true; });
-    speicher.ereignis('medikament_offen', `${S.familieName} informiert: Medikament noch offen`);
+    ereignis('tablette_offen', '');
     statusVerteilen();
-    if (S.familieTelefon && vonage.eingerichtet()) {
-      vonage.sendeSms(S.familieTelefon, `Navia: ${S.seniorName} hat ihre ${speicher.holeProfil().medikament} heute noch nicht bestätigt.`)
-        .catch((f) => console.log('SMS Medikament:', f.message));
+    if (S.familieTelefon && vonage.eingerichtet() && !netz.istOffline()) {
+      vonage.sendeSms(S.familieTelefon, sprache.satz('smsTablette', letzteSprache, namen()))
+        .catch((f) => console.log('SMS Tablette:', f.message));
     }
   }
 }
-setInterval(() => { medikamentPruefen(); }, 30000);
+setInterval(() => { tablettePruefen(); }, 30000);
 
 // ---------------------------------------------------------------
 // Der Kern: Ingrid hat etwas gesagt
 // ---------------------------------------------------------------
-async function verarbeiteSatz(text) {
-  const erkannt = await absicht.erkenneAbsicht(text); // lokal, ohne Internet
+async function verarbeiteSatz(text, spracheHinweis) {
+  const lang = sprache.erkenne(text, spracheHinweis || letzteSprache);
+  letzteSprache = lang;
+  const n = namen();
+
+  // 1. Sicherheitsmodell, lokal auf dem Gerät (kein Internet nötig)
+  const erkannt = await absicht.erkenneAbsicht(text);
+  sende('demo', 'absicht', { label: erkannt.label, quelle: erkannt.quelle, ms: erkannt.ms });
   speicher.aendereStatus((s) => { s.zuletztGesprochen = new Date().toISOString(); });
-  sende('demo', 'absicht', { label: erkannt.label, quelle: erkannt.quelle, ms: erkannt.ms }); // nur das Label
+  if (Date.now() - letztesGeredetEreignis > 10 * 60 * 1000) { // höchstens alle 10 Minuten
+    letztesGeredetEreignis = Date.now();
+    ereignis('geredet', '');
+  }
 
   let antwort;
   let herkunft = 'fest';
 
   if (erkannt.label === 'NOTFALL') {
-    speicher.aendereStatus((s) => { s.notfall = { zeit: new Date().toISOString(), gemeldet: false }; });
-    speicher.ereignis('notfall', 'Notfall erkannt');
+    speicher.aendereStatus((s) => { s.notfall = { zeit: new Date().toISOString(), gemeldet: false, sprache: lang }; });
+    ereignis('notfall', '');
     statusVerteilen();
     const gemeldet = await notfallMelden();
-    // Ehrlich bleiben: nur "Bescheid gegeben" sagen, wenn die SMS wirklich raus ist
-    antwort = gemeldet ? satz('notfallOnline') : netz.istOffline() ? satz('notfallOffline') : satz('notfallVersuch');
+    antwort = netz.istOffline() ? sprache.satz('notfallOffline', lang, n) : gemeldet ? sprache.satz('notfallAnruf', lang, n) : sprache.satz('notfallVersuch', lang, n);
   } else if (erkannt.label === 'TABLETTE_GENOMMEN') {
     speicher.aendereStatus((s) => { s.medikament.zustand = 'genommen'; s.medikament.zeit = new Date().toISOString(); });
-    speicher.ereignis('medikament_genommen', `${speicher.holeProfil().medikament} genommen`);
+    ereignis('tablette_genommen', '');
     statusVerteilen();
-    antwort = satz('genommen');
+    antwort = sprache.satz('genommen', lang, n);
   } else if (erkannt.label === 'NOCH_NICHT') {
-    speicher.aendereStatus((s) => { if (s.medikament.zustand !== 'genommen') s.medikament.zustand = 'spaeter'; });
+    speicher.aendereStatus((s) => {
+      if (s.medikament.zustand !== 'genommen') s.medikament.zustand = 'spaeter';
+      if (!s.medikament.ersteErinnerung) { s.medikament.ersteErinnerung = new Date().toISOString(); s.medikament.erinnert = Math.max(1, s.medikament.erinnert); }
+    });
     statusVerteilen();
-    antwort = satz('offen');
+    antwort = sprache.satz('nochNicht', lang, n);
   } else {
-    // Normales Gespräch: Gemini in der Cloud
+    // 2. Normales Gespräch: Gemini in der Cloud (mit Tavily-Suche)
     try {
-      const ergebnis = await gemini.antworte({ verlauf, text, profil: speicher.holeProfil(), status: speicher.holeStatus() });
-      antwort = ergebnis.text;
+      const ergebnis = await gemini.antworte({ verlauf, text, profil: speicher.holeProfil(), status: speicher.holeStatus(), sprache: lang });
+      antwort = ergebnis.text || sprache.satz('fehler', lang, n);
       herkunft = 'gemini';
-      // Anstoß der Familie gilt als benutzt
-      speicher.aendereStatus((s) => { if (s.anstoss) s.anstoss.benutzt = true; });
     } catch (fehler) {
-      console.log('Gemini:', fehler.message);
-      antwort = fehler.offline ? satz('offlinePlaudern') : satz('fehler');
+      if (!fehler.offline) console.log('Gemini:', fehler.message);
+      antwort = fehler.offline ? sprache.satz('offlinePlaudern', lang, n) : sprache.satz('fehler', lang, n);
     }
     statusVerteilen();
   }
 
   merke('user', text);
   merke('model', antwort);
-  return { antwort, absicht: erkannt.label, quelle: erkannt.quelle, herkunft };
+  return { antwort, absicht: erkannt.label, quelle: erkannt.quelle, ms: erkannt.ms, herkunft, sprache: lang };
 }
 
 // ---------------------------------------------------------------
 // Login der Familie: SMS-Code über Vonage Verify (2FA)
+// Ohne Vonage-Schlüssel: simulierte SMS mit Zufallscode, klar als Demo markiert.
 // ---------------------------------------------------------------
 const sitzungen = new Map(); // token -> ablauf
 const loginVersuche = []; // Zeitstempel, gegen Missbrauch (SMS-Pumping)
-let offeneAnfrage = null; // { id, ablauf, fehlversuche }
+let offeneAnfrage = null; // { id | code, ablauf, fehlversuche }
 
 function neueSitzung() {
   const token = crypto.randomBytes(32).toString('hex');
@@ -252,10 +278,16 @@ function sitzungsKeks(token) {
   return `navia_sitzung=${token}; HttpOnly; SameSite=Strict; Path=/; Max-Age=${12 * 60 * 60}`;
 }
 
-// Telefonnummer verdecken: 49176*****678
+// Anfrage kommt direkt von diesem Rechner (nicht über einen Proxy)?
+function vonDiesemRechner(anfrage) {
+  const ip = anfrage.socket.remoteAddress || '';
+  const lokal = ip === '127.0.0.1' || ip === '::1' || ip === '::ffff:127.0.0.1';
+  return lokal && !anfrage.headers['x-forwarded-for'];
+}
+
 function verdeckt(nummer) {
   const n = vonage.normalisiereNummer(nummer);
-  return n.length > 6 ? n.slice(0, 5) + '•••••' + n.slice(-3) : '•••';
+  return n.length > 6 ? '+' + n.slice(0, 4) + ' ••• ' + n.slice(-3) : '•••';
 }
 
 // ---------------------------------------------------------------
@@ -263,15 +295,16 @@ function verdeckt(nummer) {
 // ---------------------------------------------------------------
 const TYPEN = {
   '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
-  '.png': 'image/png', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.json': 'application/json',
+  '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.ttf': 'font/ttf',
+  '.json': 'application/json', '.webmanifest': 'application/manifest+json',
 };
 
 function sicherheitsKoepfe(antwort) {
   antwort.setHeader('X-Content-Type-Options', 'nosniff');
   antwort.setHeader('Referrer-Policy', 'no-referrer');
-  antwort.setHeader('X-Frame-Options', 'SAMEORIGIN');
+  // Einbetten nur durch uns selbst und das Pitch-Deck (eigener Port)
   antwort.setHeader('Content-Security-Policy',
-    "default-src 'self'; img-src 'self' data:; media-src 'self' blob:; style-src 'self'; script-src 'self'; connect-src 'self'; frame-ancestors 'self'");
+    `default-src 'self'; img-src 'self' data:; media-src 'self' blob:; style-src 'self'; script-src 'self'; connect-src 'self'; frame-ancestors 'self' ${S.deckHerkunft}`);
   antwort.setHeader('Permissions-Policy', 'microphone=(self), camera=(), geolocation=()');
 }
 
@@ -304,7 +337,7 @@ function dateiSenden(antwort, relativ) {
   const ziel = path.normalize(path.join(OEFFENTLICH, relativ));
   if (!ziel.startsWith(OEFFENTLICH + path.sep)) { antwort.writeHead(403); return antwort.end(); } // kein ../
   fs.readFile(ziel, (fehler, inhalt) => {
-    if (fehler) { antwort.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }); return antwort.end('Nicht gefunden'); }
+    if (fehler) { antwort.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }); return antwort.end('Not found'); }
     antwort.writeHead(200, { 'Content-Type': TYPEN[path.extname(ziel)] || 'application/octet-stream', 'Cache-Control': 'no-cache' });
     antwort.end(inhalt);
   });
@@ -313,7 +346,7 @@ function dateiSenden(antwort, relativ) {
 // Nur Anfragen von unserer eigenen Seite annehmen (Schutz vor CSRF)
 function gleicheHerkunft(anfrage) {
   const herkunft = anfrage.headers.origin;
-  if (!herkunft) return true; // z.B. curl oder gleiche Seite ohne Origin
+  if (!herkunft) return true;
   return herkunft === `http://${anfrage.headers.host}` || herkunft === `https://${anfrage.headers.host}`;
 }
 
@@ -334,20 +367,21 @@ async function route(anfrage, antwort) {
   const methode = anfrage.method;
 
   // Seiten
-  if (methode === 'GET' && weg === '/') return dateiSenden(antwort, 'index.html');
+  if (methode === 'GET' && (weg === '/' || weg === '/demo')) return dateiSenden(antwort, 'demo.html');
   if (methode === 'GET' && weg === '/navia') return dateiSenden(antwort, 'navia.html');
   if (methode === 'GET' && weg === '/app') return dateiSenden(antwort, 'app.html');
   if (methode === 'GET' && !weg.startsWith('/api/')) return dateiSenden(antwort, weg.slice(1));
 
   if (methode === 'POST' && !gleicheHerkunft(anfrage)) return json(antwort, 403, { fehler: 'Fremde Herkunft' });
 
-  // --- Status für alle (welche Dienste laufen) ---
+  // --- Status: welche Partner sind echt verbunden ---
   if (methode === 'GET' && weg === '/api/status') {
     const ollama = await absicht.pruefeOllama();
     return json(antwort, 200, {
-      dienste: S.dienste(), ollama: { laeuft: ollama.laeuft, modellDa: ollama.modellDa, modell: S.ollamaModell },
+      dienste: { ...S.dienste(), vonageAnruf: vonage.anrufEingerichtet() },
+      ollama: { laeuft: ollama.laeuft, modellDa: ollama.modellDa, modell: S.ollamaModell },
       offline: netz.istOffline(), senior: S.seniorName, navia: S.naviaName, familie: S.familieName,
-      demoLogin: S.demoLoginErlaubt && !vonage.eingerichtet(),
+      sprache: letzteSprache, hallo: { en: sprache.satz('hallo', 'en', namen()), de: sprache.satz('hallo', 'de', namen()) },
     });
   }
 
@@ -358,26 +392,27 @@ async function route(anfrage, antwort) {
     // WAV-Aufnahme vom Mikrofon -> Text (Gradium)
     try {
       const wav = await lesen(anfrage, 3 * 1024 * 1024);
-      const text = await gradium.hoeren(wav);
+      const hinweis = ['de', 'en'].includes(url.searchParams.get('lang')) ? url.searchParams.get('lang') : 'any';
+      const text = await gradium.hoeren(wav, hinweis);
       return json(antwort, 200, { text });
     } catch (fehler) {
-      return json(antwort, fehler.offline ? 503 : 502, { fehler: fehler.offline ? 'offline' : 'Spracherkennung fehlgeschlagen' });
+      if (!fehler.offline) console.log('Gradium STT:', fehler.message);
+      return json(antwort, fehler.offline ? 503 : 502, { fehler: fehler.offline ? 'offline' : 'stt' });
     }
   }
 
   if (methode === 'POST' && weg === '/api/geraet/sagen') {
-    const { text } = await leseJson(anfrage);
+    const { text, lang } = await leseJson(anfrage);
     const satzText = String(text || '').trim().slice(0, 500);
     if (!satzText) return json(antwort, 400, { fehler: 'Kein Text' });
-    const ergebnis = await verarbeiteSatz(satzText);
-    return json(antwort, 200, ergebnis);
+    return json(antwort, 200, await verarbeiteSatz(satzText, ['de', 'en'].includes(lang) ? lang : null));
   }
 
   if (methode === 'POST' && weg === '/api/geraet/stimme') {
     // Text -> Sprache (Gradium). 204 = Gerät nimmt die eingebaute Browser-Stimme.
-    const { text } = await leseJson(anfrage);
+    const { text, lang } = await leseJson(anfrage);
     try {
-      const wav = await gradium.sprechen(String(text || '').slice(0, 600));
+      const wav = await gradium.sprechen(String(text || '').slice(0, 600), lang === 'de' ? 'de' : 'en');
       antwort.writeHead(200, { 'Content-Type': 'audio/wav', 'Cache-Control': 'no-store' });
       return antwort.end(wav);
     } catch (fehler) {
@@ -387,58 +422,70 @@ async function route(anfrage, antwort) {
     }
   }
 
-  // --- Familien-App: Login mit SMS-Code ---
+  // --- Familien-App: Login ---
   if (methode === 'POST' && weg === '/api/login/start') {
     const { telefon } = await leseJson(anfrage);
-    if (!S.familieTelefon) return json(antwort, 400, { fehler: 'FAMILIE_TELEFON ist in .env nicht gesetzt' });
-    // Nur die hinterlegte Familiennummer darf einen Code bekommen
+    if (!S.familieTelefon) return json(antwort, 400, { fehler: 'ANNA_TELEFON is not set in schluessel.txt' });
+    // Nur die hinterlegte Nummer bekommt einen Code
     if (vonage.normalisiereNummer(telefon) !== vonage.normalisiereNummer(S.familieTelefon)) {
-      return json(antwort, 403, { fehler: 'Diese Nummer ist nicht für Navia freigeschaltet' });
+      return json(antwort, 403, { fehler: 'This number is not registered with Navia.' });
     }
     const jetzt = Date.now();
     while (loginVersuche.length && loginVersuche[0] < jetzt - 10 * 60000) loginVersuche.shift();
-    if (loginVersuche.length >= 3) return json(antwort, 429, { fehler: 'Zu viele Versuche. Bitte in 10 Minuten nochmal.' });
+    if (loginVersuche.length >= 3) return json(antwort, 429, { fehler: 'Too many attempts. Please try again in 10 minutes.' });
     loginVersuche.push(jetzt);
+
+    if (!vonage.eingerichtet()) {
+      // Demo ohne Vonage: Code wird als simulierte SMS im Handy angezeigt
+      const code = String(crypto.randomInt(100000, 1000000));
+      offeneAnfrage = { code, ablauf: jetzt + 5 * 60000, fehlversuche: 0 };
+      return json(antwort, 200, { ok: true, an: verdeckt(S.familieTelefon), demoSms: code });
+    }
     try {
       const id = await vonage.starteVerifizierung(S.familieTelefon);
       offeneAnfrage = { id, ablauf: jetzt + 5 * 60000, fehlversuche: 0 };
       return json(antwort, 200, { ok: true, an: verdeckt(S.familieTelefon) });
     } catch (fehler) {
       console.log('Login:', fehler.message);
-      return json(antwort, 502, { fehler: 'SMS konnte nicht gesendet werden' });
+      return json(antwort, 502, { fehler: 'The SMS could not be sent.' });
     }
   }
 
   if (methode === 'POST' && weg === '/api/login/pruefen') {
     const { code } = await leseJson(anfrage);
-    if (!offeneAnfrage || offeneAnfrage.ablauf < Date.now()) return json(antwort, 400, { fehler: 'Code abgelaufen. Bitte neu anfordern.' });
-    if (!/^\d{4,10}$/.test(String(code || '').trim())) return json(antwort, 400, { fehler: 'Bitte nur die Ziffern eingeben' });
+    const c = String(code || '').trim();
+    if (!offeneAnfrage || offeneAnfrage.ablauf < Date.now()) return json(antwort, 400, { fehler: 'The code has expired. Please request a new one.' });
+    if (!/^\d{4,10}$/.test(c)) return json(antwort, 400, { fehler: 'Please enter the digits only.' });
     try {
-      const richtig = await vonage.pruefeCode(offeneAnfrage.id, code);
+      const richtig = offeneAnfrage.code
+        ? crypto.timingSafeEqual(Buffer.from(c.padEnd(10)), Buffer.from(offeneAnfrage.code.padEnd(10)))
+        : await vonage.pruefeCode(offeneAnfrage.id, c);
       if (!richtig) {
         offeneAnfrage.fehlversuche += 1;
         if (offeneAnfrage.fehlversuche >= 3) offeneAnfrage = null;
-        return json(antwort, 401, { fehler: 'Der Code stimmt nicht' });
+        return json(antwort, 401, { fehler: 'That code is not right.' });
       }
       offeneAnfrage = null;
       return json(antwort, 200, { ok: true }, { 'Set-Cookie': sitzungsKeks(neueSitzung()) });
     } catch (fehler) {
       console.log('Login prüfen:', fehler.message);
-      return json(antwort, 502, { fehler: 'Prüfung gerade nicht möglich' });
+      return json(antwort, 502, { fehler: 'Cannot check the code right now.' });
     }
   }
 
-  if (methode === 'POST' && weg === '/api/login/demo') {
-    // Nur wenn ausdrücklich erlaubt UND Vonage nicht eingerichtet ist
-    if (!S.demoLoginErlaubt || vonage.eingerichtet()) return json(antwort, 403, { fehler: 'Nicht erlaubt' });
+  if (methode === 'POST' && weg === '/api/login/lokal') {
+    // Pitch-Laptop: nur wenn ausdrücklich eingeschaltet und die Anfrage von diesem Rechner kommt
+    if (!S.lokalOhneLogin || !vonDiesemRechner(anfrage)) return json(antwort, 403, { fehler: 'Not allowed' });
     return json(antwort, 200, { ok: true }, { 'Set-Cookie': sitzungsKeks(neueSitzung()) });
   }
 
-  if (methode === 'GET' && weg === '/api/login/ich') return json(antwort, 200, { angemeldet: hatSitzung(anfrage) });
+  if (methode === 'GET' && weg === '/api/login/ich') {
+    return json(antwort, 200, { angemeldet: hatSitzung(anfrage), lokal: S.lokalOhneLogin && vonDiesemRechner(anfrage), echteSms: vonage.eingerichtet() });
+  }
 
   // --- Ab hier nur mit Login ---
   if (weg.startsWith('/api/familie/')) {
-    if (!hatSitzung(anfrage)) return json(antwort, 401, { fehler: 'Bitte anmelden' });
+    if (!hatSitzung(anfrage)) return json(antwort, 401, { fehler: 'Please sign in' });
 
     if (methode === 'GET' && weg === '/api/familie/status') return json(antwort, 200, familienStatus());
     if (methode === 'GET' && weg === '/api/familie/live') {
@@ -446,18 +493,14 @@ async function route(anfrage, antwort) {
       antwort.write(`event: status\ndata: ${JSON.stringify(familienStatus())}\n\n`);
       return;
     }
-    if (methode === 'GET' && weg === '/api/familie/profil') return json(antwort, 200, speicher.holeProfil());
-    if (methode === 'POST' && weg === '/api/familie/profil') return json(antwort, 200, speicher.speichereProfil(await leseJson(anfrage)));
-    if (methode === 'POST' && weg === '/api/familie/anstoss') {
-      const { text } = await leseJson(anfrage);
-      const t = String(text || '').trim().slice(0, 200);
-      speicher.aendereStatus((s) => { s.anstoss = t ? { text: t, zeit: new Date().toISOString(), benutzt: false } : null; });
-      statusVerteilen();
-      return json(antwort, 200, { ok: true });
+    if (methode === 'GET' && weg === '/api/familie/zeitleiste') {
+      // Aus ClickHouse, falls eingerichtet (sonst null)
+      const zeilen = netz.istOffline() ? null : await clickhouse.heute(S.seniorName).catch(() => null);
+      return json(antwort, 200, { quelle: zeilen ? 'clickhouse' : 'lokal', zeilen });
     }
     if (methode === 'POST' && weg === '/api/familie/notfall-erledigt') {
       speicher.aendereStatus((s) => { s.notfall = null; });
-      speicher.ereignis('notfall_erledigt', `${S.familieName} hat den Notfall erledigt`);
+      ereignis('notfall_erledigt', '');
       statusVerteilen();
       return json(antwort, 200, { ok: true });
     }
@@ -466,7 +509,7 @@ async function route(anfrage, antwort) {
     }
   }
 
-  // --- Demo-Steuerung (nur für die Vorführung) ---
+  // --- Demo-Steuerung (nur für die Vorführung, Server hört nur auf diesem Rechner) ---
   if (weg.startsWith('/api/demo/')) {
     if (methode === 'GET' && weg === '/api/demo/live') {
       sseStart(anfrage, antwort, 'demo');
@@ -476,7 +519,6 @@ async function route(anfrage, antwort) {
     if (methode === 'POST' && weg === '/api/demo/offline') {
       const { an } = await leseJson(anfrage);
       netz.setzeOffline(an);
-      sende('geraet', 'netz', { offline: netz.istOffline() });
       statusVerteilen();
       if (!netz.istOffline()) notfallMelden(); // WLAN zurück: offenen Notfall sofort melden
       return json(antwort, 200, { offline: netz.istOffline() });
@@ -484,18 +526,18 @@ async function route(anfrage, antwort) {
     if (methode === 'POST' && weg === '/api/demo/erinnerung') { erinnere(); return json(antwort, 200, { ok: true }); }
     if (methode === 'POST' && weg === '/api/demo/vorspulen') {
       zeitVersatzMinuten += 30;
-      await medikamentPruefen();
+      await tablettePruefen();
       return json(antwort, 200, { versatz: zeitVersatzMinuten });
     }
     if (methode === 'POST' && weg === '/api/demo/neu') {
-      zeitVersatzMinuten = 0; verlauf = [];
+      zeitVersatzMinuten = 0; verlauf = []; letztesGeredetEreignis = 0;
       speicher.zuruecksetzen();
       statusVerteilen();
       return json(antwort, 200, { ok: true });
     }
   }
 
-  return json(antwort, 404, { fehler: 'Unbekannt' });
+  return json(antwort, 404, { fehler: 'Unknown' });
 }
 
 const server = http.createServer(async (anfrage, antwort) => {
@@ -504,19 +546,20 @@ const server = http.createServer(async (anfrage, antwort) => {
     await route(anfrage, antwort);
   } catch (fehler) {
     console.error('Fehler:', fehler.message);
-    if (!antwort.headersSent) json(antwort, 500, { fehler: 'Interner Fehler' });
+    if (!antwort.headersSent) json(antwort, 500, { fehler: 'Internal error' });
   }
 });
 
 server.listen(S.port, S.host, async () => {
   const d = S.dienste();
-  const ja = (b) => (b ? 'ok' : 'fehlt');
+  const ja = (b) => (b ? 'ok' : '-');
   const ollama = await absicht.pruefeOllama();
+  if (clickhouse.eingerichtet()) clickhouse.vorbereiten().catch((f) => console.log('ClickHouse:', f.message));
   console.log('');
-  console.log('  Navia läuft:  http://localhost:' + S.port);
+  console.log('  Navia läuft:  http://localhost:' + S.port + '/demo');
   console.log('');
-  console.log('  Schlüsseldatei gefunden: ' + (S.envGefunden ? 'ja' : 'NEIN (bitte schluessel-vorlage.txt als schluessel.txt kopieren)'));
-  console.log(`  Gemini ${ja(d.gemini)} | Gradium ${ja(d.gradium)} | Tavily ${ja(d.tavily)} | Vonage ${ja(d.vonage)} | Familien-Telefon ${ja(d.familieTelefon)}`);
-  console.log(`  Lokales Modell (Ollama): ${ollama.laeuft ? (ollama.modellDa ? S.ollamaModell + ' ok' : S.ollamaModell + ' fehlt, Stichwortliste aktiv') : 'Ollama läuft nicht, Stichwortliste aktiv'}`);
+  console.log('  Schlüsseldatei gefunden: ' + (S.envGefunden ? 'ja' : 'NEIN (schluessel-vorlage.txt als schluessel.txt kopieren)'));
+  console.log(`  Gemini ${ja(d.gemini)} | Gradium ${ja(d.gradium)} | Tavily ${ja(d.tavily)} | Vonage SMS/2FA ${ja(d.vonage)} | Vonage Anruf ${ja(vonage.anrufEingerichtet())} | ClickHouse ${ja(d.clickhouse)} | Anna-Telefon ${ja(d.familieTelefon)}`);
+  console.log(`  Sicherheitsmodell: ${ollama.laeuft ? (ollama.modellDa ? S.ollamaModell + ' läuft lokal' : S.ollamaModell + ' fehlt in Ollama, Regeln aktiv') : 'Ollama läuft nicht, Regeln aktiv'}`);
   console.log('');
 });

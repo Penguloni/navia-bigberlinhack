@@ -1,6 +1,6 @@
 # Ollama-Rezept für Navias lokales Absichtsmodell (trainiert mit distil labs)
-# Anlegen:  ollama create navia-absicht -f modell/Modelfile
-FROM ./navia-absicht.gguf
+# Anlegen:  ollama create navia-sicherheit -f modell/Modelfile
+FROM ./navia-sicherheit.gguf
 
 TEMPLATE """{{- if .System }}<|im_start|>system
 {{ .System }}<|im_end|>

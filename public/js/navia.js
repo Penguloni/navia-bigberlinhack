@@ -1,39 +1,66 @@
 // Das Gerät bei Ingrid: zuhören, verstehen lassen, antworten, vorlesen.
-// Zustände (sieht man an body[data-zustand]): ruhe, hoert, denkt, spricht
+// Zustände (body[data-zustand]): ruhe, hoert, denkt, spricht, alarm
+// Bedienung: Knopf drücken und halten (oder Leertaste halten), sprechen, loslassen.
+// Kurz tippen geht auch: dann stoppt die Aufnahme bei Stille von selbst.
 
 (function () {
   const $ = (id) => document.getElementById(id);
+  const { t, lang } = window.Navia;
   const koerper = document.body;
   let modus = 'gradium'; // gradium | browser | tippen
   let beschaeftigt = false;
-  let audioErlaubt = false; // Browser spielen Ton erst nach dem ersten Tippen ab
+  let audioErlaubt = false; // Browser spielen Ton erst nach der ersten Berührung ab
+  let gedruecktSeit = 0;
+
+  // ---------- Texte ----------
+  $('hinweis').textContent = t.untertitelHinweis;
+  $('tippenFeld').placeholder = t.tippen;
+  $('bErinnerung').textContent = t.erinnerung;
+  $('bSpulen').textContent = t.spulen;
+  $('bInternet').textContent = t.internetAus;
+  $('bNeu').textContent = t.neu;
+  $('saetze').replaceChildren(...t.saetze.map((s, i) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.innerHTML = `<kbd>${i + 1}</kbd>`;
+    b.append(' ' + s);
+    b.addEventListener('click', () => sagSatz(s));
+    return b;
+  }));
 
   function zustand(z) {
     koerper.dataset.zustand = z;
-    $('knopfText').textContent = { ruhe: 'Sprechen', hoert: 'Ich höre zu', denkt: 'Moment …', spricht: 'Ich spreche' }[z];
+    $('zustandText').textContent = { ruhe: t.sprechen, hoert: t.hoert, denkt: t.denkt, spricht: t.spricht, alarm: t.alarm }[z];
   }
 
-  // ---------- Uhr ----------
-  function uhr() {
-    const jetzt = new Date();
-    $('uhrzeit').textContent = jetzt.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
-    $('datum').textContent = jetzt.toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' });
-  }
-  uhr();
-  setInterval(uhr, 10000);
-
-  // ---------- Netzanzeige ----------
+  // ---------- Netz ----------
   function netzAnzeige(offline) {
-    $('netz').classList.toggle('aus', offline);
-    $('netzText').textContent = offline ? 'Ohne Internet' : 'Mit Internet';
+    koerper.classList.toggle('offline', offline);
+    $('netzText').textContent = offline ? t.ohneInternet : t.mitInternet;
+    $('bInternet').textContent = offline ? t.internetAn : t.internetAus;
+    $('bInternet').setAttribute('aria-pressed', String(offline));
+  }
+
+  // ---------- Partner-Plaketten: welche sind echt verbunden ----------
+  function zeigePartner(s) {
+    const liste = [
+      ['Gradium', s.dienste.gradium], ['Gemini', s.dienste.gemini], ['Tavily', s.dienste.tavily],
+      ['distil labs', s.ollama.modellDa], ['Vonage', s.dienste.vonage], ['ClickHouse', s.dienste.clickhouse],
+    ];
+    $('partner').replaceChildren(...liste.map(([name, ok]) => {
+      const li = document.createElement('li');
+      li.dataset.ok = ok ? 'ja' : 'nein';
+      li.textContent = name;
+      return li;
+    }));
   }
 
   // ---------- Sprechen (Text -> Ton) ----------
-  async function vorlesen(text) {
-    zustand('spricht');
+  async function vorlesen(text, sprache) {
+    zustand(koerper.dataset.zustand === 'alarm' ? 'alarm' : 'spricht');
     try {
       const antwort = await fetch('/api/geraet/stimme', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text }),
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text, lang: sprache }),
       });
       if (antwort.status === 200 && audioErlaubt) {
         const url = URL.createObjectURL(await antwort.blob());
@@ -42,7 +69,7 @@
         return;
       }
     } catch { /* weiter mit Browser-Stimme */ }
-    await browserStimme(text);
+    await browserStimme(text, sprache);
   }
 
   function spieleAb(url) {
@@ -55,14 +82,14 @@
   }
 
   // Eingebaute Stimme des Browsers: funktioniert auch ohne Internet
-  function browserStimme(text) {
+  function browserStimme(text, sprache) {
     return new Promise((fertig) => {
-      if (!('speechSynthesis' in window) || !audioErlaubt) return setTimeout(fertig, 1200);
+      if (!('speechSynthesis' in window) || !audioErlaubt) return setTimeout(fertig, 1500);
       const satz = new SpeechSynthesisUtterance(text);
-      satz.lang = 'de-DE';
-      satz.rate = 0.92;
-      const deutsch = speechSynthesis.getVoices().find((v) => v.lang && v.lang.startsWith('de'));
-      if (deutsch) satz.voice = deutsch;
+      satz.lang = sprache === 'de' ? 'de-DE' : 'en-GB';
+      satz.rate = 0.95;
+      const stimme = speechSynthesis.getVoices().find((v) => v.lang && v.lang.startsWith(sprache === 'de' ? 'de' : 'en'));
+      if (stimme) satz.voice = stimme;
       satz.onend = fertig;
       satz.onerror = fertig;
       speechSynthesis.cancel();
@@ -77,45 +104,59 @@
     const wav = await window.Aufnahme.stopp();
     if (!wav || wav.size < 8000) return '';
     zustand('denkt');
-    const antwort = await fetch('/api/geraet/hoeren', { method: 'POST', headers: { 'Content-Type': 'audio/wav' }, body: wav });
+    const antwort = await fetch('/api/geraet/hoeren?lang=' + lang, { method: 'POST', headers: { 'Content-Type': 'audio/wav' }, body: wav });
     if (!antwort.ok) throw new Error('hoeren');
     return (await antwort.json()).text || '';
   }
 
+  let erkennung = null;
   function hoereMitBrowser() {
     return new Promise((fertig, fehler) => {
       const Erkennung = window.SpeechRecognition || window.webkitSpeechRecognition;
       if (!Erkennung) return fehler(new Error('keine Spracherkennung'));
-      const erkennung = new Erkennung();
-      erkennung.lang = 'de-DE';
+      erkennung = new Erkennung();
+      erkennung.lang = lang === 'de' ? 'de-DE' : 'en-US';
       erkennung.interimResults = false;
-      erkennung.onresult = (e) => fertig(e.results[0][0].transcript);
-      erkennung.onerror = () => fertig('');
-      erkennung.onend = () => fertig('');
+      let text = '';
+      erkennung.onresult = (e) => { text = e.results[0][0].transcript; };
+      erkennung.onend = () => fertig(text);
+      erkennung.onerror = () => fertig(text);
       zustand('hoert');
       erkennung.start();
     });
   }
 
-  // ---------- Ein ganzer Gesprächsschritt ----------
+  // ---------- Ein Gesprächsschritt ----------
   async function verarbeite(text) {
     text = String(text || '').trim();
     if (!text) { zustand('ruhe'); return; }
-    $('duText').textContent = '„' + text + '“';
+    $('ingrid').hidden = false;
+    $('ingridText').textContent = text;
+    $('label').textContent = '';
     zustand('denkt');
     try {
       const antwort = await fetch('/api/geraet/sagen', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text }),
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text, lang }),
       });
-      const daten = await antwort.json();
-      $('naviaText').textContent = daten.antwort;
-      // Der Demo-Seite (falls vorhanden) melden, was erkannt wurde
-      if (window.parent !== window) window.parent.postMessage({ typ: 'erkannt', absicht: daten.absicht, quelle: daten.quelle }, location.origin);
-      await vorlesen(daten.antwort);
+      const d = await antwort.json();
+      // Etikett mit Quelle und Millisekunden (zeigt: das Sicherheitsmodell läuft lokal)
+      const quelle = d.quelle === 'lokales Modell' ? t.lokal : t.regeln;
+      $('label').textContent = `${t.labels[d.absicht] || d.absicht} · ${quelle} · ${d.ms} ms`;
+      $('label').dataset.label = d.absicht;
+      $('naviaText').textContent = d.antwort;
+      if (d.absicht === 'NOTFALL') zustand('alarm');
+      await vorlesen(d.antwort, d.sprache);
     } catch {
-      $('naviaText').textContent = 'Entschuldige, da ist etwas schiefgegangen.';
+      $('naviaText').textContent = '…';
     }
-    zustand('ruhe');
+    if (koerper.dataset.zustand !== 'alarm') zustand('ruhe');
+  }
+
+  async function sagSatz(text) {
+    audioErlaubt = true;
+    if (beschaeftigt) return;
+    beschaeftigt = true;
+    try { await verarbeite(text); } finally { beschaeftigt = false; }
   }
 
   async function zuhoeren() {
@@ -131,77 +172,99 @@
       await verarbeite(text);
     } finally {
       beschaeftigt = false;
-      zustand('ruhe');
+      if (koerper.dataset.zustand !== 'alarm') zustand('ruhe');
     }
   }
 
-  // Knopf: zuhören starten, oder bei laufender Aufnahme stoppen
-  $('knopf').addEventListener('click', () => {
-    audioErlaubt = true;
-    if (modus === 'tippen') { $('tippenFeld').focus(); return; }
-    if (koerper.dataset.zustand === 'hoert' && modus === 'gradium') { window.Aufnahme.beende(); return; }
-    zuhoeren();
-  });
+  function aufnahmeBeenden() {
+    if (koerper.dataset.zustand !== 'hoert') return;
+    if (modus === 'gradium') window.Aufnahme.beende();
+    else if (erkennung) erkennung.stop();
+  }
 
-  // Eintippen (für die Demo und wenn kein Mikrofon da ist)
-  $('tippen').addEventListener('submit', async (e) => {
+  // Knopf: drücken = zuhören, loslassen nach langem Halten = fertig, kurz tippen = bis zur Stille
+  $('knopf').addEventListener('pointerdown', (e) => {
     e.preventDefault();
     audioErlaubt = true;
+    if (koerper.dataset.zustand === 'alarm') zustand('ruhe');
+    if (modus === 'tippen') { $('tippenFeld').focus(); return; }
+    if (koerper.dataset.zustand === 'hoert') { aufnahmeBeenden(); return; }
+    gedruecktSeit = Date.now();
+    zuhoeren();
+  });
+  $('knopf').addEventListener('pointerup', () => {
+    if (Date.now() - gedruecktSeit > 600) aufnahmeBeenden();
+  });
+
+  // Leertaste halten = sprechen; Tasten 1 bis 5 = Demo-Sätze
+  document.addEventListener('keydown', (e) => {
+    if (document.activeElement.tagName === 'INPUT') return;
+    if (e.code === 'Space' && !e.repeat) {
+      e.preventDefault();
+      audioErlaubt = true;
+      if (koerper.dataset.zustand === 'alarm') zustand('ruhe');
+      gedruecktSeit = Date.now();
+      zuhoeren();
+    }
+    const nr = Number(e.key);
+    if (nr >= 1 && nr <= 5) sagSatz(t.saetze[nr - 1]);
+  });
+  document.addEventListener('keyup', (e) => {
+    if (e.code === 'Space' && document.activeElement.tagName !== 'INPUT') aufnahmeBeenden();
+  });
+
+  $('tippen').addEventListener('submit', (e) => {
+    e.preventDefault();
     const text = $('tippenFeld').value;
     $('tippenFeld').value = '';
+    sagSatz(text);
+  });
+
+  // ---------- Demo-Knöpfe ----------
+  const post = (url, daten) => fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(daten || {}) }).then((a) => a.json());
+  $('bErinnerung').addEventListener('click', () => { audioErlaubt = true; post('/api/demo/erinnerung'); });
+  $('bSpulen').addEventListener('click', () => post('/api/demo/vorspulen'));
+  $('bInternet').addEventListener('click', async () => {
+    const an = $('bInternet').getAttribute('aria-pressed') !== 'true';
+    const d = await post('/api/demo/offline', { an });
+    netzAnzeige(d.offline);
+  });
+  $('bNeu').addEventListener('click', async () => {
+    await post('/api/demo/neu');
+    $('ingrid').hidden = true;
+    zustand('ruhe');
+    begruessen();
+  });
+
+  // ---------- Live vom Server: Erinnerungen und Netzstatus ----------
+  const quelle = new EventSource('/api/geraet/live');
+  quelle.addEventListener('sagen', async (e) => {
+    const { text, sprache } = JSON.parse(e.data);
+    $('ingrid').hidden = true;
+    $('naviaText').textContent = text;
     if (beschaeftigt) return;
     beschaeftigt = true;
-    await verarbeite(text);
+    await vorlesen(text, sprache);
     beschaeftigt = false;
+    zustand('ruhe');
+    // Nach einer Erinnerung direkt zuhören, damit Ingrid antworten kann
+    if (modus !== 'tippen' && audioErlaubt) zuhoeren();
   });
-
-  // Taste "T" blendet das Eingabefeld ein
-  document.addEventListener('keydown', (e) => {
-    if (e.key.toLowerCase() === 't' && document.activeElement.tagName !== 'INPUT') {
-      $('tippen').hidden = !$('tippen').hidden;
-      if (!$('tippen').hidden) $('tippenFeld').focus();
-    }
-  });
-
-  // Nachrichten von der Demo-Seite (Satz eintippen)
-  window.addEventListener('message', async (e) => {
-    if (e.origin !== location.origin || !e.data) return;
-    if (e.data.typ === 'ton-erlaubt') audioErlaubt = true;
-    if (e.data.typ === 'satz' && !beschaeftigt) {
-      beschaeftigt = true;
-      await verarbeite(e.data.text);
-      beschaeftigt = false;
-    }
-  });
-
-  // ---------- Live vom Server: Erinnerungen, Netzstatus ----------
-  function verbinde() {
-    const quelle = new EventSource('/api/geraet/live');
-    quelle.addEventListener('sagen', async (e) => {
-      const { text } = JSON.parse(e.data);
-      $('duText').textContent = '';
-      $('naviaText').textContent = text;
-      if (beschaeftigt) return;
-      beschaeftigt = true;
-      await vorlesen(text);
-      beschaeftigt = false;
-      zustand('ruhe');
-      // Nach einer Erinnerung direkt zuhören, damit Ingrid antworten kann
-      if (modus !== 'tippen' && audioErlaubt) zuhoeren();
-    });
-    quelle.addEventListener('netz', (e) => netzAnzeige(JSON.parse(e.data).offline));
-  }
+  quelle.addEventListener('status', (e) => netzAnzeige(JSON.parse(e.data).offline));
 
   // ---------- Start ----------
+  let hallo = { en: '', de: '' };
+  function begruessen() { $('naviaText').textContent = hallo[lang]; }
+
   fetch('/api/status').then((a) => a.json()).then((s) => {
     netzAnzeige(s.offline);
+    zeigePartner(s);
+    hallo = s.hallo;
+    begruessen();
     const kannAufnehmen = navigator.mediaDevices && window.MediaRecorder;
     if (s.dienste.gradium && kannAufnehmen) modus = 'gradium';
     else if (window.SpeechRecognition || window.webkitSpeechRecognition) modus = 'browser';
     else modus = 'tippen';
-    if (modus === 'tippen') $('tippen').hidden = false;
-    $('naviaText').textContent = `Hallo ${s.senior}, ich bin ${s.navia}. Tipp auf den Knopf und sprich mit mir.`;
   }).catch(() => {});
-  verbinde();
   zustand('ruhe');
 })();

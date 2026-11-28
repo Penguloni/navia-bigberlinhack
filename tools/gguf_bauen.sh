@@ -32,6 +32,6 @@ print("verschmolzen")
 PY
 
 # 3. In GGUF umwandeln (8 Bit, gute Qualität, ca. 650 MB)
-python3 /tmp/llama.cpp/convert_hf_to_gguf.py /tmp/navia-merged --outtype q8_0 --outfile modell/navia-absicht.gguf
-ls -lh modell/navia-absicht.gguf
-echo "Fertig: modell/navia-absicht.gguf"
+python3 /tmp/llama.cpp/convert_hf_to_gguf.py /tmp/navia-merged --outtype q8_0 --outfile modell/navia-sicherheit.gguf
+ls -lh modell/navia-sicherheit.gguf
+echo "Fertig: modell/navia-sicherheit.gguf"
