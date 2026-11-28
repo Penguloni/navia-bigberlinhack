@@ -150,6 +150,12 @@ function oeffneStimme(lang, probeStimme = null) {
 // Navia mit ihrer echten Stimme ("Ich habe verstanden, dass du Hilfe brauchst ..."), nicht mit der Computerstimme.
 // ---------------------------------------------------------------
 const tonCache = new Map(); // "sprache|stimme|text" -> Ton (PCM 48 kHz, 16 Bit)
+// Der Vorrat liegt auch auf der Platte (daten/tonvorrat): nach einem Neustart ist Navias Stimme sofort wieder da,
+// auch ohne Internet oder wenn das Gradium-Guthaben gerade leer ist.
+const TONVORRAT = path.join(S.wurzel, 'daten', 'tonvorrat');
+function vorratDatei(schluessel) { return path.join(TONVORRAT, crypto.createHash('sha1').update(schluessel).digest('hex') + '.pcm'); }
+function ausVorrat(schluessel) { try { return fs.readFileSync(vorratDatei(schluessel)); } catch { return null; } }
+function inVorrat(schluessel, ton) { try { fs.mkdirSync(TONVORRAT, { recursive: true }); fs.writeFileSync(vorratDatei(schluessel), ton); } catch { /* egal */ } }
 const FESTE_SAETZE = ['moment', 'notfallAnruf', 'notfallVersuch', 'notfallOffline', 'genommen', 'nochNicht', 'erinnerung', 'nachfrage', 'offlinePlaudern', 'fehler', 'hallo'];
 function cacheSchluessel(lang, text) {
   return `${lang}|${gradium.stimmeFuer(lang, stimmeFuerGeraet(lang))}|${String(text).trim()}`;
@@ -182,17 +188,24 @@ function erzeugeTon(lang, text) {
   });
 }
 async function fuelleTonCache() {
-  if (!S.gradiumSchluessel || netz.istOffline()) return 0;
+  if (!S.gradiumSchluessel) return 0;
   let neu = 0;
   for (const lang of ['en', 'de']) {
     for (const text of FESTE_SAETZE.flatMap((name) => sprache.alleFassungen(name, lang, namen()))) {
       const schluessel = cacheSchluessel(lang, text);
       if (tonCache.has(schluessel)) continue;
-      if (gradium.guthabenLeer()) return neu; // kein Guthaben: später nochmal
-      try { tonCache.set(schluessel, await erzeugeTon(lang, text)); neu++; } catch {
-        // Gradium erlaubt nur 2 Stimmen gleichzeitig: kurz warten und einmal neu versuchen, sonst eben live
-        await new Promise((r) => setTimeout(r, 1500));
-        try { tonCache.set(schluessel, await erzeugeTon(lang, text)); neu++; } catch { /* dann eben live */ }
+      const gespeichert = ausVorrat(schluessel);
+      if (gespeichert) { tonCache.set(schluessel, gespeichert); neu++; continue; }
+      if (netz.istOffline() || gradium.guthabenLeer()) continue; // ohne Netz oder Guthaben: nur, was schon auf der Platte liegt
+      // Gradium erlaubt nur 2 Stimmen gleichzeitig: bei Fehler kurz warten und einmal neu versuchen, sonst eben live
+      for (let versuch = 0; versuch < 2 && !gradium.guthabenLeer(); versuch++) {
+        try {
+          const ton = await erzeugeTon(lang, text);
+          tonCache.set(schluessel, ton);
+          inVorrat(schluessel, ton);
+          neu++;
+          break;
+        } catch { await new Promise((r) => setTimeout(r, 1500)); }
       }
     }
   }
