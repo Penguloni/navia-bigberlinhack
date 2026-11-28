@@ -190,36 +190,6 @@ body[data-ampel="notfall"] .wort { color: var(--alarm); }
 .ausstellung canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; }
 .ausstellung canvas:active { cursor: grabbing; }
 .ersatz { position: absolute; left: 50%; bottom: 6%; height: 84%; width: auto; transform: translateX(-50%); }
-/* Navia als Foto im Cordstoff (statt 3D). --h = Höhe der Bühne, daraus Lage des Lichtrings */
-.ausstellung { --h: 290px; --ring: #FFA36C; }
-.ausstellung.gross { --h: 400px; }
-.ausstellung.foto .ersatz {
-  left: 0; right: 0; margin: 0 auto; transform: none; transform-origin: 50% 100%;
-  filter: drop-shadow(0 18px 18px rgba(67, 39, 18, .22));
-  transition: scale .6s cubic-bezier(.2, .8, .2, 1);
-  animation: schweben 7s ease-in-out infinite;
-}
-.ausstellung.foto[data-modell="mini"] .ersatz { scale: .82 .7; }
-/* Bodenschatten unter Navia */
-.ausstellung.foto::before { bottom: 2%; height: 16%; width: 52%; background: radial-gradient(closest-side, rgba(67, 39, 18, .28), rgba(67, 39, 18, 0)); }
-/* Lichtring: Schein in der Statusfarbe über dem Ring */
-.ausstellung.foto::after {
-  content: ""; position: absolute; left: 50%; top: calc(var(--h) * .2); width: calc(var(--h) * .7); height: calc(var(--h) * .17);
-  translate: -50% -50%; border-radius: 50%; pointer-events: none; mix-blend-mode: screen;
-  background: radial-gradient(closest-side, var(--ring) 0%, color-mix(in srgb, var(--ring) 40%, transparent) 55%, transparent 100%);
-  opacity: .5; animation: ring-atmen 3.2s ease-in-out infinite; transition: top .6s cubic-bezier(.2, .8, .2, 1);
-}
-.ausstellung.foto[data-modell="mini"]::after { top: calc(var(--h) * .45); width: calc(var(--h) * .58); }
-.ausstellung.foto[data-status="gut"] { --ring: #8FE09A; }
-.ausstellung.foto[data-status="tablette"] { --ring: #FFA21F; }
-.ausstellung.foto[data-status="notfall"] { --ring: #FF3B22; }
-.ausstellung.foto[data-status="notfall"]::after { animation: ring-alarm 1s ease-in-out infinite; width: calc(var(--h) * .8); height: calc(var(--h) * .22); }
-.ausstellung.foto[data-status="aktiv"] { --ring: #FFF4DD; }
-.ausstellung.foto[data-status="aktiv"]::after { animation-duration: 1.6s; }
-@keyframes schweben { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
-@keyframes ring-atmen { 0%, 100% { opacity: .35; } 50% { opacity: .7; } }
-@keyframes ring-alarm { 0%, 100% { opacity: .55; } 50% { opacity: 1; } }
-@media (prefers-reduced-motion: reduce) { .ausstellung.foto .ersatz, .ausstellung.foto::after { animation: none; } }
 .schild {
   position: absolute; left: 0; bottom: 6px; margin: 0; z-index: 2; font-family: var(--zahl); display: grid; gap: 2px; padding: 10px 14px; border-radius: 16px;
   background: rgba(255, 253, 248, .6); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
@@ -332,7 +302,7 @@ body[data-ampel="notfall"] .wort { color: var(--alarm); }
 .modelle { display: inline-flex; gap: 4px; padding: 5px; margin-top: 14px; border-radius: 999px; background: rgba(255, 253, 248, .75); }
 .modelle button { border: 0; background: none; padding: 9px 16px; border-radius: 999px; font-weight: 700; font-size: 14px; color: var(--weich); transition: background .25s, color .25s; }
 .modelle button[aria-selected="true"] { background: var(--pflaume); color: var(--creme); }
-.ausstellung.gross { height: 360px; --h: 360px; }
+.ausstellung.gross { height: 360px; }
 .modell-text { margin: -8px 0 6px; text-align: center; color: var(--weich); font-size: 14px; line-height: 1.45; min-height: 2.9em; }
 .farbname { font-family: var(--zier); font-weight: 400; font-size: 34px; text-align: center; margin: 4px 0 14px; }
 .farben { list-style: none; display: flex; justify-content: space-between; padding: 0; margin: 0 4px 16px; }

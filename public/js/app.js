@@ -301,7 +301,7 @@ function zeigeStatus(s) {
     ausstellung.setzeStatus(s.ampel);
     if (document.body.dataset.ansicht !== 'entdecken') { ausstellung.setzeFarbe(farbe(meine).hex); ausstellung.setzeModell?.(s.geraet?.modell || 'navia'); }
   }
-  for (const id of ['ersatzHeute', 'ersatzNavia']) $(id).src = `/img/geraet/cord/${document.body.dataset.ansicht === 'entdecken' && vorschau ? vorschau : meine}.webp`;
+  for (const id of ['ersatzHeute', 'ersatzNavia']) $(id).src = `/img/geraet/${document.body.dataset.ansicht === 'entdecken' && vorschau ? vorschau : meine}.webp`;
 
   // Notfall: großer Anrufknopf
   const notfall = s.ampel === 'notfall';
@@ -402,7 +402,7 @@ function zeigeFarben() {
   setze('farbTitel', farbName(gewaehlt));
   if (!$('entdeckenWort').childElementCount) $('entdeckenWort').replaceChildren(...t.a.entdeckenWort.map((z) => el('span', '', z)));
   if (ausstellung) ausstellung.setzeFarbe(farbe(gewaehlt).hex);
-  $('ersatzNavia').src = `/img/geraet/cord/${gewaehlt}.webp`;
+  $('ersatzNavia').src = `/img/geraet/${gewaehlt}.webp`;
 
   $('farben').replaceChildren(...FARBEN.map((f) => {
     const li = document.createElement('li');
@@ -697,21 +697,16 @@ async function ladeService() {
   }));
 }
 
-// ---------- Navia zeigen: Foto im Cordstoff in ihrer Farbe (wie auf dem Gerät-Bildschirm) ----------
-// Früher ein 3D-Modell (navia3d.js). Das Foto sieht echter aus; Lichtring und Mini kommen aus dem CSS.
+// ---------- 3D-Modell laden (wenn es nicht geht: Foto vom Gerät) ----------
 async function baueAusstellung(s) {
-  const figuren = document.querySelectorAll('.ausstellung');
-  figuren.forEach((f) => f.classList.add('foto'));
-  $('ersatzHeute').hidden = false;
-  $('ersatzNavia').hidden = false;
-  ausstellung = {
-    zeigeIn() {},
-    setzeFarbe() {}, // das Bild in der richtigen Farbe setzt zeigeStatus bzw. die Farbwahl
-    setzeStatus(st) { figuren.forEach((f) => { f.dataset.status = st; }); },
-    setzeModell(m) { figuren.forEach((f) => { f.dataset.modell = m === 'mini' ? 'mini' : 'navia'; }); },
-  };
-  ausstellung.setzeStatus(s.ampel);
-  ausstellung.setzeModell(s.geraet?.modell || 'navia');
+  try {
+    const modul = await import('/js/navia3d.js');
+    ausstellung = modul.erstelleAusstellung($('ausstellungHeute'), { farbe: farbe(s.geraet?.farbe).hex, status: s.ampel });
+  } catch {
+    ausstellung = null;
+    $('ersatzHeute').hidden = false;
+    $('ersatzNavia').hidden = false;
+  }
 }
 
 // Beim ersten Öffnen kommt alles nacheinander herein
