@@ -163,11 +163,36 @@
   // Der Server schickt Navias Stimme in kleinen Stücken, während Gradium sie noch erzeugt.
   // Jedes Stück wird sofort hinter das vorige gelegt: Navia fängt nach einer Viertelsekunde an zu sprechen.
   let wiedergabe = null;
+  let ausgabe = null; // misst, wie laut Navia gerade selbst spricht
   function tonKontext() {
-    if (!wiedergabe) wiedergabe = new (window.AudioContext || window.webkitAudioContext)();
+    if (!wiedergabe) {
+      wiedergabe = new (window.AudioContext || window.webkitAudioContext)();
+      ausgabe = wiedergabe.createAnalyser();
+      ausgabe.fftSize = 1024;
+      ausgabe.connect(wiedergabe.destination);
+    }
     if (wiedergabe.state === 'suspended') wiedergabe.resume().catch(() => {});
     return wiedergabe;
   }
+  // Lautstärke der eigenen Stimme, mit kurzem Nachhall (das Echo kommt etwas später im Mikrofon an).
+  // Die Aufnahme vergleicht damit: Ist das Mikrofon nur so laut wie das Echo, redet niemand rein.
+  let ausgabeSpitze = 0;
+  let ausgabeZeit = 0;
+  const ausgabeWerte = new Float32Array(1024);
+  window.NaviaAusgabe = {
+    pegel() {
+      if (!ausgabe) return null;
+      ausgabe.getFloatTimeDomainData(ausgabeWerte);
+      let summe = 0;
+      for (let i = 0; i < ausgabeWerte.length; i++) summe += ausgabeWerte[i] * ausgabeWerte[i];
+      const jetzt = Math.sqrt(summe / ausgabeWerte.length);
+      // Spitze fällt in etwa 0,3 Sekunden auf die Hälfte
+      const vergangen = Math.max(0, performance.now() - ausgabeZeit);
+      ausgabeZeit = performance.now();
+      ausgabeSpitze = Math.max(jetzt, ausgabeSpitze * Math.pow(0.5, vergangen / 300));
+      return ausgabeSpitze;
+    },
+  };
   // Ergebnis: 'ok', 'fehler' (kein Ton bekommen) oder 'gestoppt'
   async function spieleStrom(daten) {
     let ctx;
@@ -207,7 +232,7 @@
       for (let i = 0; i < werte.length; i++) kanal[i] = werte[i] / 32768;
       const q = ctx.createBufferSource();
       q.buffer = puffer;
-      q.connect(ctx.destination);
+      q.connect(ausgabe || ctx.destination);
       // Erstes Stück mit kleinem Vorlauf, danach lückenlos dahinter
       if (!irgendwas) { zeit = ctx.currentTime + 0.08; irgendwas = true; } else if (zeit < ctx.currentTime + 0.02) zeit = ctx.currentTime + 0.05;
       q.start(zeit);

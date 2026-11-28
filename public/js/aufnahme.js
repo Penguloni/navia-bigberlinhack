@@ -115,20 +115,33 @@ window.Aufnahme = (function () {
   // Während Navia spricht: Redet jemand deutlich und eine Weile (0,6 s) rein? Dann beiUnterbrechung().
   // Kurze Geräusche (Husten, Klopfen) reichen nicht. Navias eigene Stimme kommt über den Lautsprecher
   // auch ins Mikrofon: In der ersten 0,8 s messen wir, wie laut dieses Echo höchstens ist, und verlangen deutlich mehr.
+  // Problem vorher: Navias eigene Stimme kommt aus dem Lautsprecher ins Mikrofon. Wurde sie nach dem
+  // ersten Satz lauter, hielt Navia das für Reinreden und hörte mitten in der Antwort auf.
+  // Jetzt: Wir kennen die Lautstärke der eigenen Stimme (window.NaviaAusgabe) und lernen am Anfang,
+  // wie viel davon als Echo im Mikrofon ankommt. Unterbrochen wird nur, wenn das Mikrofon deutlich
+  // lauter ist als dieses Echo, und das über 0,7 Sekunden.
   function wacheUnterbrechung(beiUnterbrechung) {
-    let messMs = 0;
-    let echoMax = 0;
+    const ausgabe = window.NaviaAusgabe;
+    let messMs = 0; // gemessen wird nur, solange Navia hörbar spricht
+    let echoMax = 0; // ohne Vergleichswert (Ersatzstimmen): lautestes Mikrofon in der Messzeit
+    let verhaeltnis = 0; // Echo im Mikrofon geteilt durch eigene Lautstärke
     let lautMs = 0;
-    let schwelle = 0.08;
     function hoere(pcm, pegel) {
-      if (messMs < 800) {
-        messMs += 20;
-        echoMax = Math.max(echoMax, pegel);
-        if (messMs >= 800) schwelle = Math.max(0.08, echoMax * 1.8, sprachSchwelle() * 2);
-        return;
+      const aus = ausgabe ? ausgabe.pegel() : null;
+      const grund = Math.max(0.08, sprachSchwelle() * 2);
+      if (aus === null) {
+        // Ersatzweg ohne Vergleichswert: wie früher, aber vorsichtiger
+        if (messMs < 1200) { messMs += 20; echoMax = Math.max(echoMax, pegel); return; }
+        if (pegel > Math.max(grund, echoMax * 2.2)) lautMs += 20; else lautMs = Math.max(0, lautMs - 40);
+      } else {
+        if (messMs < 1200) {
+          if (aus > 0.01) { messMs += 20; verhaeltnis = Math.max(verhaeltnis, pegel / aus); }
+          return;
+        }
+        const echo = verhaeltnis * aus;
+        if (pegel > Math.max(grund, echo * 2.5)) lautMs += 20; else lautMs = Math.max(0, lautMs - 40);
       }
-      if (pegel > schwelle) lautMs += 20; else lautMs = Math.max(0, lautMs - 40);
-      if (lautMs >= 600) { zuhoerer.delete(hoere); beiUnterbrechung(); }
+      if (lautMs >= 700) { zuhoerer.delete(hoere); beiUnterbrechung(); }
     }
     zuhoerer.add(hoere);
     return () => zuhoerer.delete(hoere);

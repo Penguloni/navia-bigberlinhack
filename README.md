@@ -113,7 +113,8 @@ pitch/deck/            the pitch deck for the final (open pitch/deck/index.html)
 | **distil labs** | Fine-tuning the on-device intent model (synthetic data, training, base vs. tuned evaluation) | `distil/` |
 | **Google Gemini** | Navia's replies, with function calling for web search. Small talk on Gemini 3.5 Flash-Lite (about 0.6 s), real knowledge questions on Gemini 3.5 Flash (about 1.5 s), measured in `eval/latenz.md` | `lib/gemini.js` |
 | **Gradium** | Speech-to-text (`POST /api/speech/asr`) and text-to-speech (`POST /api/speech/tts`), voices Nele (German) and Everly (English) | `lib/gradium.js` |
-| **Tavily** | Current information (weather, news, football, today's headlines) as a Gemini tool | `lib/tavily.js` |
+| **Tavily** | Current information (weather, football, opening hours, local news) as a Gemini tool | `lib/tavily.js` |
+| News feeds (own code) | Today's top headlines from the Tagesschau, DW and BBC RSS feeds, cached for 10 minutes, so "What's new?" is answered in about one second. Tavily is the fallback. | `lib/nachrichten.js` |
 | **ai-coustics** | Speech enhancement (Quail model, Node SDK) on every audio chunk before speech-to-text, so Navia still hears Ingrid with the TV on. Optional: without the package or key everything runs as before | `lib/aicoustics.js` |
 | **Vonage** | Emergency call to Anna (Voice API), SMS alerts and two-factor login for the family app (Verify v2) | `lib/vonage.js` |
 | **Aikido** | Security scan of this repository | see below |

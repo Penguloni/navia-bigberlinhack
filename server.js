@@ -1131,6 +1131,12 @@ server.listen(S.port, S.host, async () => {
     const ms = await absicht.aufwaermen();
     if (ms !== null) console.log(`  Modell geladen (${ms} ms), bereit.`);
   }
+  // Schlagzeilen des Tages schon mal holen: dann antwortet Navia auf "What's new?" sofort
+  for (const l of ['en', 'de']) {
+    require('./lib/nachrichten').schlagzeilen(l)
+      .then((s) => { if (s) console.log(`  Schlagzeilen ${l} bereit (${s.liste.length}, ${s.liste[0].seite})`); })
+      .catch(() => {});
+  }
   // Amerikanische Stimmen aus dem Gradium-Katalog holen
   gradium.ladeUsStimmen()
     .then((st) => { if (st) console.log(`  US-Stimmen: ${st.namen.warm}, ${st.namen.froh}, ${st.namen.tief}`); })
