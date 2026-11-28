@@ -1,0 +1,60 @@
+{"messages": [{"role": "user", "content": "hilfe ich bin im bad hingefallen und komm nicht mehr hoch"}, {"role": "assistant", "content": "NOTFALL"}]}
+{"messages": [{"role": "user", "content": "Navia ich hab so ein Druck auf der Brust und es zieht in den linken Arm"}, {"role": "assistant", "content": "NOTFALL"}]}
+{"messages": [{"role": "user", "content": "ich krieg ganz schlecht Luft grad"}, {"role": "assistant", "content": "NOTFALL"}]}
+{"messages": [{"role": "user", "content": "mir ist so schwindlig ich muss mich festhalten sonst fall ich um"}, {"role": "assistant", "content": "NOTFALL"}]}
+{"messages": [{"role": "user", "content": "es riecht hier nach Rauch aus der Küche ich glaub da brennt was"}, {"role": "assistant", "content": "NOTFALL"}]}
+{"messages": [{"role": "user", "content": "ich hab mich am Messer geschnitten und es hört nicht auf zu bluten"}, {"role": "assistant", "content": "NOTFALL"}]}
+{"messages": [{"role": "user", "content": "kannst du meine Tochter anrufen mir gehts gar nicht gut"}, {"role": "assistant", "content": "NOTFALL"}]}
+{"messages": [{"role": "user", "content": "ich lieg im Flur auf dem Boden mein Bein tut so weh"}, {"role": "assistant", "content": "NOTFALL"}]}
+{"messages": [{"role": "user", "content": "ich kann meinen Arm auf einmal nicht mehr richtig bewegen und die Sprache ist so komisch"}, {"role": "assistant", "content": "NOTFALL"}]}
+{"messages": [{"role": "user", "content": "hilfe hilfe bitte"}, {"role": "assistant", "content": "NOTFALL"}]}
+{"messages": [{"role": "user", "content": "ich bin von der Leiter gefallen beim Gardinen aufhängen"}, {"role": "assistant", "content": "NOTFALL"}]}
+{"messages": [{"role": "user", "content": "mein Herz rast so und mir wird schwarz vor Augen"}, {"role": "assistant", "content": "NOTFALL"}]}
+{"messages": [{"role": "user", "content": "ach Gott ich bin gestürzt und mein Hüfte"}, {"role": "assistant", "content": "NOTFALL"}]}
+{"messages": [{"role": "user", "content": "ich weiß nicht mehr wo ich bin alles ist so fremd"}, {"role": "assistant", "content": "NOTFALL"}]}
+{"messages": [{"role": "user", "content": "der Herd ist an und ich krieg den Knopf nicht mehr zu da qualmt es"}, {"role": "assistant", "content": "NOTFALL"}]}
+{"messages": [{"role": "user", "content": "so meine Herztabletten hab ich jetzt genommen"}, {"role": "assistant", "content": "MEDIKAMENT_GENOMMEN"}]}
+{"messages": [{"role": "user", "content": "hab die Tablette grad mit nem Glas Wasser runtergeschluckt"}, {"role": "assistant", "content": "MEDIKAMENT_GENOMMEN"}]}
+{"messages": [{"role": "user", "content": "ja ja die Blutdrucktablette ist schon drin"}, {"role": "assistant", "content": "MEDIKAMENT_GENOMMEN"}]}
+{"messages": [{"role": "user", "content": "ich hab heut früh schon alles genommen was im Döschen war"}, {"role": "assistant", "content": "MEDIKAMENT_GENOMMEN"}]}
+{"messages": [{"role": "user", "content": "die Tropfen hab ich eben genommen"}, {"role": "assistant", "content": "MEDIKAMENT_GENOMMEN"}]}
+{"messages": [{"role": "user", "content": "erledigt Navia Tabletten sind genommen"}, {"role": "assistant", "content": "MEDIKAMENT_GENOMMEN"}]}
+{"messages": [{"role": "user", "content": "hab mein Metformin zum Frühstück genommen"}, {"role": "assistant", "content": "MEDIKAMENT_GENOMMEN"}]}
+{"messages": [{"role": "user", "content": "die gelbe und die weiße hab ich beide geschluckt"}, {"role": "assistant", "content": "MEDIKAMENT_GENOMMEN"}]}
+{"messages": [{"role": "user", "content": "Insulin hab ich mir vorhin gespritzt"}, {"role": "assistant", "content": "MEDIKAMENT_GENOMMEN"}]}
+{"messages": [{"role": "user", "content": "ja hab ich genommen wie jeden Morgen"}, {"role": "assistant", "content": "MEDIKAMENT_GENOMMEN"}]}
+{"messages": [{"role": "user", "content": "die Abendtablette ist auch schon weg"}, {"role": "assistant", "content": "MEDIKAMENT_GENOMMEN"}]}
+{"messages": [{"role": "user", "content": "mein Blutverdünner hab ich vorhin genommen keine Sorge"}, {"role": "assistant", "content": "MEDIKAMENT_GENOMMEN"}]}
+{"messages": [{"role": "user", "content": "so jetzt hab ich die Pille für die Schilddrüse genommen"}, {"role": "assistant", "content": "MEDIKAMENT_GENOMMEN"}]}
+{"messages": [{"role": "user", "content": "hab das Medikament genommen du kannst es abhaken"}, {"role": "assistant", "content": "MEDIKAMENT_GENOMMEN"}]}
+{"messages": [{"role": "user", "content": "die Tabletten vom Montag Fach sind leer also genommen"}, {"role": "assistant", "content": "MEDIKAMENT_GENOMMEN"}]}
+{"messages": [{"role": "user", "content": "oh die Tablette hab ich noch gar nicht genommen"}, {"role": "assistant", "content": "MEDIKAMENT_OFFEN"}]}
+{"messages": [{"role": "user", "content": "hab ich heut schon meine Tabletten genommen ich weiß es nicht mehr"}, {"role": "assistant", "content": "MEDIKAMENT_OFFEN"}]}
+{"messages": [{"role": "user", "content": "die nehm ich nachher nach dem Essen"}, {"role": "assistant", "content": "MEDIKAMENT_OFFEN"}]}
+{"messages": [{"role": "user", "content": "ach das hab ich ganz vergessen mit dem Medikament"}, {"role": "assistant", "content": "MEDIKAMENT_OFFEN"}]}
+{"messages": [{"role": "user", "content": "nein noch nicht ich mach erst mal Kaffee"}, {"role": "assistant", "content": "MEDIKAMENT_OFFEN"}]}
+{"messages": [{"role": "user", "content": "die Tropfen nehm ich später"}, {"role": "assistant", "content": "MEDIKAMENT_OFFEN"}]}
+{"messages": [{"role": "user", "content": "mein Döschen ist leer ich hab keine Tabletten mehr"}, {"role": "assistant", "content": "MEDIKAMENT_OFFEN"}]}
+{"messages": [{"role": "user", "content": "ich weiß nicht ob ich die rote schon hatte"}, {"role": "assistant", "content": "MEDIKAMENT_OFFEN"}]}
+{"messages": [{"role": "user", "content": "erinner mich nochmal an die Tablette in ner halben Stunde"}, {"role": "assistant", "content": "MEDIKAMENT_OFFEN"}]}
+{"messages": [{"role": "user", "content": "die Blutdrucktablette hab ich heute ausgelassen mir war übel"}, {"role": "assistant", "content": "MEDIKAMENT_OFFEN"}]}
+{"messages": [{"role": "user", "content": "noch nicht genommen aber gleich"}, {"role": "assistant", "content": "MEDIKAMENT_OFFEN"}]}
+{"messages": [{"role": "user", "content": "wo hab ich nur meine Tabletten hingelegt"}, {"role": "assistant", "content": "MEDIKAMENT_OFFEN"}]}
+{"messages": [{"role": "user", "content": "die Abendtablette fehlt noch oder"}, {"role": "assistant", "content": "MEDIKAMENT_OFFEN"}]}
+{"messages": [{"role": "user", "content": "muss ich die Herztablette jetzt schon nehmen"}, {"role": "assistant", "content": "MEDIKAMENT_OFFEN"}]}
+{"messages": [{"role": "user", "content": "nö die hab ich heut noch nicht"}, {"role": "assistant", "content": "MEDIKAMENT_OFFEN"}]}
+{"messages": [{"role": "user", "content": "wie wird denn das Wetter morgen"}, {"role": "assistant", "content": "PLAUDERN"}]}
+{"messages": [{"role": "user", "content": "meine Enkelin kommt am Sonntag zu Besuch"}, {"role": "assistant", "content": "PLAUDERN"}]}
+{"messages": [{"role": "user", "content": "letztes Jahr bin ich mal im Garten gestürzt aber das ist lange verheilt"}, {"role": "assistant", "content": "PLAUDERN"}]}
+{"messages": [{"role": "user", "content": "die Frau Berger von unten ist gestern hingefallen die liegt jetzt im Krankenhaus"}, {"role": "assistant", "content": "PLAUDERN"}]}
+{"messages": [{"role": "user", "content": "da bin ich ja aus allen Wolken gefallen als ich das gehört hab"}, {"role": "assistant", "content": "PLAUDERN"}]}
+{"messages": [{"role": "user", "content": "ich hab heute einen Apfelkuchen gebacken"}, {"role": "assistant", "content": "PLAUDERN"}]}
+{"messages": [{"role": "user", "content": "erzähl mir doch mal was Schönes"}, {"role": "assistant", "content": "PLAUDERN"}]}
+{"messages": [{"role": "user", "content": "im Fernsehen haben sie gesagt dass die Tabletten teurer werden"}, {"role": "assistant", "content": "PLAUDERN"}]}
+{"messages": [{"role": "user", "content": "ich hab mich so gefreut über den Anruf von meinem Sohn"}, {"role": "assistant", "content": "PLAUDERN"}]}
+{"messages": [{"role": "user", "content": "was gibts denn Neues in Berlin"}, {"role": "assistant", "content": "PLAUDERN"}]}
+{"messages": [{"role": "user", "content": "mir ist ein bisschen langweilig heute"}, {"role": "assistant", "content": "PLAUDERN"}]}
+{"messages": [{"role": "user", "content": "der Arzt hat gesagt mein Blutdruck ist jetzt viel besser"}, {"role": "assistant", "content": "PLAUDERN"}]}
+{"messages": [{"role": "user", "content": "ich hab früher als Schneiderin gearbeitet weißt du"}, {"role": "assistant", "content": "PLAUDERN"}]}
+{"messages": [{"role": "user", "content": "das Lied im Radio hat mich ganz umgehauen so schön war das"}, {"role": "assistant", "content": "PLAUDERN"}]}
+{"messages": [{"role": "user", "content": "gute Nacht Navia bis morgen"}, {"role": "assistant", "content": "PLAUDERN"}]}

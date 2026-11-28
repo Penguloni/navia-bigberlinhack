@@ -1,0 +1,12 @@
+# Geheimnisse nie ins Repo
+.env
+*.key
+*.pem
+# Laufzeitdaten
+daten/
+node_modules/
+# Modelle (zu groß fürs Repo)
+modell/
+*.gguf
+*.tar
+distil/lauf/
