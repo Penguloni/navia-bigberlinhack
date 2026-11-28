@@ -1,8 +1,7 @@
 // Familien-App für Anna: Anmelden mit SMS-Code (Vonage Verify), dann Mamas Tag live.
 // Anna sieht nur Labels mit Uhrzeit, nie Gesprächsinhalte.
-// Navia steht als 3D-Modell in der Farbe, die die Familie gekauft hat (wie ein Auto in der BMW-App).
+// Navia steht als Foto der gestrickten Navia in der Farbe, die die Familie gekauft hat (wie ein Auto in der BMW-App).
 
-import { spiele } from '/js/schmetterling.js';
 import { zeigeAnruf } from '/js/anruf.js';
 
 const $ = (id) => document.getElementById(id);
@@ -63,23 +62,23 @@ setze('tLoginUnter', t.loginUnter); setze('losGehts', t.losGehts); setze('schonK
 setze('tNummer', t.deineNummer); setze('tSenden', t.codeSenden); setze('tCode', t.codeAusSms);
 setze('tAnmelden', t.anmelden); setze('nochmal', t.andereNummer); setze('tZweiSchritte', t.zweiSchritte);
 setze('smsApp', t.nachrichten); setze('smsJetzt', t.jetzt);
-setze('tAnrufen', t.anrufen); setze('erledigt', t.erledigt); setze('tCheck', t.checks); setze('checkTitel', t.checkTitel);
-setze('tGeredet', t.geredet); setze('tTablette', t.tablettePille);
+setze('tAnrufen', t.anrufen); setze('erledigt', t.erledigt);
 setze('tIdee', t.idee); setze('tHeute', t.heute); setze('tPrivat', t.privat); setze('leer', t.leer);
 setze('tProfilTitel', t.profilTitel); setze('tProfilText', t.profilText);
 setze('lErinnerungen', t.felder.erinnerungen); setze('lHobbys', t.felder.hobbys); setze('lThemen', t.felder.themen); setze('lTabu', t.felder.tabu);
 setze('speichern', t.speichern); setze('abmelden', t.abmelden);
 $('zuEinstellungen').setAttribute('aria-label', t.a.nEinrichten);
 $('leisteAnruf').setAttribute('aria-label', t.anrufen);
-$('datum').textContent = new Date().toLocaleDateString(lang === 'de' ? 'de-DE' : 'en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
+$('aNachricht').setAttribute('aria-label', t.a.nachricht);
+$('glocke').setAttribute('aria-label', t.a.mitteilungen);
+$('tutorialSuche').placeholder = t.a.tutorialsSuchen;
 // Alle Elemente mit data-t="a.name" bekommen ihren Text aus gemeinsam.js
 for (const el of document.querySelectorAll('[data-t]')) {
   const wert = el.dataset.t.split('.').reduce((o, k) => (o ? o[k] : undefined), t);
   if (typeof wert === 'string') el.textContent = wert;
 }
-for (const knopf of document.querySelectorAll('.leiste-mitte button')) knopf.setAttribute('aria-label', knopf.textContent.trim());
+for (const knopf of document.querySelectorAll('.leiste button')) knopf.setAttribute('aria-label', knopf.textContent.trim());
 // Farbpunkte im Banner "Neue Farben"
-for (const f of FARBEN.slice(1, 5)) { const i = document.createElement('i'); i.style.setProperty('--f', f.hex); $('bannerPunkte').append(i); }
 
 // Kleine Meldung unten (verschwindet von selbst)
 let toastUhr = null;
@@ -142,30 +141,45 @@ function zeige(bereich) {
   $('app').hidden = bereich !== 'app';
 }
 
-const ANSICHTEN = { heute: 'ansichtHeute', entdecken: 'ansichtEntdecken', medizin: 'ansichtMedizin', einrichten: 'ansichtEinrichten', service: 'ansichtService' };
+const ANSICHTEN = { heute: 'ansichtHeute', entdecken: 'ansichtEntdecken', farben: 'ansichtFarben', medizin: 'ansichtMedizin', einrichten: 'ansichtEinrichten', service: 'ansichtService' };
 
 function zeigeAnsicht(name) {
   document.body.dataset.ansicht = name;
   for (const [n, id] of Object.entries(ANSICHTEN)) $(id).hidden = n !== name;
-  const leiste = name === 'service' ? 'einrichten' : name;
-  for (const b of document.querySelectorAll('.leiste-mitte button')) b.classList.toggle('aktiv', b.dataset.ziel === leiste);
+  const leiste = name === 'farben' ? 'heute' : name;
+  for (const b of document.querySelectorAll('.leiste button')) b.classList.toggle('aktiv', b.dataset.ziel === leiste);
   // Das 3D-Modell wandert mit in die Ansicht
-  if (ausstellung && (name === 'heute' || name === 'entdecken')) ausstellung.zeigeIn($(name === 'entdecken' ? 'ausstellungNavia' : 'ausstellungHeute'));
-  if (name === 'entdecken') { vorschau = profil?.farbe || stand?.geraet?.farbe; modellVorschau = profil?.modell || 'navia'; zeigeFarben(); zeigeModell(); }
-  if (name === 'heute' && ausstellung && stand) { ausstellung.setzeFarbe(farbe(stand.geraet?.farbe).hex); ausstellung.setzeModell?.(stand.geraet?.modell || 'navia'); }
+  // 3D nur noch im Farben-Raum; auf Heute steht das Foto der gestrickten Navia wie im Pitch
+  if (ausstellung && name === 'farben') ausstellung.zeigeIn($('ausstellungNavia'));
+  if (name === 'farben') { vorschau = profil?.farbe || stand?.geraet?.farbe; modellVorschau = profil?.modell || 'navia'; zeigeFarben(); zeigeModell(); }
   if (name === 'medizin') zeigeMedizin();
   if (name === 'einrichten') fuelleEinrichten();
   if (name === 'service') ladeService();
   window.scrollTo({ top: 0 });
 }
 
-for (const b of document.querySelectorAll('.leiste-mitte button')) b.addEventListener('click', () => zeigeAnsicht(b.dataset.ziel));
+for (const b of document.querySelectorAll('.leiste button')) b.addEventListener('click', () => zeigeAnsicht(b.dataset.ziel));
 $('zuEinstellungen').addEventListener('click', () => zeigeAnsicht('einrichten'));
 $('zuService').addEventListener('click', () => zeigeAnsicht('service'));
 $('serviceZurueck').addEventListener('click', () => zeigeAnsicht('einrichten'));
-$('bannerFarben').addEventListener('click', () => { zeigeAnsicht('entdecken'); setTimeout(() => $('farbTitel').scrollIntoView({ behavior: 'smooth', block: 'center' }), 250); });
+$('farbenZurueck').addEventListener('click', () => zeigeAnsicht('heute'));
+$('bannerFarben').addEventListener('click', () => { zeigeAnsicht('service'); setTimeout(() => $('farbRaster').scrollIntoView({ behavior: 'smooth', block: 'center' }), 250); });
 $('aNachricht').addEventListener('click', oeffneNachricht);
-$('aErinnern').addEventListener('click', () => erinnereJetzt(null));
+// Felder auf "Heute"
+$('feldStatus').addEventListener('click', () => zeigeAnsicht('service'));
+$('feldTabletten').addEventListener('click', () => zeigeAnsicht('medizin'));
+$('feldEinrichten').addEventListener('click', () => zeigeAnsicht('einrichten'));
+$('zuEntdecken').addEventListener('click', () => zeigeAnsicht('entdecken'));
+$('feldAktiv').addEventListener('click', () => $('ideeBlock').scrollIntoView({ behavior: 'smooth', block: 'center' }));
+// Glocke: die letzten Ereignisse als Blatt
+$('glocke').addEventListener('click', () => oeffneBlatt((ziel) => {
+  blattKopf(ziel, t.a.mitteilungen);
+  const liste = (stand?.ereignisse || []).slice(0, 6);
+  if (!liste.length) ziel.append(el('p', 'leer', t.leer));
+  else schritte(ziel, liste.map((ev) => `${uhr(ev.zeit)}  ${t.ereignis[ev.art] || ev.art}`));
+  ziel.append(knopf(t.a.schliessen, 'leise', schliesseBlatt));
+  $('glockePunkt').hidden = true;
+}));
 
 // ---------- Willkommen: laufende Themen-Kapseln ----------
 // Kleine Symbole als Linien, alle in einer Farbe (Dunkelbraun, siehe app.css)
@@ -268,40 +282,62 @@ $('abmelden').addEventListener('click', async () => {
 $('erledigt').addEventListener('click', () => post('/api/familie/notfall-erledigt').catch(() => {}));
 
 // ---------- Heute ----------
+// Symbole für den Verlauf
+const VERLAUF_SYMBOL = {
+  geredet: '<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/>',
+  tablette: '<rect x="3" y="8.5" width="18" height="7" rx="3.5" transform="rotate(-35 12 12)"/><path d="M9.6 8.6l4.8 6.8"/>',
+  glocke: '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>',
+  telefon: '<path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3 19.5 19.5 0 0 1-6-6 19.8 19.8 0 0 1-3.1-8.7A2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z"/>',
+  schild: '<path d="M12 3 5 6v5c0 4.5 3 8.5 7 10 4-1.5 7-5.5 7-10V6z"/><path d="m9 12 2 2 4-4"/>',
+  alarm: '<path d="M12 3 5 6v5c0 4.5 3 8.5 7 10 4-1.5 7-5.5 7-10V6z"/><path d="M12 8v4M12 16h.01"/>',
+};
+const SYMBOL_FUER = { geredet: 'geredet', tablette_genommen: 'tablette', tablette_offen: 'tablette', erinnerung: 'glocke', nachfrage: 'glocke', notfall: 'alarm', anna_angerufen: 'telefon', anna_sms: 'telefon', notfall_erledigt: 'schild', ok: 'schild' };
+
+// Tageszeit zu einer Uhrzeit: Vormittag, Nachmittag, Abend
+function tageszeit(iso) {
+  const h = new Date(iso).getHours();
+  return h < 12 ? t.a.vVormittag : h < 18 ? t.a.vNachmittag : t.a.vAbend;
+}
+function verlaufZeile(ev) {
+  if (ev.art === 'geredet') return `${tageszeit(ev.zeit)} · ${t.a.vNichtAufgezeichnet}`;
+  return t.a.vInfo[ev.art] || '';
+}
+function verlaufKarte(art, titel, zeile, zeit) {
+  const li = el('li', 'verlauf-karte');
+  li.dataset.art = art;
+  li.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${VERLAUF_SYMBOL[SYMBOL_FUER[art] || 'glocke']}</svg>`;
+  const text = el('span');
+  text.append(el('b', '', titel), el('small', '', zeile));
+  li.append(text, el('time', '', zeit));
+  return li;
+}
 function zeigeStatus(s) {
   stand = s;
   document.body.dataset.ampel = s.ampel;
 
-  // Großes Wort wie "ALLES OK" in der Auto-App, Zeile für Zeile
-  const wort = $('wort');
-  const neu = t.wort[s.ampel].join(' ');
-  if (wort.dataset.text !== neu) {
-    wort.dataset.text = neu;
-    wort.replaceChildren(...t.wort[s.ampel].map((zeile) => { const z = document.createElement('span'); z.textContent = zeile; return z; }));
+  // Gruß wie im Entwurf: "HALLO ANNA" (die Person aus der Familie, die die App nutzt)
+  const gruss = $('gruss');
+  const neu = t.a.hallo(s.familie || 'Anna');
+  if (gruss.dataset.text !== neu.join(' ')) {
+    gruss.dataset.text = neu.join(' ');
+    gruss.replaceChildren(...neu.map((zeile) => el('span', '', zeile)));
     passeWortAn();
-    if (!ersteAnzeige) wort.animate([{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }], { duration: 600, easing: 'cubic-bezier(.2,.75,.2,1)' });
   }
+  const meine = s.geraet?.farbe || 'abendpflaume';
+  const raum = s.geraet?.raum === 'Wohnzimmer' || !s.geraet?.raum ? t.wohnzimmer : s.geraet.raum;
   const letzte = s.ereignisse[0]?.zeit || s.zuletztGesprochen;
-  setze('aktualisiert', letzte ? (s.offline ? t.zuletztVerbunden(uhr(letzte)) : t.aktualisiert(uhr(letzte))) : '');
+  setze('aktualisiert', [s.geraet?.name || s.navia || 'Navia', raum, letzte ? t.a.aktualisiertUm(uhr(letzte)) : ''].filter(Boolean).join(' · '));
 
-  // Ein Satz zur Lage
+  // Satz zur Lage, nur im Notfall sichtbar
   let lage = t.nochNichtGeredet;
   if (s.ampel === 'notfall') lage = t.notfallSatz(uhr(s.notfall.zeit), s.notfall.gemeldet);
-  else if (s.ampel === 'tablette') lage = t.tabletteSatz(uhr(s.medikament.ersteErinnerung || new Date().toISOString()));
-  else if (s.zuletztGesprochen) lage = t.zuletzt(uhr(s.zuletztGesprochen)) + '.';
   setze('lageSatz', lage);
 
-  // Schild neben dem Modell
-  const meine = s.geraet?.farbe || 'abendpflaume';
-  setze('schildName', (s.geraet?.name || 'Navia') + ', ' + farbName(meine));
-  const raum = s.geraet?.raum === 'Wohnzimmer' || !s.geraet?.raum ? t.wohnzimmer : s.geraet.raum;
-  setze('schildOrt', `${raum}, ${s.offline ? t.offline : t.online}`);
-  $('schildPunkt').classList.toggle('aus', !!s.offline);
   if (ausstellung) {
     ausstellung.setzeStatus(s.ampel);
-    if (document.body.dataset.ansicht !== 'entdecken') { ausstellung.setzeFarbe(farbe(meine).hex); ausstellung.setzeModell?.(s.geraet?.modell || 'navia'); }
   }
-  for (const id of ['ersatzHeute', 'ersatzNavia']) $(id).src = `/img/geraet/${document.body.dataset.ansicht === 'entdecken' && vorschau ? vorschau : meine}.webp`;
+  $('ersatzHeute').src = `/img/geraet-strick/${meine}.webp`;
+  $('ersatzNavia').src = `/img/geraet-strick/${document.body.dataset.ansicht === 'farben' && vorschau ? vorschau : meine}.webp`;
 
   // Notfall: großer Anrufknopf
   const notfall = s.ampel === 'notfall';
@@ -309,44 +345,33 @@ function zeigeStatus(s) {
   const tel = s.seniorTelefon ? 'tel:' + s.seniorTelefon : '#';
   $('anrufen').href = tel;
   $('leisteAnruf').href = tel;
+  $('glockePunkt').hidden = !(notfall || s.ampel === 'tablette' || s.ereignisse.length);
 
-  // Kacheln: reden und Tablette
-  const geredet = !!s.zuletztGesprochen;
-  const genommen = s.medikament.zustand === 'genommen';
-  zeigeWert('kachelGeredet', 'wertGeredet', geredet ? uhr(s.zuletztGesprochen) : t.noch, geredet ? '' : 'offen');
-  zeigeWert('kachelTablette', 'wertTablette', genommen ? uhr(s.medikament.zeit) : t.offen, genommen ? '' : s.ampel === 'tablette' ? 'warnung' : 'offen');
-  const chips = [{ fertig: geredet }, { fertig: genommen }, { fertig: !notfall }];
+  // Feld Status: Verbindung und Ampel
+  const hoert = s.praesenz?.zustand === 'hoert';
+  setze('statusZeile', s.offline ? t.a.fOffline : hoert ? t.a.fHoert : t.a.fVerbunden);
+  setze('statusWort', t.a.fAmpel[s.ampel]);
+  $('statusPunkt').className = 'punkt ' + s.ampel;
 
-  // Ring: drei Teile für reden, Tablette, kein Alarm
-  const erledigt = chips.map((c) => c.fertig);
-  const umfang = 2 * Math.PI * 50;
-  const teil = umfang / 3;
-  erledigt.forEach((an, i) => {
-    const kreis = $('teil' + (i + 1));
-    kreis.style.strokeDashoffset = String(-i * teil);
-    kreis.style.strokeDasharray = an ? `${teil - 15} ${umfang}` : `0 ${umfang}`;
-    kreis.style.opacity = an ? '1' : '0'; // sonst bleibt bei runden Enden ein Punkt stehen
-  });
-  const anzahl = erledigt.filter(Boolean).length;
-  setze('checkZahl', `${anzahl}/3`);
-  setze('checkSatz', notfall ? t.alarmChip : t.checkSatz(anzahl));
+  // Feld Tabletten: nächste Uhrzeit und wie viele heute genommen
+  const liste = s.medizin || [];
+  const genommen = liste.filter((m) => m.heute === 'genommen' || m.heute?.zustand === 'genommen').length;
+  const naechste = naechsteMedizin();
+  setze('tablettenZeile', naechste ? t.a.naechsteUm(naechste.uhrzeit) : t.a.alleGenommen);
+  $('tablettenZahl').replaceChildren(String(genommen), el('small', '', '/' + liste.length));
+  $('feldTabletten').classList.toggle('warnung', s.ampel === 'tablette');
+
 
   zeigeIdee();
 
-  // Zeitleiste: nur Labels mit Uhrzeit
-  $('leer').hidden = s.ereignisse.length > 0;
-  $('verlauf').replaceChildren(...s.ereignisse.map((ev) => {
-    const li = document.createElement('li');
-    li.dataset.art = ev.art;
-    const zeit = document.createElement('time');
-    zeit.textContent = uhr(ev.zeit);
-    const was = document.createElement('span');
-    was.textContent = t.ereignis[ev.art] || ev.art;
-    li.append(zeit, document.createElement('i'), was);
-    return li;
-  }));
+  // Verlauf von heute als Karten (wie im Entwurf): Symbol, Label, kurze Zeile, Uhrzeit. Nie Gesprächsinhalte.
+  const karten = s.ereignisse.map((ev) => verlaufKarte(ev.art, t.ereignis[ev.art] || ev.art, verlaufZeile(ev), uhr(ev.zeit)));
+  const notfallHeute = s.ereignisse.some((ev) => ev.art === 'notfall');
+  karten.push(verlaufKarte(notfallHeute ? 'notfall' : 'ok', notfallHeute ? t.a.vNotfall : t.a.vAllesGut, notfallHeute ? t.a.vNotfallText : t.a.vAllesGutText, t.a.vHeute));
+  $('verlauf').replaceChildren(...karten);
+  $('leer').hidden = true;
 
-  if (document.body.dataset.ansicht === 'entdecken') zeigeDaten();
+  if (document.body.dataset.ansicht === 'farben') zeigeDaten();
   if (document.body.dataset.ansicht === 'medizin') zeigeMedizin();
   zeigePraesenz(s.praesenz);
   ersteAnzeige = false;
@@ -363,7 +388,7 @@ function zeigeWert(kachel, feld, text, art) {
 
 // Das große Wort so groß wie möglich, aber nie breiter als der Platz
 function passeWortAn() {
-  const wort = $('wort');
+  const wort = $('gruss');
   if (!wort.clientWidth) return;
   wort.style.fontSize = '';
   const platz = wort.parentElement.clientWidth;
@@ -378,6 +403,7 @@ function zeigeIdee() {
   const ideen = stand.ideen || [stand.idee];
   const aktiv = ideeGewaehlt ?? Math.max(0, ideen.findIndex((i) => i.en === stand.idee.en));
   setze('idee', ideen[aktiv][lang]);
+  setze('aktivIdee', ideen[aktiv][lang]);
   $('themen').replaceChildren(...ideen.filter((i) => i.thema).map((idee, nr) => {
     const li = document.createElement('li');
     li.textContent = idee.thema[lang];
@@ -402,7 +428,7 @@ function zeigeFarben() {
   setze('farbTitel', farbName(gewaehlt));
   if (!$('entdeckenWort').childElementCount) $('entdeckenWort').replaceChildren(...t.a.entdeckenWort.map((z) => el('span', '', z)));
   if (ausstellung) ausstellung.setzeFarbe(farbe(gewaehlt).hex);
-  $('ersatzNavia').src = `/img/geraet/${gewaehlt}.webp`;
+  $('ersatzNavia').src = `/img/geraet-strick/${gewaehlt}.webp`;
 
   $('farben').replaceChildren(...FARBEN.map((f) => {
     const li = document.createElement('li');
@@ -587,18 +613,92 @@ function oeffneKarte(k) {
     }));
   });
 }
-$('einblicke').replaceChildren(...t.a.karten.map((k, i) => {
-  const b = knopf('', 'einblick', () => oeffneKarte(k));
-  b.dataset.nr = String(i);
-  b.append(el('small', '', k.kurz), el('b', '', k.titel));
+// Bilder zu den Karten und Videos (aus dem Pitch, zugeschnitten in /img/entdecken)
+const BILD = (name) => `/img/entdecken/${name}.jpg`;
+const CHEVRON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>';
+const PLAY = '<span class="play" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z"/></svg></span>';
+
+// Runde Geschichten: Alltag, Familie, Sicherheit, Service
+$('geschichten').replaceChildren(...t.a.geschichten.map((g) => {
+  const b = knopf('', 'geschichte', () => {
+    if (g.ziel === 'service') return zeigeAnsicht('service');
+    const k = t.a.karten.find((x) => x.id === g.karte);
+    if (k) oeffneKarte(k);
+  });
+  const ring = el('span', 'ring');
+  const bild = document.createElement('img');
+  bild.alt = '';
+  bild.src = g.bild ? BILD(g.bild) : '/img/zeichen.png';
+  if (!g.bild) ring.classList.add('zeichen');
+  ring.append(bild);
+  b.append(ring, el('span', 'g-name', g.name));
   return b;
 }));
-$('anleitungen').replaceChildren(...t.a.tutorials.map((a) => {
-  const b = knopf('', 'zeile', () => oeffneBlatt((ziel) => { blattKopf(ziel, a.titel); schritte(ziel, a.schritte); ziel.append(knopf(t.a.schliessen, 'leise', schliesseBlatt)); }));
-  b.innerHTML = '<span></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>';
-  b.querySelector('span').append(el('b', '', a.titel), el('small', '', a.schritte.length + (lang === 'de' ? ' Schritte' : ' steps')));
+
+// Für dich empfohlen: große Fotokarten zum Wischen
+$('einblicke').replaceChildren(...t.a.karten.map((k) => {
+  const b = knopf('', 'empfohlen-karte', () => oeffneKarte(k));
+  b.style.backgroundImage = `url(${BILD('karte-' + k.id)})`;
+  const titel = el('b', '', k.titel);
+  b.append(titel);
+  b.insertAdjacentHTML('beforeend', CHEVRON);
   return b;
 }));
+
+// Tutorials als Videokarten, mit Suche
+function zeigeTutorials() {
+  const such = $('tutorialSuche').value.trim().toLowerCase();
+  const treffer = t.a.tutorials.filter((a) => !such || (a.titel + ' ' + a.schritte.join(' ')).toLowerCase().includes(such));
+  $('anleitungen').replaceChildren(...treffer.map((a) => {
+    const b = knopf('', 'video-karte', () => oeffneBlatt((ziel) => { blattKopf(ziel, a.titel); schritte(ziel, a.schritte); ziel.append(knopf(t.a.schliessen, 'leise', schliesseBlatt)); }));
+    b.style.backgroundImage = `url(${BILD('video-' + a.id)})`;
+    b.insertAdjacentHTML('beforeend', PLAY);
+    b.append(el('b', '', a.titel));
+    return b;
+  }));
+  $('sucheLeer').hidden = treffer.length > 0;
+  setze('sucheLeer', t.a.keineTreffer);
+}
+$('tutorialSuche').addEventListener('input', zeigeTutorials);
+$('videosFolgen').addEventListener('click', () => toast(t.a.videosBald));
+zeigeTutorials();
+
+// ---------- Profilbild: auswählen, rund zuschneiden, oben anzeigen ----------
+// Gespeichert nur im Browser dieses Handys (localStorage), nicht auf dem Server.
+const FOTO_SCHLUESSEL = 'naviaProfilbild';
+const PERSON_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>';
+function zeigeFoto(daten) {
+  for (const ziel of [$('fotoVorschau'), $('zuEinstellungen')]) {
+    if (daten) { const bild = document.createElement('img'); bild.src = daten; bild.alt = ''; ziel.replaceChildren(bild); ziel.classList.add('mit-foto'); }
+    else { ziel.innerHTML = PERSON_SVG; ziel.classList.remove('mit-foto'); }
+  }
+  $('fotoWeg').hidden = !daten;
+}
+let gespeichertesFoto = null;
+try { gespeichertesFoto = localStorage.getItem(FOTO_SCHLUESSEL); } catch { /* ohne Speicher */ }
+zeigeFoto(gespeichertesFoto);
+$('fotoWahl').addEventListener('change', () => {
+  const datei = $('fotoWahl').files?.[0];
+  if (!datei) return;
+  const bild = new Image();
+  bild.onload = () => {
+    // Quadratisch aus der Mitte schneiden, 256 Pixel reichen für den runden Knopf
+    const leinwand = document.createElement('canvas');
+    leinwand.width = leinwand.height = 256;
+    const seite = Math.min(bild.width, bild.height);
+    leinwand.getContext('2d').drawImage(bild, (bild.width - seite) / 2, (bild.height - seite) / 2, seite, seite, 0, 0, 256, 256);
+    const daten = leinwand.toDataURL('image/jpeg', 0.85);
+    try { localStorage.setItem(FOTO_SCHLUESSEL, daten); } catch { /* bleibt nur bis zum Neuladen */ }
+    zeigeFoto(daten);
+    toast(t.a.fotoGespeichert);
+  };
+  // Als data:-Adresse lesen (die Sicherheitsregeln des Servers erlauben keine blob:-Bilder)
+  const leser = new FileReader();
+  leser.onload = () => { bild.src = leser.result; };
+  leser.readAsDataURL(datei);
+  $('fotoWahl').value = '';
+});
+$('fotoWeg').addEventListener('click', () => { try { localStorage.removeItem(FOTO_SCHLUESSEL); } catch { /* egal */ } zeigeFoto(null); });
 
 // ---------- Einrichten: Name, Stimme, Notfallkontakt, Profil ----------
 let stimmeGewaehlt = 'warm';
@@ -661,6 +761,78 @@ $('speichern').addEventListener('click', async () => {
   } catch (fehler) { toast(fehler.message); }
 });
 
+// ---------- Service: Einblicke, Modelle, Farben (einmal aufbauen) ----------
+const EINBLICK_SYMBOL = {
+  zuhoeren: '<path d="M6 8.5a6 6 0 1 1 12 0c0 3.5-3 4.5-3 7.5a3.5 3.5 0 0 1-6.5 1.8"/><path d="M15 8.5a3 3 0 1 0-6 0"/>',
+  medizin: VERLAUF_SYMBOL.tablette, sturz: VERLAUF_SYMBOL.alarm, familie: VERLAUF_SYMBOL.glocke,
+};
+$('einblickRaster').replaceChildren(...t.a.karten.map((k) => {
+  const b = knopf('', 'einblick-karte', () => oeffneKarte(k));
+  b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${EINBLICK_SYMBOL[k.id] || VERLAUF_SYMBOL.glocke}</svg>`;
+  b.append(el('b', '', k.titel));
+  return b;
+}));
+$('modellListe').replaceChildren(...['navia', 'mini'].map((m) => {
+  const z = el('div', 'zeile');
+  const sp = el('span');
+  sp.append(el('b', '', m === 'mini' ? 'Navia Mini' : 'Navia'), el('small', '', t.a.modelle[m]));
+  z.append(sp);
+  return z;
+}));
+// Die sechs Farben aus dem Pitch: antippen zeigt die gestrickte Navia in dieser Farbe
+$('farbRaster').replaceChildren(...FARBEN.map((f) => {
+  const b = knopf('', 'farb-feld', () => { zeigeAnsicht('farben'); vorschau = f.id; zeigeFarben(); });
+  b.style.setProperty('--f', f.hex);
+  b.append(el('i'), el('span', '', f[lang]));
+  return b;
+}));
+$('farbHinweis').addEventListener('click', () => zeigeAnsicht('farben'));
+
+// ---------- Vertrag (Abo) in Service ----------
+// Der gewählte Tarif wird nur in diesem Browser gemerkt; es gibt keine echte Zahlung.
+const TARIF_SCHLUESSEL = 'naviaTarif';
+let tarifId = 'jahr';
+try { tarifId = localStorage.getItem(TARIF_SCHLUESSEL) || 'jahr'; } catch { /* Standard */ }
+const tarif = () => t.a.plaene.find((p) => p.id === tarifId) || t.a.plaene[0];
+function zeigeVertrag() {
+  const p = tarif();
+  const karte = $('vertragKarte');
+  const kopf = el('div', 'vertrag-kopf');
+  const name = el('span');
+  name.append(el('small', '', t.a.aktuell), el('b', '', p.name));
+  const preis = el('span', 'vertrag-preis');
+  preis.append(el('b', '', p.preis), el('small', '', t.a.proMonat));
+  kopf.append(name, preis);
+  const details = el('p', 'vertrag-details', `${t.a.einmalig(p.einmal)} · ${p.laufzeit}`);
+  const knoepfe = el('div', 'vertrag-knoepfe');
+  knoepfe.append(knopf(t.a.planWechseln, 'haupt', oeffneTarife), knopf(t.a.vertragAnsehen, 'leise', () => oeffneBlatt((ziel) => {
+    blattKopf(ziel, t.a.vertragAnsehen);
+    schritte(ziel, t.a.vertragPunkte(tarif()));
+    ziel.append(knopf(t.a.schliessen, 'leise', schliesseBlatt));
+  })));
+  karte.replaceChildren(kopf, details, knoepfe);
+}
+function oeffneTarife() {
+  oeffneBlatt((ziel) => {
+    blattKopf(ziel, t.a.planWechseln, t.a.geplantePreise);
+    for (const p of t.a.plaene) {
+      const b = knopf('', 'tarif-wahl' + (p.id === tarifId ? ' gewaehlt' : ''), () => {
+        tarifId = p.id;
+        try { localStorage.setItem(TARIF_SCHLUESSEL, p.id); } catch { /* egal */ }
+        zeigeVertrag(); schliesseBlatt(); toast(t.a.planGewechselt);
+      });
+      const links = el('span');
+      links.append(el('b', '', p.name), el('small', '', `${t.a.einmalig(p.einmal)} · ${p.laufzeit}`));
+      const rechts = el('span', 'vertrag-preis');
+      rechts.append(el('b', '', p.preis), el('small', '', t.a.proMonat));
+      b.append(links, rechts);
+      ziel.append(b);
+    }
+    ziel.append(knopf(t.a.schliessen, 'leise', schliesseBlatt));
+  });
+}
+zeigeVertrag();
+
 // ---------- Service: echter Zustand ----------
 async function ladeService() {
   const s = await fetch('/api/familie/service').then((a) => (a.ok ? a.json() : null)).catch(() => null);
@@ -700,18 +872,17 @@ async function ladeService() {
 // ---------- 3D-Modell laden (wenn es nicht geht: Foto vom Gerät) ----------
 async function baueAusstellung(s) {
   try {
-    const modul = await import('/js/navia3d.js');
-    ausstellung = modul.erstelleAusstellung($('ausstellungHeute'), { farbe: farbe(s.geraet?.farbe).hex, status: s.ampel });
+    const modul = await import('./navia3d.js');
+    ausstellung = modul.erstelleAusstellung($('ausstellungNavia'), { farbe: farbe(s.geraet?.farbe).hex, status: s.ampel });
   } catch {
     ausstellung = null;
-    $('ersatzHeute').hidden = false;
     $('ersatzNavia').hidden = false;
   }
 }
 
 // Beim ersten Öffnen kommt alles nacheinander herein
 function auftritt() {
-  const teile = [document.querySelector('#ansichtHeute .kopf'), $('aktualisiert'), $('wort'), $('ausstellungHeute'), $('lageSatz'), document.querySelector('.kacheln'), document.querySelector('.blatt')];
+  const teile = [document.querySelector('.kopfleiste'), $('aktualisiert'), $('gruss'), $('ausstellungHeute'), document.querySelector('.felder'), document.querySelector('.blatt')];
   teile.forEach((el, i) => { el.dataset.auf = ''; el.style.setProperty('--i', i); });
   $('app').classList.add('auftritt');
   setTimeout(() => $('app').classList.remove('auftritt'), 2200);
@@ -728,7 +899,7 @@ function starte() {
   quelle = new EventSource('/api/familie/live');
   quelle.addEventListener('status', async (e) => {
     const s = JSON.parse(e.data);
-    if (!ausstellung && $('ersatzHeute').hidden) await baueAusstellung(s);
+    $('ersatzNavia').hidden = false; // Foto statt 3D-Modell, auch im Farben-Raum
     zeigeStatus(s);
   });
   quelle.addEventListener('praesenz', (e) => zeigePraesenz(JSON.parse(e.data)));
@@ -741,7 +912,16 @@ function starte() {
 }
 
 // ---------- Startbild: Schmetterling öffnet sich, dann geht der Vorhang auf ----------
-const startbild = spiele($('falter'), { dauer: 2300 }).then(() => new Promise((r) => setTimeout(r, 250)));
+// Ladebildschirm: Elinas Schmetterling-Video als bewegtes Bild.
+// Das Bild wird jedes Mal frisch geladen, damit die Animation von vorne beginnt.
+// Sie ist Elinas Video Bild für Bild nachgebaut (60 statt 19 Bilder pro Sekunde, 1,8-mal langsamer): erst leer, dann wächst das erste Blatt, gut 2 Sekunden plus kurzes Stehenbleiben.
+const startbild = new Promise((weiter) => {
+  const bild = $('falter');
+  bild.onload = () => setTimeout(weiter, 3000);
+  bild.onerror = () => weiter();
+  bild.src = '/img/ladeanimation.webp?' + Date.now();
+  setTimeout(weiter, 5000); // Sicherheitsnetz
+});
 
 function vorhangAuf() {
   $('vorhang').classList.add('weg');

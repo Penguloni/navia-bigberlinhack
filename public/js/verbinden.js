@@ -13,7 +13,7 @@ const gewuenscht = new URLSearchParams(location.search).get('farbe');
 const farbe = FARBEN.find((f) => f.id === gewuenscht) || FARBEN[0];
 pop.style.setProperty('--f', farbe.hex);
 if (farbe.id === 'creme') pop.style.setProperty('--knopf', 'var(--pflaume)');
-$('geraetBild').src = `/img/geraet/${farbe.id}.webp`;
+$('geraetBild').src = `/img/geraet-strick/${farbe.id}.webp`;
 $('farbName').textContent = farbe[lang];
 
 // Texte

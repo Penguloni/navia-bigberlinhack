@@ -4,10 +4,15 @@
 
 @font-face { font-family: "Navia Serif"; src: url("/fonts/SourceSerif4-Display-Bold.ttf") format("truetype"); font-weight: 700; font-display: swap; }
 /* Markenschriften von Lean (liegen nur lokal, siehe .gitignore). Fehlen sie, greifen die Ersatzschriften. */
-@font-face { font-family: "Navia Wort"; src: url("/fonts/marke/Anallop.ttf") format("truetype"); font-display: swap; }
+/* Anallop hat keine echten Ziffern: Zahlen kommen aus der Ersatzschrift (unicode-range ohne 0 bis 9) */
+@font-face { font-family: "Navia Wort"; src: url("/fonts/marke/Anallop.ttf") format("truetype"); font-display: swap; unicode-range: U+0000-002F, U+003A-FFFF; }
 @font-face { font-family: "Navia Zier"; src: url("/fonts/marke/Dafora.otf") format("opentype"); font-display: swap; }
-@font-face { font-family: "Navia Zahl"; src: url("/fonts/marke/ChampagneLimousines-Bold.ttf") format("truetype"); font-display: swap; }
+/* Textschrift: Aerial (Demo von Almaz Studio, liegt nur lokal). Eine Stärke für alles, kein künstliches Fett.
+   Fehlende Zeichen (Umlaute, Doppelpunkt, Bindestrich), Ziffern und das Fragezeichen (in der Demo nur Platzhalter) kommen aus Manrope. */
+@font-face { font-family: "Navia Zahl"; src: url("/fonts/marke/AerialDemo.ttf") format("truetype"); font-weight: 100 900; font-display: swap; unicode-range: U+0000-0022, U+0027-0029, U+002C-002F, U+003A-003E, U+0041-FFFF; } /* ohne &, #, %, $, *, +, @: in der Demo Wasserzeichen */
 @font-face { font-family: "Navia Sans"; src: url("/fonts/manrope-variable.woff2") format("woff2"); font-weight: 200 800; font-display: swap; }
+/* Titelschrift wie im Pitch-Deck (Bricolage Grotesque, SIL OFL): für Startseite und App gleich */
+@font-face { font-family: "Navia Neu"; src: url("/fonts/bricolage-grotesque.woff2") format("woff2"); font-weight: 200 800; font-display: swap; }
 
 /* Farben des Himmels lassen sich weich überblenden */
 @property --h1 { syntax: "<color>"; inherits: true; initial-value: #E9E1D2; }
@@ -31,6 +36,7 @@
   --zier: "Navia Zier", "Navia Serif", Georgia, serif;         /* Farbname, Titel, Idee */
   --zahl: "Navia Zahl", "Navia Sans", system-ui, sans-serif;   /* Uhrzeiten, Werte, kleine Titel */
   --weg: cubic-bezier(.2, .75, .2, 1);
+  --anzeige: "Navia Neu", var(--sans);
 }
 
 /* Stimmung je nach Lage bei Mama */
@@ -93,8 +99,9 @@ body[data-bereich="login"] .himmel { display: none; }
 .willkommen { margin-top: 13vh; text-align: center; }
 .login-titel {
   /* Wie im Vorbild ("Hello, Olivia"): die Systemschrift von iPhone und Mac (SF Pro), sonst Manrope */
-  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", var(--sans);
-  font-weight: 600; font-size: 44px; line-height: 1; letter-spacing: -.03em; margin: 0; color: var(--pflaume);
+  /* Dieselbe Titelschrift wie in der App (Navia Neu) */
+  font-family: var(--anzeige);
+  font-weight: 700; font-size: 44px; line-height: 1; letter-spacing: -.03em; margin: 0; color: var(--braun);
 }
 .login-titel em { display: block; font-family: var(--serif); font-style: italic; font-weight: 400; letter-spacing: -.02em; color: var(--salbei-tief); }
 .login-unter { margin: 16px 0 0; font-size: 15px; font-weight: 600; color: var(--weich); }
@@ -110,7 +117,7 @@ body[data-bereich="login"] .himmel { display: none; }
 .kapsel-band:nth-child(3) { animation-duration: 50s; }
 @keyframes gleiten { to { transform: translateX(calc(-50% - 4px)); } }
 .kapsel {
-  display: grid; place-items: center; height: 40px; padding: 0 16px; border-radius: 999px; white-space: nowrap;
+  display: grid; place-items: center; height: 40px; padding: 0 16px; border-radius: 12px; white-space: nowrap;
   border: 1.5px dashed rgba(67, 39, 18, .35); font-family: var(--serif); font-size: 14px; color: var(--braun);
 }
 .kapsel.hell { background: #DCE6D6; border-color: rgba(85, 102, 79, .55); }
@@ -134,7 +141,7 @@ body[data-bereich="login"] .himmel { display: none; }
 .feld input:focus { outline: none; border-color: var(--rost); box-shadow: 0 0 0 4px rgba(150, 89, 35, .12); }
 .feld .code { letter-spacing: .4em; text-align: center; font-size: 24px; font-weight: 700; }
 .haupt {
-  border: 0; border-radius: 999px; padding: 16px 22px; background: var(--pflaume); color: var(--creme);
+  border: 0; border-radius: 12px; padding: 16px 22px; background: var(--pflaume); color: var(--creme);
   font-weight: 700; font-size: 16px; transition: transform .15s var(--weg), background .2s;
 }
 .haupt:hover { background: #452A3C; }
@@ -203,7 +210,7 @@ body[data-ampel="notfall"] .wort { color: var(--alarm); }
 /* ---------- Notfall ---------- */
 .notfall-aktion { display: grid; gap: 8px; justify-items: center; margin: 4px 0 18px; text-align: center; animation: ansichtRein .4s var(--weg); }
 .anrufen {
-  display: flex; gap: 10px; align-items: center; justify-content: center; width: 100%; padding: 18px; border-radius: 999px;
+  display: flex; gap: 10px; align-items: center; justify-content: center; width: 100%; padding: 18px; border-radius: 12px;
   background: var(--alarm); color: #fff; text-decoration: none; font-weight: 800; font-size: 18px;
   box-shadow: 0 0 0 0 rgba(194, 69, 45, .5); animation: rufen 1.6s ease-out infinite;
 }
@@ -247,7 +254,7 @@ body[data-ampel="notfall"] .wort { color: var(--alarm); }
 .idee .klein { color: var(--rost); }
 .idee-text { margin: 0; font-family: var(--zier); font-size: 25px; line-height: 1.18; }
 .themen { list-style: none; display: flex; flex-wrap: wrap; gap: 6px; margin: 14px 0 0; padding: 0; }
-.themen li { padding: 6px 12px; border-radius: 999px; border: 1.5px dashed rgba(150, 89, 35, .45); font-size: 13px; font-weight: 600; color: var(--rost); cursor: pointer; transition: background .25s, color .25s, border-color .25s; }
+.themen li { padding: 6px 12px; border-radius: 12px; border: 1.5px dashed rgba(150, 89, 35, .45); font-size: 13px; font-weight: 600; color: var(--rost); cursor: pointer; transition: background .25s, color .25s, border-color .25s; }
 .themen li[aria-pressed="true"] { background: var(--rost); border-color: var(--rost); border-style: solid; color: var(--papier); }
 
 .zeitleiste { list-style: none; margin: 0; padding: 0; position: relative; }
@@ -268,7 +275,7 @@ body[data-ampel="notfall"] .wort { color: var(--alarm); }
 
 /* ---------- Startseite: Live-Anzeige, Schnellaktionen, Banner ---------- */
 .praesenz {
-  display: inline-flex; align-items: center; gap: 10px; margin: 12px 0 0; padding: 9px 14px 9px 12px; border-radius: 999px;
+  display: inline-flex; align-items: center; gap: 10px; margin: 12px 0 0; padding: 9px 14px 9px 12px; border-radius: 12px;
   background: rgba(255, 253, 248, .85); font-family: var(--zahl); font-size: 15px; box-shadow: 0 6px 18px rgba(67, 39, 18, .08);
   animation: ansichtRein .4s var(--weg);
 }
@@ -292,15 +299,15 @@ body[data-ampel="notfall"] .wort { color: var(--alarm); }
   background: linear-gradient(120deg, #2E1A28 0%, #5A2329 55%, #965923 100%);
 }
 .banner span:first-child { display: grid; gap: 3px; }
-.banner b { font-family: var(--wort); font-size: 20px; letter-spacing: .01em; text-transform: uppercase; }
+.banner b { font-family: var(--anzeige); font-size: 20px; letter-spacing: .01em; text-transform: uppercase; }
 .banner small { font-size: 13px; opacity: .8; }
 .banner-farben { display: flex; }
 .banner-farben i { width: 26px; height: 26px; border-radius: 50%; background: var(--f); border: 2px solid rgba(248, 244, 236, .8); margin-left: -8px; }
 
 /* ---------- Entdecken ---------- */
 .klein-wort { font-size: 64px; margin-top: 6px; }
-.modelle { display: inline-flex; gap: 4px; padding: 5px; margin-top: 14px; border-radius: 999px; background: rgba(255, 253, 248, .75); }
-.modelle button { border: 0; background: none; padding: 9px 16px; border-radius: 999px; font-weight: 700; font-size: 14px; color: var(--weich); transition: background .25s, color .25s; }
+.modelle { display: inline-flex; gap: 4px; padding: 5px; margin-top: 14px; border-radius: 12px; background: rgba(255, 253, 248, .75); }
+.modelle button { border: 0; background: none; padding: 9px 16px; border-radius: 12px; font-weight: 700; font-size: 14px; color: var(--weich); transition: background .25s, color .25s; }
 .modelle button[aria-selected="true"] { background: var(--pflaume); color: var(--creme); }
 .ausstellung.gross { height: 360px; }
 .modell-text { margin: -8px 0 6px; text-align: center; color: var(--weich); font-size: 14px; line-height: 1.45; min-height: 2.9em; }
@@ -361,7 +368,7 @@ body[data-ampel="notfall"] .wort { color: var(--alarm); }
 .med[data-zustand="genommen"] .med-zustand { color: var(--salbei-tief); font-weight: 700; }
 .med[data-zustand="erinnert"] .med-zustand, .med[data-zustand="spaeter"] .med-zustand { color: var(--rost); font-weight: 700; }
 .med-aktionen { display: flex; gap: 6px; align-items: center; }
-.mini-knopf { border: 0; border-radius: 999px; padding: 8px 12px; background: rgba(67, 39, 18, .07); font-size: 13px; font-weight: 700; white-space: nowrap; }
+.mini-knopf { border: 0; border-radius: 12px; padding: 8px 12px; background: rgba(67, 39, 18, .07); font-size: 13px; font-weight: 700; white-space: nowrap; }
 .icon-knopf { width: 36px; height: 36px; border: 0; border-radius: 50%; background: none; display: grid; place-items: center; color: var(--weich); }
 .icon-knopf svg { width: 18px; height: 18px; }
 .breit { width: 100%; }
@@ -414,13 +421,13 @@ body[data-ampel="notfall"] .wort { color: var(--alarm); }
 .sheet .leise { display: block; margin: 8px auto 0; }
 .leise.rot { color: var(--alarm); }
 .vorschlaege { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 4px; }
-.vorschlag { border: 1.5px dashed rgba(150, 89, 35, .45); background: none; border-radius: 999px; padding: 7px 12px; font-size: 13px; font-weight: 600; color: var(--rost); }
+.vorschlag { border: 1.5px dashed rgba(150, 89, 35, .45); background: none; border-radius: 12px; padding: 7px 12px; font-size: 13px; font-weight: 600; color: var(--rost); }
 .schritte { margin: 6px 0 6px; padding-left: 0; list-style: none; counter-reset: schritt; display: grid; gap: 12px; }
 .schritte li { counter-increment: schritt; display: grid; grid-template-columns: 30px 1fr; gap: 10px; font-size: 15px; line-height: 1.45; }
 .schritte li::before { content: counter(schritt); width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: var(--salbei-hell, #E1E5DC); color: var(--salbei-tief); font-weight: 800; font-size: 13px; }
 .toast {
   position: fixed; left: 50%; bottom: 96px; z-index: 50; transform: translateX(-50%); max-width: calc(100% - 40px);
-  padding: 12px 18px; border-radius: 999px; background: var(--pflaume); color: var(--creme); font-weight: 700; font-size: 14px;
+  padding: 12px 18px; border-radius: 12px; background: var(--pflaume); color: var(--creme); font-weight: 700; font-size: 14px;
   box-shadow: 0 12px 30px rgba(46, 26, 40, .3); animation: toastRein .4s var(--weg); transition: opacity .35s, transform .35s;
 }
 .toast.weg { opacity: 0; transform: translate(-50%, 10px); }
@@ -454,9 +461,9 @@ body[data-ampel="notfall"] .wort { color: var(--alarm); }
 .leiste-anruf:active { transform: scale(.94); }
 .leiste-anruf svg { width: 23px; height: 23px; }
 body[data-ampel="notfall"] .leiste-anruf { background: var(--alarm); color: #fff; border-color: transparent; animation: rufen 1.6s ease-out infinite; }
-.leiste-mitte { display: flex; gap: 4px; padding: 6px; border-radius: 999px; }
+.leiste-mitte { display: flex; gap: 4px; padding: 6px; border-radius: 12px; }
 .leiste-mitte button {
-  width: 48px; height: 48px; display: grid; place-items: center; border: 0; border-radius: 999px; background: none;
+  width: 48px; height: 48px; display: grid; place-items: center; border: 0; border-radius: 12px; background: none;
   color: rgba(67, 39, 18, .45); transition: color .25s, background .25s;
 }
 .leiste-mitte button svg { width: 22px; height: 22px; }
@@ -473,3 +480,393 @@ body[data-ampel="notfall"] .leiste-anruf { background: var(--alarm); color: #fff
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+
+/* =====================================================================
+   Neues Layout (Entwurf "Hallo Elina" und "Entdecke dein Navia")
+   ===================================================================== */
+:root { --karte: #ECE8DF; --tiefbraun: #3D2B24; --mitte: #E9E6CF; }
+body[data-bereich="app"] { background: var(--logo-creme); }
+body[data-bereich="app"] .himmel { display: none; }
+
+/* ---------- Heute: braune Kopfleiste oben (wie die schwarze Leiste im Vorbild) ---------- */
+.kopfleiste {
+  display: grid; grid-template-columns: 48px 1fr 48px; align-items: center;
+  margin: -18px -20px 0; padding: 16px 20px 40px; background: var(--tiefbraun); color: var(--logo-creme);
+}
+.kopf-logo { height: 20px; width: auto; justify-self: center; }
+.kopf-knopf { position: relative; width: 44px; height: 44px; display: grid; place-items: center; border: 0; background: none; color: var(--logo-creme); }
+.kopf-knopf svg { width: 24px; height: 24px; stroke-width: 1.8; }
+.profil-knopf { border-radius: 50%; background: rgba(244, 242, 227, .14); justify-self: end; }
+.glocke-punkt { position: absolute; top: 9px; right: 10px; width: 9px; height: 9px; border-radius: 50%; background: #C9773F; box-shadow: 0 0 0 2px var(--tiefbraun); }
+
+/* Das Blatt darunter mit runden Ecken, oben in der Salbei-Farbe der Wand aus dem Pitch */
+.heute-blatt {
+  margin: -24px -20px 0; padding: 18px 20px 0; border-radius: 26px 26px 0 0;
+  background: linear-gradient(180deg, #C3CBBA 0, #D4DACB 260px, var(--logo-creme) 560px);
+}
+.buehne { margin: 0; min-height: 0; }
+.aktualisiert { text-align: center; font-family: var(--sans); font-size: 14px; color: var(--braun); opacity: .85; }
+.gruss {
+  margin: 16px 0 0; font-family: var(--anzeige); font-weight: 800; font-size: 76px; line-height: .9;
+  letter-spacing: -.02em; text-transform: uppercase; color: var(--braun); white-space: nowrap;
+}
+.gruss span { display: block; }
+.buehne .ausstellung { position: relative; right: auto; bottom: auto; width: auto; height: 300px; margin: -24px -20px 0; }
+.ausstellung::before { background: radial-gradient(closest-side, rgba(255, 255, 255, .45), rgba(255, 255, 255, 0)); }
+
+.notfall-aktion { margin: 8px 0 14px; }
+.notfall-satz { margin: 0 0 4px; font-weight: 600; }
+
+/* Felder wie im Entwurf */
+.felder { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; margin-top: 8px; }
+.feld-karte {
+  position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; min-height: 128px;
+  padding: 16px; border: 0; border-radius: 12px; background: var(--karte); color: var(--braun); text-align: left; text-decoration: none;
+  transition: transform .15s var(--weg);
+}
+.feld-karte:active { transform: scale(.98); }
+.feld-karte b { font-family: var(--anzeige); font-size: 18px; font-weight: 700; }
+.feld-karte small { font-size: 15px; color: var(--weich); line-height: 1.3; }
+.f-unten { margin-top: auto; width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 15px; }
+.f-status .f-unten { justify-content: flex-start; }
+.f-tabletten .f-unten svg { width: 26px; height: 26px; }
+.f-zahl { font-family: var(--anzeige); font-size: 40px; font-weight: 700; line-height: 1; }
+.f-zahl small { font-size: 20px; color: var(--braun); }
+.feld-karte.warnung { box-shadow: inset 0 0 0 2px var(--rost); }
+.punkt.gut { background: #6FA36A; }
+.punkt.still { background: #B9AE9C; box-shadow: 0 0 0 3px rgba(185, 174, 156, .25); }
+.punkt.tablette { background: var(--rost); box-shadow: 0 0 0 3px rgba(150, 89, 35, .2); }
+.punkt.notfall { background: var(--alarm); box-shadow: 0 0 0 3px rgba(194, 69, 45, .25); }
+.f-knoepfe { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.f-knoepfe .feld-karte { min-height: 64px; align-items: center; justify-content: center; padding: 0; }
+.f-knoepfe svg { width: 26px; height: 26px; }
+.f-anruf { background: var(--braun); color: var(--logo-creme); }
+body[data-ampel="notfall"] .f-anruf { background: var(--alarm); animation: rufen 1.6s ease-out infinite; }
+.f-aktiv { grid-row: span 2; }
+.f-idee { margin-top: 8px; font-family: var(--serif); font-size: 17px; line-height: 1.25; color: var(--braun); }
+.f-symbol { margin-top: auto; width: 24px; height: 24px; }
+.f-geredet { min-height: 92px; }
+.banner { margin-top: 14px; }
+
+/* ---------- Leiste unten wie im Entwurf: weiß, fünf Bereiche, Mitte erhöht ---------- */
+.leiste {
+  left: 12px; right: 12px; bottom: 12px; transform: none; max-width: 420px; margin: 0 auto;
+  display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); align-items: end; gap: 0;
+  padding: 10px 4px 8px; border-radius: 22px; background: rgba(251, 250, 246, .96);
+  border: 1px solid #E2DDD1; box-shadow: 0 10px 30px rgba(46, 26, 40, .10);
+  backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+}
+.leiste button {
+  display: grid; justify-items: center; gap: 4px; border: 0; background: none; padding: 4px 0;
+  font-size: 12px; color: var(--weich); transition: color .2s;
+}
+.leiste button svg { width: 24px; height: 24px; stroke-width: 1.7; }
+.leiste button.aktiv { color: var(--braun); font-weight: 700; }
+.leiste .leiste-mitte-knopf {
+  justify-self: center; width: 66px; height: 66px; margin-top: -36px; padding: 0; place-items: center; border-radius: 50%;
+  background: var(--mitte); box-shadow: 0 0 0 5px var(--logo-creme), 0 6px 16px rgba(46, 26, 40, .12);
+}
+.leiste-mitte-knopf img { width: 30px; height: auto; }
+.app.auftritt .leiste { animation: none; }
+
+/* ---------- Entdecken wie im Entwurf ---------- */
+.entdecken-kopf { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin: 14px 0 22px; }
+.entdecken-titel { margin: 0; font-family: var(--anzeige); font-size: 42px; line-height: .98; letter-spacing: -.015em; color: var(--braun); text-transform: uppercase; }
+.entdecken-titel b, .entdecken-titel span { display: block; }
+.entdecken-titel b { font-weight: 800; }
+.entdecken-titel span { font-weight: 400; }
+.entdecken-zeichen { width: 44px; height: auto; }
+
+.geschichten { display: flex; gap: 14px; overflow-x: auto; margin: 0 -20px; padding: 4px 20px 6px; scrollbar-width: none; }
+.geschichten::-webkit-scrollbar { display: none; }
+.geschichte { flex: none; display: grid; justify-items: center; gap: 8px; border: 0; background: none; padding: 0; color: var(--braun); font-size: 15px; }
+.geschichte .ring { width: 76px; height: 76px; border-radius: 50%; padding: 3px; border: 3px solid #7A4B2A; display: grid; place-items: center; overflow: hidden; }
+.geschichte .ring img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
+.geschichte .ring.zeichen { background: var(--mitte); background-clip: content-box; }
+.geschichte .ring.zeichen img { width: 46%; height: auto; border-radius: 0; object-fit: contain; }
+
+.abschnitt-gross { margin: 34px 0 14px; font-family: var(--anzeige); font-size: 17px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--braun); }
+.abschnitt-zeile { display: flex; justify-content: space-between; align-items: baseline; }
+.leise-link { border: 0; background: none; padding: 6px 0; font-size: 15px; color: var(--weich); }
+
+.empfohlen { display: flex; gap: 14px; overflow-x: auto; margin: 0 -20px; padding: 0 20px 4px; scroll-padding-inline: 20px; scroll-snap-type: x mandatory; scrollbar-width: none; }
+.empfohlen::-webkit-scrollbar, .videos::-webkit-scrollbar { display: none; }
+.empfohlen-karte {
+  position: relative; flex: none; width: 82%; aspect-ratio: 1.65; scroll-snap-align: start; border: 0; border-radius: 12px; overflow: hidden;
+  background: var(--karte) center / cover no-repeat; display: flex; align-items: flex-end; justify-content: space-between; gap: 10px;
+  padding: 18px; color: #fff; text-align: left;
+}
+.empfohlen-karte::before { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0, 0, 0, 0) 45%, rgba(30, 18, 10, .6)); }
+.empfohlen-karte b, .empfohlen-karte svg { position: relative; }
+.empfohlen-karte b { font-family: var(--anzeige); font-size: 19px; font-weight: 700; line-height: 1.15; }
+.empfohlen-karte svg { width: 22px; height: 22px; stroke-width: 2.4; }
+
+.suche { display: flex; align-items: center; gap: 10px; padding: 0 16px; height: 52px; border-radius: 10px; background: var(--karte); color: var(--weich); }
+.suche svg { width: 20px; height: 20px; }
+.suche input { flex: 1; border: 0; background: none; font-size: 17px; color: var(--braun); outline: none; }
+.suche:focus-within { box-shadow: 0 0 0 2px var(--rost); }
+
+.videos { display: flex; gap: 14px; overflow-x: auto; margin: 14px -20px 0; padding: 0 20px 4px; scroll-padding-inline: 20px; scroll-snap-type: x mandatory; scrollbar-width: none; }
+.video-karte {
+  position: relative; flex: none; width: 46%; aspect-ratio: .92; scroll-snap-align: start; border: 0; border-radius: 12px; overflow: hidden;
+  background: var(--karte) center / cover no-repeat; display: flex; align-items: flex-end; padding: 14px; color: #fff; text-align: left;
+}
+.video-karte::before { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0, 0, 0, 0) 50%, rgba(30, 18, 10, .6)); }
+.video-karte b { position: relative; font-family: var(--anzeige); font-size: 16px; font-weight: 700; line-height: 1.15; }
+.play {
+  position: absolute; left: 50%; top: 46%; transform: translate(-50%, -50%); width: 60px; height: 60px; border-radius: 50%;
+  display: grid; place-items: center; background: rgba(248, 246, 240, .92); color: var(--braun);
+}
+.play svg { width: 26px; height: 26px; stroke-width: 1.8; margin-left: 3px; }
+
+
+/* =====================================================================
+   Markenschriften (Elina): Anallop für den Gruß und die Startseite,
+   Aerial für kleinen Text und Unterüberschriften (vorher Champagne & Limousines).
+   Fehlen die Dateien (öffentliches Repo), greifen die Ersatzschriften.
+   ===================================================================== */
+:root { --text: "Navia Zahl", "Navia Sans", system-ui, sans-serif; }
+body, button, input, textarea { font-family: var(--text); }
+.gruss, .login-titel { font-family: var(--wort); font-weight: 400; letter-spacing: 0; }
+.login-titel em { font-family: var(--serif); font-weight: 400; }
+.login-unter, .start-knoepfe .leise, .aktualisiert, .feld-karte small, .suche input, .leise-link, .geschichte, .leiste button { font-family: var(--text); font-weight: 400; }
+/* Unterüberschriften in Bold */
+.feld-karte b, .abschnitt, .abschnitt-gross, .klein, .kachel h2, .empfohlen-karte b, .video-karte b, .haupt, .leiste button.aktiv, .profil label, .feld label { font-family: var(--zahl); font-weight: 700; }
+.feld-karte b { font-size: 19px; }
+.feld-karte small { font-size: 16px; }
+
+/* Heute: Foto der gestrickten Navia statt 3D, mit weichem Schatten auf dem Boden */
+.geraet-foto { position: relative; display: grid; place-items: end center; height: 300px; margin: 6px 0 18px; }
+.geraet-foto::after {
+  content: ""; position: absolute; bottom: -8px; left: 50%; width: 230px; height: 34px; transform: translateX(-50%);
+  border-radius: 50%; background: radial-gradient(closest-side, rgba(46, 26, 20, .32), transparent); z-index: 0;
+}
+.geraet-foto img { position: relative; z-index: 1; height: 290px; width: auto; filter: drop-shadow(0 14px 18px rgba(46, 26, 20, .18)); }
+.geraet-foto.gross { height: 340px; margin: 18px 0 22px; }
+.geraet-foto.gross img { height: 320px; }
+
+/* =====================================================================
+   Runde 3 (Elina): kein Verlauf mehr, Anallop statt Serif, Großbuchstaben
+   ===================================================================== */
+/* Serif-Texte (Idee, Farbname, Titel) jetzt in Anallop wie "HALLO ANNA" */
+:root { --serif: "Navia Wort", "Navia Neu", sans-serif; --zier: "Navia Wort", "Navia Neu", sans-serif; }
+/* Nur "just a word" auf der Startseite bleibt kursiv in der Serif */
+.login-titel em { font-family: "Navia Serif", Georgia, serif; font-style: italic; }
+.entdecken-titel, .titel, .wort { font-family: var(--wort); }
+.entdecken-titel b, .entdecken-titel span { font-weight: 400; }
+.entdecken-titel span { opacity: .9; }
+.titel { text-transform: uppercase; font-size: 44px; line-height: .95; }
+
+/* Heute: einfarbige Salbei-Bühne statt Verlauf, darunter Creme */
+.heute-blatt { background: var(--logo-creme); }
+.buehne { margin: -18px -20px 0; padding: 18px 20px 6px; background: #C4CCBB; border-radius: 26px 26px 0 0; }
+.geraet-foto { margin-bottom: 26px; }
+.felder { margin-top: 18px; }
+
+/* Unterüberschriften überall in Großbuchstaben */
+.feld-karte b, .abschnitt, .abschnitt-gross, .zeile b, .klein, .kachel h2, .service-kopf b, .partner-liste b,
+.feld-zeile > span, .profil label > span, .verlauf-karte b, .einblick-karte b, .farb-hinweis b, .zeile-karte span, .banner-link {
+  text-transform: uppercase; letter-spacing: .03em;
+}
+.zeile b, .service-kopf b, .partner-liste b, .verlauf-karte b, .einblick-karte b, .farb-hinweis b, .zeile-karte span { font-family: var(--zahl); font-weight: 700; }
+.f-einrichten { min-height: 92px; align-items: center; justify-content: center; }
+
+/* Banner wie im Entwurf: Titel, Text, Link rechts unten */
+.banner { display: grid; gap: 6px; text-align: left; padding: 20px 20px 18px; background: linear-gradient(120deg, #4A2E1C, #9A5E34); border-radius: 12px; }
+.banner small { font-size: 16px; opacity: .92; }
+.banner-unten { display: flex; justify-content: space-between; align-items: center; margin-top: 6px; }
+.banner-link { font-family: var(--zahl); font-weight: 700; font-size: 16px; }
+
+/* Verlauf von heute als Karten */
+.verlauf-karten { list-style: none; margin: 0; padding: 0; border-radius: 12px; background: var(--karte); overflow: hidden; }
+.verlauf-karte { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; gap: 14px; align-items: center; padding: 16px; border-bottom: 1px solid #DDD7CB; }
+.verlauf-karte:last-child { border-bottom: 0; }
+.verlauf-karte svg { width: 24px; height: 24px; color: var(--salbei); stroke-width: 1.7; }
+.verlauf-karte[data-art="notfall"] svg { color: var(--alarm); }
+.verlauf-karte span { display: grid; gap: 2px; }
+.verlauf-karte b { font-size: 17px; color: var(--braun); }
+.verlauf-karte small { font-size: 15px; color: var(--weich); }
+.verlauf-karte time { font-size: 15px; color: var(--weich); font-variant-numeric: tabular-nums; }
+.zeile-karte {
+  display: flex; justify-content: space-between; align-items: center; width: 100%; margin: 14px 0 6px; padding: 20px 16px;
+  border: 0; border-radius: 12px; background: var(--karte); color: var(--braun); font-size: 18px;
+}
+.zeile-karte svg { width: 20px; height: 20px; }
+.blatt { margin-top: 18px; }
+
+/* Service: Einblicke, Farben, Hinweis */
+.einblick-raster { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
+.einblick-karte {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 22px; min-height: 120px; padding: 16px;
+  border: 0; border-radius: 12px; background: var(--karte); color: var(--braun); text-align: left;
+}
+.einblick-karte svg { width: 26px; height: 26px; color: var(--salbei); stroke-width: 1.7; }
+.einblick-karte b { margin-top: auto; font-size: 16px; line-height: 1.25; }
+.farb-raster { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.farb-feld { display: grid; gap: 8px; border: 0; background: none; padding: 0; color: var(--braun); font-size: 14px; text-align: left; }
+.farb-feld i { display: block; aspect-ratio: 1; border-radius: 12px; background: var(--f); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .08); }
+.farb-hinweis {
+  display: grid; gap: 4px; width: 100%; margin-top: 14px; padding: 18px 16px; border: 0; border-radius: 12px;
+  background: #E8E2C8; color: var(--braun); text-align: left;
+}
+.farb-hinweis small { font-size: 15px; color: var(--weich); }
+.banner .banner-unten .banner-farben { display: flex; flex-direction: row; }
+
+/* Runde 4 (Elina): Kopfleiste in Salbei, hinter Gruß und Navia nur Creme */
+.kopfleiste { background: var(--salbei); }
+.glocke-punkt { box-shadow: 0 0 0 2px var(--salbei); }
+.profil-knopf { background: rgba(244, 242, 227, .22); }
+.buehne { background: transparent; }
+
+/* Runde 5 (Elina): Leiste unten wie bei Vodafone. Unten angedockt, oben in der Mitte
+   ausgehöhlt (Maske), darin schwebt ein runder Knopf mit dem Navia-Zeichen. */
+.leiste {
+  left: 0; right: 0; bottom: 0; max-width: 440px; margin: 0 auto;
+  padding: 12px 8px calc(10px + env(safe-area-inset-bottom)); border: 0; border-radius: 0;
+  background: none; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none;
+  filter: drop-shadow(0 -3px 12px rgba(46, 26, 20, .10));
+}
+.leiste::before {
+  content: ""; position: absolute; inset: 0; z-index: -1; border-radius: 24px 24px 0 0; background: var(--papier);
+  -webkit-mask: radial-gradient(circle at 50% 0, transparent 41px, #000 42px);
+  mask: radial-gradient(circle at 50% 0, transparent 41px, #000 42px);
+}
+.leiste .leiste-mitte-knopf {
+  align-self: start; width: 66px; height: 66px; margin-top: -45px; border-radius: 50%;
+  background: var(--papier); box-shadow: 0 4px 14px rgba(46, 26, 20, .14);
+}
+.leiste-mitte-knopf img { width: 30px; }
+
+/* Runde 6 (Elina): ein einziges Braun statt Lila, Rost und Verlauf */
+:root { --pflaume: var(--braun); }
+.haupt { background: var(--braun); color: var(--logo-creme); }
+.haupt:hover { background: #55341C; }
+.schleier { background: rgba(67, 39, 18, .34); }
+.kopfleiste { background: var(--braun); }
+.glocke-punkt { box-shadow: 0 0 0 2px var(--braun); }
+.profil-knopf { background: rgba(244, 242, 227, .14); }
+.banner { background: var(--braun); }
+.f-anruf { background: var(--braun); }
+/* Idee für den Anruf: dasselbe Braun statt Rost */
+.idee .klein { color: var(--braun); }
+.themen li { color: var(--braun); border-color: rgba(67, 39, 18, .4); }
+.themen li[aria-pressed="true"] { background: var(--braun); border-color: var(--braun); color: var(--logo-creme); }
+/* Kleine Symbole überall in Braun */
+.verlauf-karte svg, .einblick-karte svg, .f-tabletten .f-unten svg, .f-symbol, .feld-karte svg { color: var(--braun); }
+.f-anruf svg { color: var(--logo-creme); }
+.schritte li::before { background: var(--braun); color: var(--logo-creme); }
+/* Runde 7: Idee-Kasten ohne eigene Farbe, einfach auf dem Creme-Hintergrund */
+.blatt { background: transparent; box-shadow: none; border-radius: 0; margin-left: 0; margin-right: 0; padding-left: 0; padding-right: 0; }
+.idee { background: transparent; padding: 0; border-radius: 0; }
+/* Runde 8: keine farbige Kopfleiste mehr, nur Creme; Logo und Symbole braun */
+.kopfleiste { background: transparent; padding-bottom: 6px; color: var(--braun); }
+.kopf-knopf { color: var(--braun); }
+.profil-knopf { background: rgba(67, 39, 18, .08); }
+.glocke-punkt { box-shadow: 0 0 0 2px var(--logo-creme); }
+.heute-blatt { margin-top: 0; border-radius: 0; padding-top: 4px; }
+
+/* Runde 9 (Elina) */
+/* Banner: statt Farbpunkten ein heller Knopf "See colours" */
+.banner { cursor: default; }
+.banner-knopf {
+  justify-self: start; margin-top: 10px; padding: 12px 20px; border: 0; border-radius: 12px;
+  background: var(--logo-creme); color: var(--braun); font-family: var(--zahl); font-size: 16px; text-transform: uppercase; letter-spacing: .03em;
+}
+.banner-knopf:active { transform: scale(.97); }
+
+/* Farben in Service rund, mit Ring wie bei Daily life, Family, Safety, Service */
+.farb-raster { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px 12px; justify-items: center; }
+.farb-feld { justify-items: center; text-align: center; }
+.farb-feld i { width: 76px; height: 76px; aspect-ratio: auto; border-radius: 50%; border: 3px solid #7A4B2A; background: var(--f); background-clip: content-box; padding: 3px; box-shadow: none; }
+
+/* "Not happy with her colour?" dunkelbraun mit Creme-Schrift */
+.farb-hinweis { background: var(--braun); color: var(--logo-creme); }
+.farb-hinweis small { color: var(--logo-creme); opacity: .85; }
+
+/* Alle kleinen Symbole in Salbei (außer in der Leiste unten und auf dem braunen Anruf-Knopf) */
+.verlauf-karte svg, .einblick-karte svg, .f-tabletten .f-unten svg, .f-symbol, .feld-karte svg, .f-sprechen svg,
+.kopf-knopf svg, .suche svg, .zeile svg, .zeile-karte svg, .privat svg, .kapsel.rund, .verlauf-karte[data-art="notfall"] svg { color: var(--salbei-tief); }
+.f-anruf svg { color: var(--logo-creme); }
+
+/* HELLO ANNA liegt leicht hinter der Navia (wie in der Auto-App) */
+.buehne { position: relative; }
+.gruss { position: relative; z-index: 0; }
+.geraet-foto { margin-top: -44px; z-index: 1; }
+
+/* Runde 10 (Elina) */
+/* Fette Überschriften wie "NEW COLOURS FOR NAVIA": Status, Medicine, Activities, Setup, Today und alle Abschnitte */
+.feld-karte b, .abschnitt-gross, .verlauf-karte b, .einblick-karte b, .zeile-karte span {
+  font-family: var(--anzeige); font-weight: 700; text-transform: uppercase; letter-spacing: .01em;
+}
+/* Die Idee für den Anruf: fett und gerade, wie die Überschriften (statt Anallop) */
+.idee-text, .f-idee { font-family: var(--anzeige); font-weight: 700; }
+.idee-text { font-size: 24px; line-height: 1.2; }
+.f-idee { font-size: 16px; line-height: 1.3; }
+/* Themen als kleine graue Kästen statt gestrichelter Kapseln */
+.themen li { border: 0; border-radius: 8px; background: var(--karte); color: var(--braun); padding: 8px 12px; font-family: var(--text); }
+.themen li[aria-pressed="true"] { background: var(--braun); color: var(--logo-creme); }
+
+/* Runde 11 (Elina): eine Box-Art überall. Form wie auf der Startseite (12px Ecken),
+   Farbe wie in Service (helles Creme mit feinem Rand). */
+:root { --karte: #FFFDF8; --karte-rand: #E9E3D6; }
+.karte { border-radius: 12px; background: var(--karte); border: 1px solid var(--karte-rand); backdrop-filter: none; -webkit-backdrop-filter: none; }
+.feld-karte, .verlauf-karten, .einblick-karte, .zeile-karte, .suche, .themen li { border: 1px solid var(--karte-rand); }
+.f-anruf { border-color: var(--braun); }
+.verlauf-karte { border-bottom-color: var(--karte-rand); }
+.feld-karte.warnung { box-shadow: inset 0 0 0 2px var(--rost); }
+.themen li[aria-pressed="true"] { border-color: var(--braun); }
+
+/* Runde 12 (Elina): Boxen ohne Rand, nur weiße Fläche */
+:root { --karte: #FFFFFF; }
+.karte, .feld-karte, .verlauf-karten, .einblick-karte, .zeile-karte, .suche, .themen li { border: 0; }
+/* "See colours" über die ganze Breite des Banners */
+.banner-knopf { justify-self: stretch; width: 100%; text-align: center; }
+/* "You never see what Mum talks about" mittig */
+.privat { justify-content: center; text-align: center; }
+/* Ladebildschirm: Schmetterling etwas größer */
+.falter { width: min(86vw, 400px); height: min(86vw, 400px); }
+
+/* Ladebildschirm: bewegtes Bild statt SVG, mittig */
+.falter { object-fit: contain; }
+
+/* Profilbild in Einrichten und oben im Kopf */
+.foto-karte { display: flex; align-items: center; gap: 16px; padding: 16px; }
+.foto-rund { flex: none; width: 76px; height: 76px; border-radius: 50%; padding: 3px; border: 3px solid #7A4B2A; display: grid; place-items: center; overflow: hidden; background: var(--logo-creme); background-clip: content-box; color: var(--salbei-tief); }
+.foto-rund svg { width: 34px; height: 34px; }
+.foto-rund img, .profil-knopf img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; display: block; }
+.foto-text { display: grid; gap: 10px; }
+.foto-text small { font-size: 14px; color: var(--weich); }
+.foto-knoepfe { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.foto-wahl { display: inline-flex; padding: 10px 16px; font-size: 15px; cursor: pointer; }
+.profil-knopf.mit-foto { padding: 0; overflow: hidden; }
+
+/* Runde 13: Aushöhlung der Leiste mit weichen Übergängen (abgerundete Kanten statt spitzer Ecken).
+   Maske aus drei Teilen: links und rechts voll, in der Mitte die Form mit der Mulde. */
+.leiste::before {
+  -webkit-mask: linear-gradient(#000 0 0) left top / calc(50% - 80px) 100% no-repeat,
+                url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%27160%27 height=%27200%27 viewBox=%270 0 160 200%27%3E%3Cpath d=%27M0 0H28.38A12 12 0 0 1 40.07 9.28A41 41 0 0 0 119.93 9.28A12 12 0 0 1 131.62 0H160V200H0Z%27/%3E%3C/svg%3E") center top / 160px 200px no-repeat,
+                linear-gradient(#000 0 0) right top / calc(50% - 80px) 100% no-repeat;
+  mask: linear-gradient(#000 0 0) left top / calc(50% - 80px) 100% no-repeat,
+        url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%27160%27 height=%27200%27 viewBox=%270 0 160 200%27%3E%3Cpath d=%27M0 0H28.38A12 12 0 0 1 40.07 9.28A41 41 0 0 0 119.93 9.28A12 12 0 0 1 131.62 0H160V200H0Z%27/%3E%3C/svg%3E") center top / 160px 200px no-repeat,
+        linear-gradient(#000 0 0) right top / calc(50% - 80px) 100% no-repeat;
+}
+
+/* Vertrag (Abo) in Service */
+.vertrag-karte { padding: 18px 16px; display: grid; gap: 10px; }
+.vertrag-kopf { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.vertrag-kopf > span:first-child { display: grid; gap: 2px; }
+.vertrag-kopf small, .vertrag-details, .tarif-wahl small { font-size: 14px; color: var(--weich); }
+.vertrag-kopf b { font-family: var(--anzeige); font-size: 20px; font-weight: 700; text-transform: uppercase; }
+.vertrag-preis { display: grid; justify-items: end; gap: 0; }
+.vertrag-preis b { font-family: var(--anzeige); font-size: 26px; font-weight: 700; text-transform: none; }
+.vertrag-details { margin: 0; }
+.vertrag-knoepfe { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.vertrag-knoepfe .haupt { padding: 12px 18px; font-size: 15px; }
+.tarif-wahl {
+  display: flex; justify-content: space-between; align-items: center; gap: 12px; width: 100%; margin: 0 0 10px; padding: 16px;
+  border: 2px solid transparent; border-radius: 12px; background: var(--logo-creme); color: var(--braun); text-align: left;
+}
+.tarif-wahl > span:first-child { display: grid; gap: 2px; }
+.tarif-wahl b { font-family: var(--anzeige); font-weight: 700; font-size: 17px; }
+.tarif-wahl.gewaehlt { border-color: var(--braun); }
