@@ -259,6 +259,29 @@ async function notfallMelden() {
   return true;
 }
 
+// Ingrid bittet: "Ruf Anna an". Kein Notfall, aber Anna bekommt Bescheid (Anruf mit Ansage, sonst SMS).
+// Höchstens alle 5 Minuten, damit niemand Anna mit Nachrichten überhäufen kann.
+let letzterRueckruf = 0;
+async function rueckrufBitten(lang) {
+  if (netz.istOffline()) return false;
+  if (Date.now() - letzterRueckruf < 5 * 60 * 1000) return true; // gerade erst Bescheid gegeben
+  const telefon = speicher.holeProfil().notfallTelefon || S.familieTelefon;
+  if (!telefon) return false;
+  const n = namen();
+  let weg = null;
+  if (vonage.anrufEingerichtet()) {
+    try { await vonage.rufeAn(telefon, sprache.satz('anrufRueckruf', lang, n), lang); weg = 'anruf'; } catch (f) { console.log('Rückruf-Anruf:', f.message); }
+  }
+  if (!weg && vonage.eingerichtet()) {
+    try { await vonage.sendeSms(telefon, sprache.satz('smsRueckruf', lang, n)); weg = 'sms'; } catch (f) { console.log('Rückruf-SMS:', f.message); }
+  }
+  if (!weg) return false;
+  letzterRueckruf = Date.now();
+  ereignis(weg === 'anruf' ? 'anna_angerufen' : 'anna_sms', 'rueckruf');
+  statusVerteilen();
+  return true;
+}
+
 // Alle 15 Sekunden: offenen Notfall erneut melden (z.B. wenn das WLAN zurück ist)
 setInterval(() => { notfallMelden(); }, 15000);
 
@@ -393,6 +416,13 @@ async function verarbeiteSatz(text, geraetSprache = null) {
 
   // 1. Sicherheitsmodell, lokal auf dem Gerät (kein Internet nötig)
   const erkannt = await absicht.erkenneAbsicht(text);
+  // Bittet sie ausdrücklich, Hilfe oder die Notfallnummer zu rufen, ist das ein Notfall, auch wenn das Modell
+  // nur "Plaudern" hört. ("Call the emergency number", "Ruf Hilfe", "Call an ambulance")
+  const wunsch = sprache.hilfeWunsch(text);
+  if (erkannt.label !== 'NOTFALL' && (wunsch === 'notfall' || wunsch === 'notfall112')) {
+    erkannt.label = 'NOTFALL';
+    erkannt.quelle = 'Bitte um Hilfe';
+  }
   sicherheitFertig = erkannt.label;
   sende('demo', 'absicht', { label: erkannt.label, quelle: erkannt.quelle, ms: erkannt.ms });
   speicher.aendereStatus((s) => { s.zuletztGesprochen = new Date().toISOString(); });
@@ -409,7 +439,16 @@ async function verarbeiteSatz(text, geraetSprache = null) {
     ereignis('notfall', '');
     statusVerteilen();
     const gemeldet = await notfallMelden();
-    antwort = netz.istOffline() ? sprache.satz('notfallOffline', lang, n) : gemeldet ? sprache.satz('notfallAnruf', lang, n) : sprache.satz('notfallVersuch', lang, n);
+    const wege = (speicher.holeStatus().notfall && speicher.holeStatus().notfall.wege) || [];
+    // Nur sagen, was wirklich passiert ist: Anruf, SMS oder (noch) gar nichts
+    antwort = netz.istOffline() ? sprache.satz('notfallOffline', lang, n)
+      : gemeldet && wege.includes('anruf') ? sprache.satz('notfallAnruf', lang, n)
+      : gemeldet ? sprache.satz('notfallSms', lang, n)
+      : sprache.satz('notfallVersuch', lang, n);
+    if (wunsch === 'notfall112') antwort += ' ' + sprache.satz('kein112', lang, n);
+  } else if (wunsch === 'rueckruf') {
+    // "Kannst du Anna anrufen?": Anna bekommt Bescheid, dass Ingrid mit ihr sprechen möchte
+    antwort = (await rueckrufBitten(lang)) ? sprache.satz('rueckrufOk', lang, n) : sprache.satz('rueckrufFehler', lang, n);
   } else if (erkannt.label === 'TABLETTE_GENOMMEN') {
     if (!speicher.holeStatus().medikament.id) aktiviere(aktivesMedikament());
     speicher.aendereStatus((s) => {

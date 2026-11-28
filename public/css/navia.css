@@ -29,27 +29,48 @@ button { cursor: pointer; }
 [hidden] { display: none !important; }
 
 /* =========================================================
-   Gerät
+   Gerät: Abend bei Ingrid. Dunkler Raum, Navia ist das Licht.
+   Das Licht im Raum (--schein) folgt Navias Zustand: bernstein in Ruhe,
+   hell beim Zuhören, salbeigrün beim Sprechen, rot im Notfall.
    ========================================================= */
-.geraet { height: 100vh; display: grid; grid-template-rows: auto 1fr auto; overflow: hidden; }
+.geraet {
+  --nacht: #1E1520;
+  --nacht-2: #2B1D2A;
+  --text-hell: #F4EEE3;
+  --text-leise: #A8968A;
+  --schein: var(--licht-ruhe);
+  height: 100vh; display: grid; grid-template-rows: auto 1fr auto; overflow: hidden;
+  color: var(--text-hell);
+  background: radial-gradient(ellipse 90% 80% at 50% 42%, var(--nacht-2), var(--nacht) 75%);
+}
+.geraet[data-zustand="hoert"] { --schein: #F4F1E6; }
+.geraet[data-zustand="spricht"] { --schein: #9FC29A; }
+.geraet[data-zustand="alarm"] { --schein: #FF5A3C; }
+.nur-vorlesen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 
-.g-kopf { position: relative; display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 18px 28px 0; min-height: 64px; }
-.g-marke { height: 22px; }
-.g-partner { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
-.g-partner li { font-size: 12px; font-weight: 600; padding: .3em .75em; border-radius: 99px; background: var(--salbei-hell); color: var(--salbei-tief); }
-.g-partner li::before { content: ""; display: inline-block; width: .5em; height: .5em; margin-right: .45em; border-radius: 50%; background: var(--salbei-tief); vertical-align: .08em; }
-.g-partner li[data-ok="nein"] { background: transparent; color: var(--weich); box-shadow: inset 0 0 0 1px var(--linie); }
-.g-partner li[data-ok="nein"]::before { background: var(--linie); }
+.g-kopf { position: relative; display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 22px 32px 0; min-height: 70px; }
+.g-marke { height: 20px; opacity: .85; }
+.g-neu { border: 0; background: none; padding: .4em .2em; font-size: 14px; font-weight: 600; color: var(--text-leise); text-decoration: underline; text-underline-offset: 3px; }
+.g-neu:hover { color: var(--text-hell); }
 
-.g-mitte { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 4vw; padding: 0 4vw; min-height: 0; }
+.g-mitte { display: grid; grid-template-rows: 1fr auto; justify-items: center; align-items: center; gap: 2vh; padding: 0 6vw; min-height: 0; }
 
-/* Zylinder von oben */
-.g-zylinder-buehne { display: grid; justify-items: center; gap: 14px; }
+/* Zylinder von oben, steht im eigenen Licht */
+.g-zylinder-buehne { display: grid; justify-items: center; gap: 2vh; align-self: end; }
 .g-zylinder {
-  --groesse: min(52vh, 38vw);
+  --groesse: min(40vh, 34vw);
   position: relative; width: var(--groesse); aspect-ratio: 1; border-radius: 50%;
-  background: var(--pflaume);
-  box-shadow: 0 30px 60px -20px rgba(75, 42, 66, .55), inset 0 -10px 30px rgba(0, 0, 0, .35), inset 0 10px 24px rgba(255, 255, 255, .08);
+  background: radial-gradient(circle at 50% 35%, #5A3450, var(--pflaume) 60%, #3A2033);
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, .05),
+    0 40px 70px -30px rgba(0, 0, 0, .8),
+    inset 0 -12px 30px rgba(0, 0, 0, .4), inset 0 10px 24px rgba(255, 255, 255, .06);
+}
+/* Lichtschein rund um das Gerät (Verlauf statt großem Schatten: sauberer auf jedem Bildschirm) */
+.g-zylinder::before {
+  content: ""; position: absolute; inset: -45%; border-radius: 50%; z-index: -1; pointer-events: none;
+  background: radial-gradient(circle, color-mix(in srgb, var(--schein) 26%, transparent) 0%, color-mix(in srgb, var(--schein) 8%, transparent) 38%, transparent 68%);
+  transition: background .6s;
 }
 /* Stoff: feines Gewebe aus zwei Linienrastern */
 .g-stoff {
@@ -61,96 +82,97 @@ button { cursor: pointer; }
 /* Lichtring */
 .g-ring {
   position: absolute; inset: 24%; border-radius: 50%;
-  border: calc(var(--groesse) * .018) solid var(--licht-ruhe);
-  box-shadow: 0 0 calc(var(--groesse) * .05) var(--licht-ruhe), inset 0 0 calc(var(--groesse) * .03) var(--licht-ruhe);
-  opacity: .75; transition: border-color .3s, box-shadow .3s, opacity .3s;
+  border: calc(var(--groesse) * .018) solid var(--schein);
+  box-shadow: 0 0 calc(var(--groesse) * .06) var(--schein), inset 0 0 calc(var(--groesse) * .03) var(--schein);
+  opacity: .8; transition: border-color .4s, box-shadow .4s, opacity .4s;
 }
 .g-knopf {
   position: absolute; inset: 36%; border-radius: 50%; border: 0;
-  background: radial-gradient(circle at 40% 35%, #FFF8EA, #E8DCC4);
-  box-shadow: 0 6px 14px rgba(0, 0, 0, .35), inset 0 -3px 6px rgba(0, 0, 0, .12);
+  background: radial-gradient(circle at 40% 35%, #FFF8EA, #E2D4BA);
+  box-shadow: 0 6px 14px rgba(0, 0, 0, .45), inset 0 -3px 6px rgba(0, 0, 0, .12);
   display: grid; place-items: center; transition: transform .12s; touch-action: none;
 }
 .g-knopf:active { transform: scale(.96); }
 .g-knopf img { width: 38%; opacity: .85; pointer-events: none; }
-
-.g-zustand { margin: 0; font-weight: 600; font-size: clamp(14px, 2vh, 18px); color: var(--weich); }
-.g-netz { margin: 0; display: inline-flex; align-items: center; gap: .5em; font-size: 13px; font-weight: 600; color: var(--salbei-tief); }
-.g-netz .punkt { width: .55em; height: .55em; border-radius: 50%; background: var(--salbei-tief); }
-.offline .g-netz { color: var(--rost); }
-.offline .g-netz .punkt { background: var(--rost); }
+.g-zustand { margin: 0; font-size: 15px; font-weight: 600; color: var(--text-leise); letter-spacing: .01em; }
 
 /* Ringzustände */
-[data-zustand="hoert"] .g-ring { border-color: #F4F1E6; box-shadow: 0 0 calc(var(--groesse) * .07) #F4F1E6; opacity: 1; animation: pegel 1s ease-in-out infinite; }
+[data-zustand="hoert"] .g-ring { opacity: 1; animation: pegel 1s ease-in-out infinite; }
 [data-zustand="denkt"] .g-ring { border-style: dashed; opacity: 1; animation: drehen 2.4s linear infinite; }
-[data-zustand="spricht"] .g-ring { border-color: #9FC29A; box-shadow: 0 0 calc(var(--groesse) * .07) #9FC29A; opacity: 1; animation: atmen 1.8s ease-in-out infinite; }
-[data-zustand="alarm"] .g-ring { border-color: #FF5A3C; box-shadow: 0 0 calc(var(--groesse) * .09) #FF5A3C; opacity: 1; animation: atmen .9s ease-in-out infinite; }
-[data-zustand="alarm"] .g-zustand { color: var(--alarm); }
+[data-zustand="spricht"] .g-ring { opacity: 1; animation: atmen 1.8s ease-in-out infinite; }
+[data-zustand="alarm"] .g-ring { box-shadow: 0 0 calc(var(--groesse) * .1) var(--schein); opacity: 1; animation: atmen .9s ease-in-out infinite; }
+[data-zustand="alarm"] .g-zustand { color: #FF8A70; }
 
 @keyframes pegel { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.04); } }
 @keyframes drehen { to { transform: rotate(360deg); } }
 @keyframes atmen { 0%, 100% { opacity: .65; } 50% { opacity: 1; } }
 
-/* Untertitel */
-.g-untertitel { display: flex; flex-direction: column; gap: 22px; max-width: 34em; }
-.g-untertitel .wer { margin: 0 0 4px; font-size: 13px; font-weight: 700; color: var(--weich); }
-.g-ingrid .satz { margin: 0; font-size: clamp(16px, 2.6vh, 22px); line-height: 1.35; color: var(--braun); }
-.g-ingrid .label { margin: 8px 0 0; display: inline-block; font-size: 13px; font-weight: 700; padding: .3em .75em; border-radius: 99px; background: var(--salbei-hell); color: var(--salbei-tief); }
+/* Untertitel wie im Film: Ingrid klein, Navia groß, mittig unter dem Gerät */
+.g-untertitel { align-self: start; display: grid; justify-items: center; gap: 1.4vh; width: min(100%, 980px); min-height: 22vh; text-align: center; }
+.g-ingrid { display: grid; justify-items: center; gap: 8px; }
+.g-ingrid .satz { margin: 0; font-size: clamp(16px, 2.2vh, 20px); line-height: 1.4; color: var(--text-leise); max-width: 46em; }
+.g-ingrid .wer { color: var(--licht-ruhe); font-weight: 700; margin-right: .6em; }
+.g-ingrid .label { margin: 0; font-size: 12px; font-weight: 600; color: var(--text-leise); opacity: .75; font-variant-numeric: tabular-nums; }
 .g-ingrid .label:empty { display: none; }
-.g-ingrid .label[data-label="NOTFALL"] { background: var(--alarm); color: #fff; }
-.g-navia .satz { margin: 0; font-family: var(--serif); font-size: clamp(22px, 4vh, 38px); line-height: 1.2; text-wrap: pretty; }
-.g-untertitel .hinweis { margin: 0; font-size: 12px; color: var(--weich); }
+.g-ingrid .label[data-label="NOTFALL"] { opacity: 1; color: #fff; background: var(--alarm); padding: .3em .8em; border-radius: 99px; }
+.g-navia .satz { margin: 0; font-family: var(--serif); font-size: clamp(24px, 4.2vh, 42px); line-height: 1.22; color: var(--text-hell); text-wrap: balance; max-width: 26em; }
 
-/* Bühnen-Leiste: links Erinnerung, Mitte der große Internet-Schalter, rechts Neustart */
-.g-leiste { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 16px; padding: 14px 28px 26px; }
-.g-leiste .klein { justify-self: start; border: 1px solid var(--linie); background: var(--papier); border-radius: 99px; padding: .55em 1.1em; font-size: 14px; font-weight: 600; color: var(--braun); }
-.g-leiste .klein.leise { justify-self: end; background: none; border-color: transparent; color: var(--weich); text-decoration: underline; text-underline-offset: 3px; }
-
-/* Großer Schalter: Internet an/aus */
-.g-schalter {
-  display: inline-flex; align-items: center; gap: 20px; padding: 12px 36px 12px 14px;
-  border: 0; border-radius: 99px; background: var(--papier);
-  box-shadow: 0 10px 28px -12px rgba(67, 39, 18, .35), inset 0 0 0 1px var(--linie);
-  transition: background .25s, box-shadow .25s;
+/* Leiste unten: links Erinnerung, rechts der große Internet-Schalter */
+.g-leiste { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 10px 32px 28px; }
+.g-erinnerung {
+  display: inline-flex; align-items: center; gap: .6em; border: 1px solid rgba(244, 238, 227, .18); background: rgba(244, 238, 227, .04);
+  border-radius: 99px; padding: .7em 1.2em; font-size: 15px; font-weight: 600; color: var(--text-hell);
 }
-.g-schalter .spur { position: relative; width: 100px; height: 56px; border-radius: 99px; background: var(--salbei-tief); transition: background .25s; flex: none; }
-.g-schalter .griff { position: absolute; top: 6px; left: 50px; width: 44px; height: 44px; border-radius: 50%; background: var(--papier); box-shadow: 0 2px 6px rgba(0, 0, 0, .25); transition: left .25s; }
-.g-schalter .text { display: grid; text-align: left; line-height: 1.1; }
-.g-schalter .text b { font-size: 26px; font-weight: 700; color: var(--braun); }
-.g-schalter .text small { font-size: 17px; font-weight: 600; color: var(--salbei-tief); }
-.g-schalter[aria-checked="false"] { background: #F6E4D5; box-shadow: 0 10px 28px -12px rgba(150, 89, 35, .55), inset 0 0 0 2px var(--rost); }
-.g-schalter[aria-checked="false"] .spur { background: var(--rost); }
-.g-schalter[aria-checked="false"] .griff { left: 6px; }
-.g-schalter[aria-checked="false"] .text small { color: var(--rost); }
+.g-erinnerung::before {
+  content: ""; width: 1.1em; height: 1.1em; background: var(--licht-ruhe);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9'/%3E%3Cpath d='M10.3 21a1.94 1.94 0 0 0 3.4 0'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9'/%3E%3Cpath d='M10.3 21a1.94 1.94 0 0 0 3.4 0'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+.g-erinnerung:hover { background: rgba(244, 238, 227, .09); }
 
-/* Ohne Internet: großes Schild oben in der Mitte */
+/* Großer Schalter: Internet an/aus. Wie ein echter Kippschalter mit Lämpchen. */
+.g-schalter {
+  display: inline-flex; align-items: center; gap: 22px; padding: 14px 14px 14px 28px;
+  border: 1px solid rgba(244, 238, 227, .14); border-radius: 99px; background: rgba(0, 0, 0, .25);
+  color: var(--text-hell); transition: background .3s, border-color .3s;
+}
+.g-schalter .text { display: grid; text-align: right; line-height: 1.1; }
+.g-schalter .text b { font-size: 26px; font-weight: 700; }
+.g-schalter .text small { font-size: 16px; font-weight: 600; color: #9FC29A; }
+.g-schalter .spur { position: relative; width: 104px; height: 58px; border-radius: 99px; background: #55664F; box-shadow: inset 0 2px 6px rgba(0, 0, 0, .35); transition: background .3s; flex: none; }
+.g-schalter .griff { position: absolute; top: 6px; left: 52px; width: 46px; height: 46px; border-radius: 50%; background: radial-gradient(circle at 40% 35%, #FFF8EA, #E2D4BA); box-shadow: 0 3px 8px rgba(0, 0, 0, .4); transition: left .25s; }
+.g-schalter[aria-checked="false"] { background: rgba(199, 123, 69, .16); border-color: #C77B45; }
+.g-schalter[aria-checked="false"] .spur { background: #8A4F22; }
+.g-schalter[aria-checked="false"] .griff { left: 6px; }
+.g-schalter[aria-checked="false"] .text small { color: #E6A274; }
+
+/* Ohne Internet: Schild oben in der Mitte, der Raum wird etwas kühler */
 .g-offline-schild {
-  position: absolute; left: 50%; top: 14px; transform: translate(-50%, -12px); margin: 0;
-  display: flex; align-items: center; gap: 14px; padding: 12px 26px 12px 18px; border-radius: 99px;
-  background: var(--braun); color: var(--creme); box-shadow: 0 14px 30px -14px rgba(67, 39, 18, .6);
+  position: absolute; left: 50%; top: 18px; transform: translate(-50%, -12px); margin: 0;
+  display: flex; align-items: center; gap: 16px; padding: 14px 28px 14px 20px; border-radius: 18px;
+  background: rgba(30, 21, 32, .85); border: 1px solid #C77B45; color: var(--text-hell);
   opacity: 0; visibility: hidden; transition: opacity .3s, transform .3s, visibility 0s .3s;
 }
-.g-offline-schild svg { width: 30px; height: 30px; fill: none; stroke: #F0B482; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
-.g-offline-schild span { display: grid; line-height: 1.2; }
-.g-offline-schild b { font-size: 20px; }
-.g-offline-schild small { font-size: 14px; color: #E9DCC6; }
+.g-offline-schild svg { width: 34px; height: 34px; fill: none; stroke: #E6A274; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.g-offline-schild span { display: grid; line-height: 1.25; text-align: left; }
+.g-offline-schild b { font-family: var(--serif); font-size: 26px; }
+.g-offline-schild small { font-size: 15px; color: var(--text-leise); }
 .offline .g-offline-schild { opacity: 1; visibility: visible; transform: translate(-50%, 0); transition: opacity .3s, transform .3s; }
-.offline.geraet { background: #EFE8DB; }
+.offline.geraet { --nacht: #18141C; --nacht-2: #231D27; }
 
 @media (max-width: 900px) {
-  .g-mitte { grid-template-columns: 1fr; padding-top: 12px; }
-  .g-leiste { grid-template-columns: 1fr; justify-items: center; }
-  .g-leiste .klein, .g-leiste .klein.leise { justify-self: center; }
+  .g-leiste { flex-direction: column; }
+  .g-offline-schild { position: static; transform: none; }
 }
 
 /* =========================================================
    Demo: Gerät links, Handy rechts
    ========================================================= */
-.demo { height: 100vh; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 24px; padding: 20px; background: #EDE6D8; overflow: hidden; }
+.demo { height: 100vh; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 28px; padding: 20px 28px 20px 20px; background: #130E14; overflow: hidden; }
 .demo iframe { border: 0; display: block; }
-.d-geraet { border-radius: 22px; overflow: hidden; background: var(--creme); box-shadow: 0 10px 30px rgba(67, 39, 18, .12); }
+.d-geraet { border-radius: 22px; overflow: hidden; background: #1E1520; box-shadow: 0 0 0 1px rgba(255, 255, 255, .06); }
 .d-geraet iframe { width: 100%; height: 100%; }
-.d-handy { align-self: center; width: 380px; height: min(800px, calc(100vh - 40px)); padding: 12px; border-radius: 48px; background: #1F1A17; box-shadow: 0 20px 50px rgba(0, 0, 0, .3); }
+.d-handy { align-self: center; width: 380px; height: min(800px, calc(100vh - 40px)); padding: 12px; border-radius: 48px; background: #0B080B; box-shadow: 0 0 0 1px rgba(255, 255, 255, .12), 0 30px 60px rgba(0, 0, 0, .6); }
 .d-handy iframe { width: 100%; height: 100%; border-radius: 36px; background: var(--creme); }
 
 @media (prefers-reduced-motion: reduce) {

@@ -7,14 +7,16 @@
   <link rel="icon" href="/img/favicon.png">
   <link rel="stylesheet" href="/css/navia.css">
 </head>
+<!-- Bühnen-Ansicht: Abend bei Ingrid. Navia ist das einzige Licht im Raum, das Licht folgt ihrem Zustand. -->
 <body class="geraet" data-zustand="ruhe">
   <header class="g-kopf">
-    <img class="g-marke" src="/img/navia-wortmarke-salbei.png" alt="Navia">
+    <img class="g-marke" src="/img/navia-wortmarke-creme.png" alt="Navia">
     <!-- Erscheint nur ohne Internet: groß sichtbar für die Bühne -->
     <p class="g-offline-schild" id="offlineSchild" role="status">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 2l20 20M8.5 16.5a5 5 0 0 1 7 0M5 13a10 10 0 0 1 5.17-2.69M19 13a10 10 0 0 0-2.3-1.6M2 8.82a15 15 0 0 1 4.17-2.65M22 8.82A15 15 0 0 0 11 4.34M12 20h.01"/></svg>
       <span><b id="offlineTitel"></b><small id="offlineText"></small></span>
     </p>
+    <button type="button" id="bNeu" class="g-neu"></button>
   </header>
 
   <main class="g-mitte">
@@ -30,28 +32,26 @@
       <p class="g-zustand" id="zustandText">Press to talk</p>
     </section>
 
-    <!-- Untertitel: nur für die Demo -->
+    <!-- Was gesagt wird, wie Untertitel im Film -->
     <section class="g-untertitel" aria-live="polite">
       <div class="g-ingrid" id="ingrid" hidden>
-        <p class="wer">Ingrid</p>
-        <p class="satz" id="ingridText"></p>
+        <p class="satz"><span class="wer">Ingrid</span><span id="ingridText"></span></p>
         <p class="label" id="label"></p>
       </div>
       <div class="g-navia">
-        <p class="wer">Navia</p>
+        <p class="wer nur-vorlesen">Navia</p>
         <p class="satz" id="naviaText"></p>
       </div>
     </section>
   </main>
 
   <footer class="g-leiste" id="leiste">
-    <button type="button" id="bErinnerung" class="klein"></button>
+    <button type="button" id="bErinnerung" class="g-erinnerung"></button>
     <!-- Großer Schalter für die Bühne: Internet an/aus (simuliert) -->
     <button type="button" id="bInternet" class="g-schalter" role="switch" aria-checked="true">
-      <span class="spur"><span class="griff"></span></span>
       <span class="text"><b id="internetTitel"></b><small id="internetZustand"></small></span>
+      <span class="spur"><span class="griff"></span></span>
     </button>
-    <button type="button" id="bNeu" class="klein leise"></button>
   </footer>
 
   <script src="/js/gemeinsam.js"></script>
