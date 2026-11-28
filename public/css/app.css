@@ -257,23 +257,30 @@ body[data-ampel="notfall"] .wort { color: var(--alarm); }
 .profil input:focus, .profil textarea:focus { outline: none; border-color: var(--rost); }
 .abmelden { display: block; margin: 22px auto 0; border: 0; background: none; color: var(--alarm); font-weight: 700; padding: 12px; }
 
-/* ---------- Leiste unten ---------- */
+/* ---------- Leiste unten: zwei weiße, schwebende Kapseln ---------- */
+.nur-vorlesen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .leiste {
-  position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); z-index: 10;
-  display: grid; grid-template-columns: 1fr 1fr 64px 1fr; align-items: center; width: min(360px, calc(100% - 32px));
-  padding: 7px; border-radius: 999px; background: rgba(46, 26, 40, .94); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
-  box-shadow: 0 16px 40px rgba(46, 26, 40, .28);
+  position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 10;
+  display: flex; align-items: center; gap: 10px;
 }
-.leiste button { display: grid; justify-items: center; gap: 2px; border: 0; background: none; color: rgba(248, 244, 236, .55); padding: 8px 0; font-family: var(--zahl); font-size: 12px; font-weight: 700; border-radius: 999px; transition: color .25s, background .25s; }
-.leiste button svg { width: 21px; height: 21px; }
-.leiste button.aktiv { color: var(--creme); background: rgba(248, 244, 236, .1); }
+.leiste-anruf, .leiste-mitte {
+  background: rgba(255, 253, 248, .92); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(67, 39, 18, .06); box-shadow: 0 10px 30px rgba(46, 26, 40, .14), 0 2px 6px rgba(46, 26, 40, .06);
+}
 .leiste-anruf {
-  width: 54px; height: 54px; justify-self: center; display: grid; place-items: center; border-radius: 50%;
-  background: var(--salbei); color: var(--pflaume); transition: transform .2s var(--weg), background .4s;
+  width: 60px; height: 60px; border-radius: 50%; display: grid; place-items: center; color: var(--salbei-tief);
+  transition: transform .2s var(--weg), background .4s, color .4s;
 }
 .leiste-anruf:active { transform: scale(.94); }
-.leiste-anruf svg { width: 22px; height: 22px; }
-body[data-ampel="notfall"] .leiste-anruf { background: var(--alarm); color: #fff; animation: rufen 1.6s ease-out infinite; }
+.leiste-anruf svg { width: 23px; height: 23px; }
+body[data-ampel="notfall"] .leiste-anruf { background: var(--alarm); color: #fff; border-color: transparent; animation: rufen 1.6s ease-out infinite; }
+.leiste-mitte { display: flex; gap: 4px; padding: 6px; border-radius: 999px; }
+.leiste-mitte button {
+  width: 50px; height: 48px; display: grid; place-items: center; border: 0; border-radius: 999px; background: none;
+  color: rgba(67, 39, 18, .45); transition: color .25s, background .25s;
+}
+.leiste-mitte button svg { width: 22px; height: 22px; }
+.leiste-mitte button.aktiv { color: var(--braun); background: rgba(67, 39, 18, .07); }
 
 /* ---------- Auftritt beim Öffnen (einmal, gestaffelt) ---------- */
 .app.auftritt [data-auf] { animation: auf .8s var(--weg) both; animation-delay: calc(var(--i, 0) * 80ms); }
@@ -281,7 +288,7 @@ body[data-ampel="notfall"] .leiste-anruf { background: var(--alarm); color: #fff
 .app.auftritt .blatt[data-auf] { animation-name: blattAuf; animation-duration: 1s; }
 @keyframes blattAuf { from { transform: translateY(60px); opacity: 0; } }
 .app.auftritt .leiste { animation: leisteAuf .9s var(--weg) .5s both; }
-@keyframes leisteAuf { from { transform: translate(-50%, 120%); } }
+@keyframes leisteAuf { from { transform: translate(-50%, 140%); } }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }

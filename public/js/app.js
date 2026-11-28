@@ -74,7 +74,7 @@ function zeigeAnsicht(name) {
   $('ansichtHeute').hidden = name !== 'heute';
   $('ansichtNavia').hidden = name !== 'navia';
   $('ansichtEinstellungen').hidden = name !== 'einstellungen';
-  for (const knopf of document.querySelectorAll('.leiste button')) knopf.classList.toggle('aktiv', knopf.dataset.ziel === name);
+  for (const knopf of document.querySelectorAll('.leiste-mitte button')) knopf.classList.toggle('aktiv', knopf.dataset.ziel === name);
   // Das 3D-Modell wandert mit in die Ansicht
   if (ausstellung && name !== 'einstellungen') ausstellung.zeigeIn($(name === 'navia' ? 'ausstellungNavia' : 'ausstellungHeute'));
   if (name === 'navia') { vorschau = profil?.farbe || stand?.geraet?.farbe; zeigeFarben(); }
@@ -82,7 +82,7 @@ function zeigeAnsicht(name) {
   window.scrollTo({ top: 0 });
 }
 
-for (const knopf of document.querySelectorAll('.leiste button')) knopf.addEventListener('click', () => zeigeAnsicht(knopf.dataset.ziel));
+for (const knopf of document.querySelectorAll('.leiste-mitte button')) knopf.addEventListener('click', () => zeigeAnsicht(knopf.dataset.ziel));
 $('zuEinstellungen').addEventListener('click', () => zeigeAnsicht('einstellungen'));
 
 // ---------- Anmelden ----------
