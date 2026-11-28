@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Navia</title>
+  <link rel="icon" href="/img/favicon.png">
+  <link rel="stylesheet" href="/css/navia.css">
+</head>
+<body class="geraet" data-zustand="ruhe">
+  <header class="g-kopf">
+    <img class="g-marke" src="/img/navia-wortmarke-braun.png" alt="Navia">
+    <p class="g-netz" id="netz"><span class="punkt"></span><span id="netzText">Mit Internet</span></p>
+  </header>
+
+  <main class="g-mitte">
+    <section class="g-uhr" aria-live="off">
+      <p class="zeit" id="uhrzeit">--:--</p>
+      <p class="datum" id="datum"></p>
+    </section>
+
+    <figure class="g-falter" aria-hidden="true">
+      <img src="/img/navia-schmetterling.png" alt="">
+    </figure>
+  </main>
+
+  <section class="g-untertitel" aria-live="polite">
+    <p class="du" id="duText"></p>
+    <p class="navia" id="naviaText">Tipp auf den Knopf und sprich mit mir.</p>
+  </section>
+
+  <footer class="g-fuss">
+    <button class="g-knopf" id="knopf" type="button">
+      <span class="ring"></span>
+      <span class="beschriftung" id="knopfText">Sprechen</span>
+    </button>
+    <form class="g-tippen" id="tippen" hidden>
+      <input id="tippenFeld" type="text" autocomplete="off" placeholder="Satz eintippen">
+    </form>
+  </footer>
+
+  <script src="/js/aufnahme.js"></script>
+  <script src="/js/navia.js"></script>
+</body>
+</html>

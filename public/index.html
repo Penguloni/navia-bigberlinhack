@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Navia Demo</title>
+  <link rel="icon" href="/img/favicon.png">
+  <link rel="stylesheet" href="/css/navia.css">
+</head>
+<body class="demo">
+  <header class="d-kopf">
+    <img class="d-marke" src="/img/navia-wortmarke-braun.png" alt="Navia">
+    <nav class="d-steuer" aria-label="Demo-Steuerung">
+      <button type="button" id="wlan" aria-pressed="false">WLAN aus</button>
+      <button type="button" id="erinnern">Tablette: Erinnerung</button>
+      <button type="button" id="spulen">+30 Minuten</button>
+      <button type="button" id="neu" class="leise">Neu starten</button>
+    </nav>
+  </header>
+
+  <main class="d-buehne">
+    <figure class="d-tablet">
+      <iframe id="geraet" src="/navia" title="Navias Gerät bei Ingrid" allow="microphone; autoplay"></iframe>
+      <figcaption>Bei Ingrid zu Hause</figcaption>
+    </figure>
+
+    <aside class="d-mitte">
+      <form id="satzForm" class="d-satz">
+        <label for="satz">Ingrid sagt …</label>
+        <input id="satz" type="text" autocomplete="off" placeholder="ich bin im Bad hingefallen">
+      </form>
+      <ul class="d-vorschlaege" id="vorschlaege">
+        <li><button type="button">Wie wird das Wetter morgen in Berlin?</button></li>
+        <li><button type="button">so meine Blutdrucktablette hab ich genommen</button></li>
+        <li><button type="button">ich bin vor Lachen fast vom Stuhl gefallen</button></li>
+        <li><button type="button">ich komm vom Boden nicht mehr hoch</button></li>
+      </ul>
+      <div class="d-erkannt" id="erkannt" aria-live="polite">
+        <p class="d-erkannt-titel">Auf dem Gerät erkannt</p>
+        <p class="d-label" id="label">–</p>
+        <p class="d-quelle" id="quelle"></p>
+      </div>
+      <ul class="d-dienste" id="dienste"></ul>
+    </aside>
+
+    <figure class="d-telefon">
+      <iframe id="familie" src="/app" title="Familien-App von Anna"></iframe>
+      <figcaption>Auf Annas Handy</figcaption>
+    </figure>
+  </main>
+
+  <script src="/js/demo.js"></script>
+</body>
+</html>
