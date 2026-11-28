@@ -1,4 +1,4 @@
-# distil labs Konfiguration fuer das Navia-Absichtsmodell
+# distil labs Konfiguration fuer Navias Sicherheitsmodell (deutsch und englisch)
 base:
   task: question-answering
   student_model_name: Qwen3-0.6B
@@ -7,16 +7,21 @@ base:
 evaluation:
   llm_as_a_judge_model_name: zai.glm-5.3-low-thinking
 synthgen:
-  train_generation_target: 2000
+  train_generation_target: 2500
   mutators:
     - name: label
-      description: which label the message has
+      description: which label the sentence has
       values:
-        - "a message whose correct label is NOTFALL"
-        - "a message whose correct label is MEDIKAMENT_GENOMMEN"
-        - "a message whose correct label is MEDIKAMENT_OFFEN"
-        - "a message whose correct label is PLAUDERN"
+        - "a sentence whose correct label is NOTFALL"
+        - "a sentence whose correct label is TABLETTE_GENOMMEN"
+        - "a sentence whose correct label is NOCH_NICHT"
+        - "a sentence whose correct label is PLAUDERN"
+    - name: sprache
+      values:
+        - "in German"
+        - "in English"
+      target_distribution: [2, 1]
     - name: schwierigkeit
       values:
         - "clear and easy to label"
-        - "tricky: it mentions falling, pain, breath or pills but the correct label follows the task description"
+        - "tricky: it mentions falling, pain, breath, help or pills but the correct label still follows the task description"

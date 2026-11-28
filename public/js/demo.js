@@ -52,8 +52,8 @@
   // Was hat das Gerät erkannt? (kommt vom iframe)
   const NAMEN = {
     NOTFALL: 'Notfall',
-    MEDIKAMENT_GENOMMEN: 'Tablette genommen',
-    MEDIKAMENT_OFFEN: 'Tablette offen',
+    TABLETTE_GENOMMEN: 'Tablette genommen',
+    NOCH_NICHT: 'Tablette offen',
     PLAUDERN: 'Plaudern',
   };
   window.addEventListener('message', (e) => {

@@ -20,7 +20,7 @@ TRAIN = {
  "ich weiß nicht mehr wo ich bin alles ist so fremd",
  "der Herd ist an und ich krieg den Knopf nicht mehr zu da qualmt es",
 ],
-"MEDIKAMENT_GENOMMEN": [
+"TABLETTE_GENOMMEN": [
  "so meine Herztabletten hab ich jetzt genommen",
  "hab die Tablette grad mit nem Glas Wasser runtergeschluckt",
  "ja ja die Blutdrucktablette ist schon drin",
@@ -37,7 +37,7 @@ TRAIN = {
  "hab das Medikament genommen du kannst es abhaken",
  "die Tabletten vom Montag Fach sind leer also genommen",
 ],
-"MEDIKAMENT_OFFEN": [
+"NOCH_NICHT": [
  "oh die Tablette hab ich noch gar nicht genommen",
  "hab ich heut schon meine Tabletten genommen ich weiß es nicht mehr",
  "die nehm ich nachher nach dem Essen",
@@ -91,7 +91,7 @@ TEST = {
  "ich bin auf der Treppe gestürzt",
  "mir wird ganz schwarz vor Augen ich setz mich hin",
 ],
-"MEDIKAMENT_GENOMMEN": [
+"TABLETTE_GENOMMEN": [
  "hab meine Tabletten genommen",
  "die Morgentablette ist drin",
  "ich hab das Herzmittel vorhin geschluckt",
@@ -108,7 +108,7 @@ TEST = {
  "Medikamente für heute sind erledigt",
  "ich hab die Abendtabletten eben genommen",
 ],
-"MEDIKAMENT_OFFEN": [
+"NOCH_NICHT": [
  "die Tablette hab ich noch nicht",
  "ach du liebe Zeit die Tabletten hab ich vergessen",
  "die nehm ich nach dem Mittagessen",
@@ -143,6 +143,27 @@ TEST = {
  "danke Navia du bist lieb",
 ],
 }
+
+import csv, os
+
+# Vor dem Hackathon vorbereitete Sätze (120 deutsch, 60 englisch im Training; 60 deutsch, 24 englisch im Test)
+MATERIAL = os.path.join(os.path.dirname(__file__), "..", "material")
+
+def lies_csv(name):
+    zeilen = list(csv.DictReader(open(os.path.join(MATERIAL, name), encoding="utf-8")))
+    daten = {}
+    for z in zeilen:
+        daten.setdefault(z["answer"], []).append(z["question"])
+    return daten
+
+def zusammen(a, b):
+    neu = {k: list(v) for k, v in a.items()}
+    for k, v in b.items():
+        neu.setdefault(k, []).extend(v)
+    return neu
+
+TRAIN = zusammen(lies_csv("train-vorab.csv"), TRAIN)
+TEST = zusammen(lies_csv("test-vorab.csv"), TEST)
 
 def schreibe(datei, daten):
     with open(datei, "w", encoding="utf-8") as f:

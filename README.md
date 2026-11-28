@@ -28,8 +28,8 @@ Track: **Going Offline (distil labs)**. Side challenges: Gemini, Gradium, Tavily
  Intent model on the device  ──(local, offline, trained with distil labs, runs in Ollama)
      │
      ├── NOTFALL ─────────────► Vonage SMS to Anna (queued while offline)
-     ├── MEDIKAMENT_GENOMMEN ─► status "pill taken"
-     ├── MEDIKAMENT_OFFEN ────► reminder in 30 minutes
+     ├── TABLETTE_GENOMMEN ─► status "pill taken"
+     ├── NOCH_NICHT ────► reminder in 30 minutes
      └── PLAUDERN ────────────► Gemini reply (+ Tavily search) ──► Gradium text-to-speech
                                                                    
  Anna's app: login with SMS code (Vonage Verify 2FA), live status via server-sent events.
@@ -40,7 +40,7 @@ Track: **Going Offline (distil labs)**. Side challenges: Gemini, Gradium, Tavily
 
 The emergency check is a small model that runs on the device, so it works without internet.
 
-- **Task:** classify one spoken German sentence from an older person into `NOTFALL`, `MEDIKAMENT_GENOMMEN`, `MEDIKAMENT_OFFEN` or `PLAUDERN`.
+- **Task:** classify one spoken German sentence from an older person into `NOTFALL`, `TABLETTE_GENOMMEN`, `NOCH_NICHT` or `PLAUDERN`.
 - **Student:** `Qwen3-0.6B`, fine-tuned on the distil labs platform. **Teacher:** `zai.glm-5.3-flash-low-thinking`.
 - **Data:** 60 hand-written seed sentences (`distil/train.jsonl`), expanded by distil labs synthetic data generation. 60 **held-out** test sentences (`distil/test.jsonl`, 15 emergencies) that were never used for training, with hard cases like old falls, other people's emergencies and idioms.
 - **Run locally:** the trained adapter is converted to GGUF and served with Ollama on the laptop.

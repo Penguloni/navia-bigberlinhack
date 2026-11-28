@@ -197,12 +197,12 @@ async function verarbeiteSatz(text) {
     const gemeldet = await notfallMelden();
     // Ehrlich bleiben: nur "Bescheid gegeben" sagen, wenn die SMS wirklich raus ist
     antwort = gemeldet ? satz('notfallOnline') : netz.istOffline() ? satz('notfallOffline') : satz('notfallVersuch');
-  } else if (erkannt.label === 'MEDIKAMENT_GENOMMEN') {
+  } else if (erkannt.label === 'TABLETTE_GENOMMEN') {
     speicher.aendereStatus((s) => { s.medikament.zustand = 'genommen'; s.medikament.zeit = new Date().toISOString(); });
     speicher.ereignis('medikament_genommen', `${speicher.holeProfil().medikament} genommen`);
     statusVerteilen();
     antwort = satz('genommen');
-  } else if (erkannt.label === 'MEDIKAMENT_OFFEN') {
+  } else if (erkannt.label === 'NOCH_NICHT') {
     speicher.aendereStatus((s) => { if (s.medikament.zustand !== 'genommen') s.medikament.zustand = 'spaeter'; });
     statusVerteilen();
     antwort = satz('offen');
