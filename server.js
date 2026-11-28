@@ -214,6 +214,10 @@ async function fuelleTonCache() {
   return neu;
 }
 
+// Alle 10 Minuten nachfüllen, was noch fehlt (z.B. nachdem das Gradium-Guthaben wieder aufgeladen wurde).
+// Kostet nichts, wenn schon alles im Vorrat ist.
+setInterval(() => { if (!gradium.guthabenLeer()) fuelleTonCache().catch(() => {}); }, 10 * 60 * 1000);
+
 function merkeTon(sitzung) {
   const id = crypto.randomBytes(8).toString('hex');
   tonSitzungen.set(id, sitzung);
