@@ -1,0 +1,290 @@
+<!doctype html>
+<html lang="en" translate="no" class="notranslate">
+<head>
+<meta charset="utf-8">
+<meta name="google" content="notranslate">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Navia Pitch</title>
+<link rel="artifact-thumbnail" href="thumb.jpg">
+<link rel="icon" href="assets/logo/neu/favicon.png">
+<link rel="stylesheet" href="farben.css">
+<link rel="stylesheet" href="deck.css">
+<link rel="stylesheet" href="marke.css">
+<link rel="stylesheet" href="schrift.css">
+<!-- Navia im Browser: Demo-Folie läuft auch ohne gestartete App (im Artefakt mit Claude) -->
+<script src="livedemo/engine.js"></script>
+</head>
+<body class="m11">
+<div id="buehne">
+  <div class="hintergrund" aria-hidden="true"><i></i><i></i><i></i></div>
+
+  <!-- 1 START: erstes Bild des neuen Films, Logo und Startknopf -->
+  <section class="folie folie-video m-start" data-name="start">
+    <video id="intro" playsinline preload="auto"><source src="video/navia-film-v11.mp4" type="video/mp4"><source src="../video/navia-film-v11.mp4" type="video/mp4"><source src="video/navia-intro-en.mp4" type="video/mp4"></video>
+    <div class="start-overlay" id="startOverlay">
+      <img class="m-poster" src="assets/v11/film-start.jpg" alt="">
+      <div class="m-start-marke">
+        <img class="m-zeichen" src="assets/logo/neu/navia-schmetterling.png" alt="">
+        <img class="m-wort" src="assets/logo/neu/navia-wortmarke-salbei.png" alt="Navia">
+        <button class="m-play" id="startKnopf" aria-label="Play film">
+          <svg viewBox="0 0 24 24" width="46" height="46" aria-hidden="true"><path d="M8.5 5.5v13l10.5-6.5z" fill="currentColor"/></svg>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================
+       HAUPTTEIL v11 (27.11.2026): Markenfarben Salbei, Rost, Creme, Dunkelbraun.
+       Echte Fotos im Dokumentarfilm-Stil, keine Platzhalter, keine Hinweistexte.
+       Stil: marke.css. Texte: texte-v11.js (Schlüssel m.*).
+       ============================================================ -->
+
+  <!-- 2 PROBLEM: Opa allein am Fenster, rechts die Zahlen -->
+  <section class="folie m-folie" data-name="problem">
+    <figure class="m-foto m-links"><img src="assets/v11/opa.jpg" alt="An elderly man sits alone by his window"></figure>
+    <div class="m-rechts">
+      <div class="m-drei a" aria-hidden="true"><i class="allein"><svg viewBox="0 0 40 56" aria-hidden="true"><circle cx="20" cy="12" r="10"/><path d="M2 56v-8a18 18 0 0 1 36 0v8z"/></svg></i><i><svg viewBox="0 0 40 56" aria-hidden="true"><circle cx="20" cy="12" r="10"/><path d="M2 56v-8a18 18 0 0 1 36 0v8z"/></svg></i><i><svg viewBox="0 0 40 56" aria-hidden="true"><circle cx="20" cy="12" r="10"/><path d="M2 56v-8a18 18 0 0 1 36 0v8z"/></svg></i></div>
+      <h1 class="m-titel a" data-t="m.problem.titel"></h1>
+      <div class="m-fakten">
+        <div class="a"><b><span class="zaehler" data-z="problem.z2">56</span>&nbsp;%</b><p data-t="m.problem.z1.d"></p></div>
+        <div class="a"><b><span class="zaehler" data-z="problem.z3">871,000</span></b><p data-t="m.problem.z2.d"></p></div>
+      </div>
+      <p class="m-lead a" data-t="m.problem.lead"></p>
+      <p class="m-quelle" data-t="m.problem.quelle"></p>
+    </div>
+  </section>
+
+  <!-- 3 LÖSUNG: Navia in sechs Farben, darunter was Navia tut -->
+  <section class="folie m-folie" data-name="loesung">
+    <figure class="m-band"><img src="assets/v11/reihe.jpg" alt="Navia in six colours"></figure>
+    <div class="m-loesung">
+      <div class="m-loesung-kopf">
+        <h1 class="m-titel a" data-t="m.loesung.titel"></h1>
+        <p class="m-preis a" data-t="m.loesung.preis"></p>
+      </div>
+      <ul class="m-kann">
+        <li class="a"><i data-icon="message-circle-heart"></i><b data-t="m.loesung.k1"></b></li>
+        <li class="a"><i data-icon="pill"></i><b data-t="m.loesung.k2"></b></li>
+        <li class="alarm a"><i data-icon="phone-call"></i><b data-t="m.loesung.k3"></b></li>
+        <li class="a"><i data-icon="smartphone"></i><b data-t="m.loesung.k4"></b></li>
+      </ul>
+    </div>
+    <!-- Für deck.js (Farbwahl, Wand): unsichtbar, damit nichts bricht -->
+    <div hidden>
+      <div id="geraetBuehne"><div id="geraetKreis"></div><img id="geraetBild" alt=""><img id="wandBild" alt=""></div>
+      <div id="farbpunkte"></div><span id="farbname"></span><button id="wandKnopf"></button>
+    </div>
+    <footer class="m-fuss"><img src="assets/logo/neu/navia-wortmarke-salbei.png" alt="Navia"><span>3</span></footer>
+  </section>
+
+  <!-- 4 FAMILIEN-APP: Anna links, drei echte Screens auf Salbei -->
+  <section class="folie m-folie m-salbei" data-name="screens">
+    <figure class="m-foto m-anna"><img src="assets/v11/anna.jpg" alt="Anna looks at her phone and smiles"></figure>
+    <div class="m-app">
+      <h1 class="m-titel a" data-t="m.app.titel"></h1>
+      <div class="m-handys">
+        <figure class="h1"><div class="m-handy"><img src="assets/screens/2-alles-gut.jpg" alt=""></div><figcaption data-t="m.app.c1"></figcaption></figure>
+        <figure class="h2"><div class="m-handy"><img src="assets/screens/3-tablette-offen.jpg" alt=""></div><figcaption data-t="m.app.c2"></figcaption></figure>
+        <figure class="alarm h3"><div class="m-handy"><img src="assets/screens/4-notfall.jpg" alt=""></div><figcaption data-t="m.app.c3"></figcaption></figure>
+      </div>
+    </div>
+    <footer class="m-fuss"><img src="assets/logo/neu/navia-wortmarke-salbei.png" alt="Navia"><span>4</span></footer>
+  </section>
+
+  <!-- 5 LIVE-DEMO: die ganze Folie ist localhost:3333/demo. Ohne App (oder im Artefakt) ein echtes Bild der Demo. -->
+  <section class="folie folie-demo demo-voll m-folie" data-name="demo">
+    <div class="demo-rahmen" id="demoRahmen">
+      <iframe id="frameDemo" title="Navia live demo" allow="microphone; autoplay; fullscreen"></iframe>
+      <div class="demo-aus" id="demoAus">
+        <img class="demo-bild" src="assets/film/demo-live.jpg" alt="The Navia live demo: Ingrid talks to Navia, Anna’s phone turns red">
+        <div class="m-demo-schild"><b data-t="m.demo.titel"></b><p data-t="m.demo.d"></p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6 SO FUNKTIONIERT NAVIA (v11.4): vier Stationen mit Symbolen, fast ohne Text -->
+  <section class="folie m-folie" data-name="technik">
+    <h1 class="m-titel m-oben a" data-t="m.tech.titel"></h1>
+    <!-- Ablauf von links nach rechts: Ingrid redet, das Gerät prüft auf Notfall, die Cloud antwortet, Anna sieht den Status -->
+    <div class="m-fluss">
+      <div class="st a"><span class="kreis"><i data-icon="mic"></i></span><b data-t="m.tech.s1"></b></div>
+      <span class="pf a"><i data-icon="arrow-right"></i></span>
+      <div class="st geraet a"><span class="kreis foto"><img src="assets/v11/einzel.jpg" alt=""></span><b data-t="m.tech.s2"></b><em data-t="m.tech.s2b"></em><div class="logos"><img data-logo="distil" alt="distil labs"></div></div>
+      <span class="pf a"><i data-icon="arrow-right"></i></span>
+      <div class="st a"><span class="kreis"><i data-icon="cloud"></i></span><b data-t="m.tech.s3"></b><em data-t="m.tech.s3b"></em><div class="logos"><img data-logo="gradium" alt="Gradium"><span class="mit-name"><img data-logo="gemini" alt=""><b>Gemini</b></span><span class="mit-name"><img data-logo="tavily" alt=""><b>Tavily</b></span></div></div>
+      <span class="pf a"><i data-icon="arrow-right"></i></span>
+      <div class="st a"><span class="kreis"><i data-icon="smartphone"></i></span><b data-t="m.tech.s4"></b><em data-t="m.tech.s4b"></em><div class="logos"><span class="mit-name"><img data-logo="vonage" alt=""><b>Vonage</b></span><span class="mit-name"><img data-logo="clickhouse" alt=""><b>ClickHouse</b></span></div></div>
+    </div>
+    <p class="m-quelle m-unten" data-t="m.tech.fuss"></p>
+    <footer class="m-fuss"><img src="assets/logo/neu/navia-wortmarke-salbei.png" alt="Navia"><span>6</span></footer>
+  </section>
+
+  <!-- 7 OFFLINE (v11.4): eine Szene in vier Bildern, darunter 15 Punkte aus unserem Test -->
+  <section class="folie m-folie" data-name="offline">
+    <h1 class="m-titel m-oben a" data-t="m.off.titel"></h1>
+    <!-- Eine Szene in vier Bildern statt Fließtext -->
+    <div class="m-szene">
+      <div class="sz a"><span class="kreis rost"><i data-icon="wifi-off"></i></span><b data-t="m.off.s1"></b></div>
+      <span class="pf a"><i data-icon="arrow-right"></i></span>
+      <div class="sz a"><q class="blase" data-t="m.off.s2"></q></div>
+      <span class="pf a"><i data-icon="arrow-right"></i></span>
+      <div class="sz a"><span class="kreis foto"><img src="assets/v11/einzel.jpg" alt=""><span class="alarm"><i data-icon="siren"></i></span></span><b data-t="m.off.s3"></b></div>
+      <span class="pf a"><i data-icon="arrow-right"></i></span>
+      <div class="sz a"><span class="kreis salbei"><i data-icon="phone-call"></i></span><b data-t="m.off.s4"></b></div>
+    </div>
+    <!-- Ehrliche Ausgangslage: 15 Notfälle, 11 hat die Wortliste übersehen. Messung vom Hackathon erscheint rechts, sobald daten.js gefüllt ist -->
+    <div class="m-off-unten">
+      <div class="m-punkte a"><div class="reihe"><i class="p weg"><i data-icon="x"></i></i><i class="p weg"><i data-icon="x"></i></i><i class="p weg"><i data-icon="x"></i></i><i class="p weg"><i data-icon="x"></i></i><i class="p weg"><i data-icon="x"></i></i><i class="p weg"><i data-icon="x"></i></i><i class="p weg"><i data-icon="x"></i></i><i class="p weg"><i data-icon="x"></i></i><i class="p weg"><i data-icon="x"></i></i><i class="p weg"><i data-icon="x"></i></i><i class="p weg"><i data-icon="x"></i></i><i class="p da"><i data-icon="check"></i></i><i class="p da"><i data-icon="check"></i></i><i class="p da"><i data-icon="check"></i></i><i class="p da"><i data-icon="check"></i></i></div><p data-t="m.off.zahl.d"></p></div>
+      <div class="messung">
+        <span class="klein" data-t="off.test"></span>
+        <div class="o-balken" data-eval="eval.base"><span data-t="off.m1"></span><div class="o-bahn"><i></i></div><b class="o-wert"></b></div>
+        <div class="o-balken navia" data-eval="eval.navia"><span data-t="off.m2"></span><div class="o-bahn"><i></i></div><b class="o-wert"></b></div>
+        <div class="o-balken" data-eval="eval.cloud"><span data-t="off.m3"></span><div class="o-bahn"><i></i></div><b class="o-wert"></b></div>
+        <div class="o-fakten">
+          <div><b class="o-fakt" data-eval-fakt="eval.ms"></b><span data-t="off.f1"></span></div>
+          <div><b class="o-fakt" data-eval-fakt="eval.n"></b><span data-t="off.f2"></span></div>
+          <div><b class="o-fakt" data-eval-fakt="eval.mb"></b><span data-t="off.f3"></span></div>
+        </div>
+      </div>
+    </div>
+    <p class="m-quelle m-unten" data-t="m.off.quelle"></p>
+    <footer class="m-fuss"><img src="assets/logo/neu/navia-wortmarke-salbei.png" alt="Navia"><span>7</span></footer>
+  </section>
+
+  <!-- 8 WETTBEWERB (v11.4): Feld mit echten Logos, rechts zwei große Zahlen -->
+  <section class="folie m-folie" data-name="markt">
+    <h1 class="m-titel m-oben a" data-t="m.markt.titel"></h1>
+    <div class="m-markt">
+      <div class="m-feld a">
+        <!-- Vier Felder: oben rechts (Begleiter im Raum, deutsch, EU) ist frei. Dort steht Navia. -->
+        <div class="viertel ol"></div><div class="viertel or"></div><div class="viertel ul"></div><div class="viertel ur"></div>
+        <span class="achse y hoch" data-t="m.markt.y"></span>
+        <span class="achse y tief" data-t="m.markt.y0"></span>
+        <span class="achse x links" data-t="m.markt.x0"></span>
+        <span class="achse x rechts" data-t="m.markt.x"></span>
+        <div class="mk a" style="--x:22;--y:83"><img src="assets/markt/elliq.png" alt="ElliQ" style="height:34px"><small data-t="m.markt.c.elliq"></small></div>
+        <div class="mk a" style="--x:30;--y:61"><img src="assets/markt/alexa.png" alt="Alexa" style="height:50px"><small data-t="m.markt.c.alexa"></small></div>
+        <div class="mk a" style="--x:72;--y:30"><span class="reihe"><img src="assets/markt/hallohelga.png" alt="halloHelga" style="height:40px"><span class="ae"><img src="assets/markt/alfred-eva.png" alt="" style="height:34px"><b>Alfred &amp; Eva</b></span></span><small data-t="m.markt.c.telefon"></small></div>
+        <div class="mk a" style="--x:72;--y:13"><span class="reihe"><img src="assets/markt/drk.png" alt="German Red Cross" style="height:32px"><img src="assets/markt/johanniter.png" alt="Johanniter" style="height:24px"><img src="assets/markt/malteser.png" alt="Malteser" style="height:26px"></span><small data-t="m.markt.c.notruf"></small></div>
+        <div class="mk navia a" style="--x:75;--y:76"><span class="erst" data-t="m.markt.erst"></span><img src="assets/logo/neu/navia-wortmarke-creme.png" alt="Navia" style="height:46px"><small data-t="m.markt.c.navia"></small></div>
+      </div>
+      <div class="m-notizen m-gross2">
+        <div class="a"><b data-t="m.markt.n1.z"></b><p data-t="m.markt.n1"></p></div>
+        <div class="heim a"><b data-t="m.markt.n4.z"></b><p data-t="m.markt.n4"></p></div>
+      </div>
+    </div>
+    <p class="m-quelle m-unten" data-t="m.markt.quelle"></p>
+    <footer class="m-fuss"><img src="assets/logo/neu/navia-wortmarke-salbei.png" alt="Navia"><span>8</span></footer>
+  </section>
+
+  <!-- 9 PREISE (v11.4): drei Tarife groß, darunter Navia gegen Hausnotruf und der Preis für Heime -->
+  <section class="folie m-folie" data-name="geld">
+    <h1 class="m-titel m-oben a" data-t="m.geld.titel"></h1>
+    <div class="m-plaene">
+      <div class="m-plan a"><span class="name" data-t="geld.t1"></span><b class="preis" data-t="geld.t1.preis"></b><small data-t="geld.monat"></small><p data-t="geld.t1.info"></p></div>
+      <div class="m-plan tipp a"><span class="pille" data-t="m.geld.tipp"></span><span class="name" data-t="geld.t2"></span><b class="preis" data-t="geld.t2.preis"></b><small data-t="geld.monat"></small><p data-t="geld.t2.info"></p></div>
+      <div class="m-plan a"><span class="name" data-t="geld.t3"></span><b class="preis" data-t="geld.t3.preis"></b><small data-t="geld.monat"></small><p data-t="geld.t3.info"></p></div>
+    </div>
+    <!-- Gegenüberstellung: was Navia kann und was der Hausnotruf kann, plus Preis für Heime und Pflegedienste -->
+    <div class="m-geld-unten">
+      <table class="m-vgl a">
+        <thead><tr><th></th><th data-t="m.geld.v1"></th><th data-t="m.geld.v2"></th><th data-t="m.geld.v3"></th><th data-t="m.geld.v4"></th><th data-t="m.geld.v5"></th></tr></thead>
+        <tbody>
+          <tr class="navia"><th><img src="assets/logo/neu/navia-wortmarke-braun.png" alt="Navia"></th><td class="ja"><i data-icon="check"></i></td><td class="ja"><i data-icon="check"></i></td><td class="ja"><i data-icon="check"></i></td><td class="ja"><i data-icon="check"></i></td><td class="preis" data-t="geld.t2.preis"></td></tr>
+          <tr><th data-t="m.geld.b2"></th><td class="ja"><i data-icon="check"></i></td><td class="nein"><i data-icon="x"></i></td><td class="nein"><i data-icon="x"></i></td><td class="nein"><i data-icon="x"></i></td><td class="preis" data-t="m.geld.alarm"></td></tr>
+        </tbody>
+      </table>
+      <div class="m-b2b a"><i data-icon="house"></i><span data-t="m.geld.h1"></span><b data-t="m.geld.h2"></b><small data-t="m.geld.h3"></small></div>
+    </div>
+    <p class="m-quelle m-unten" data-t="m.geld.quelle"></p>
+    <footer class="m-fuss"><img src="assets/logo/neu/navia-wortmarke-salbei.png" alt="Navia"><span>9</span></footer>
+  </section>
+
+  <!-- 10 TEAM (v11.2): zwei Karten mit Foto, Symbol und kurzen Fakten -->
+  <section class="folie m-folie m-salbei" data-name="team">
+    <h1 class="m-titel m-oben m-mitte a m-mit-logo"><span data-t="m.team.titel"></span><img src="assets/logo/neu/navia-wortmarke-braun.png" alt="Navia"><span>?</span></h1>
+    <div class="m-team2">
+      <div class="m-karte a">
+        <div class="m-foto-rund"><img src="assets/team/lean.jpg" alt="Lean Zuschlag"><span class="abzeichen"><i data-icon="rocket"></i></span></div>
+        <b class="name" data-t="team.lean"></b>
+        <span class="rolle" data-t="m.team.lean.rolle"></span>
+        <div class="chips"><span class="studium"><i data-icon="graduation-cap"></i><em data-t="m.team.lean.s"></em></span><span><i data-icon="hammer"></i><em data-t="m.team.lean.c1"></em></span><span><i data-icon="sparkles"></i><em data-t="m.team.lean.c2"></em></span></div>
+      </div>
+      <span class="m-plus a"><i data-icon="plus"></i></span>
+      <div class="m-karte a">
+        <div class="m-foto-rund"><img src="assets/team/elina.jpg" alt="Elina"><span class="abzeichen rost"><i data-icon="hand-heart"></i></span></div>
+        <b class="name" data-t="team.elina"></b>
+        <span class="rolle" data-t="m.team.elina.rolle"></span>
+        <div class="chips"><span class="studium"><i data-icon="graduation-cap"></i><em data-t="m.team.elina.s"></em></span><span><i data-icon="package"></i><em data-t="m.team.elina.c2"></em></span></div>
+      </div>
+    </div>
+    <p class="m-gemeinsam a"><i data-icon="users"></i><span data-t="m.team.gemeinsam"></span></p>
+    <footer class="m-fuss"><img src="assets/logo/neu/navia-wortmarke-salbei.png" alt="Navia"><span>10</span></footer>
+  </section>
+
+  <!-- 11 NÄCHSTER SCHRITT (v11.4): dunkles Salbei mit großen Zahlen, rechts ein Zuhause mit Navia -->
+  <section class="folie m-folie m-pilot" data-name="schritt">
+    <!-- Links dunkles Salbei mit großen Zahlen, rechts ein echtes Zuhause mit Navia auf dem Tisch -->
+    <figure class="m-pilot-bild"><img src="assets/v11/stuhl.jpg" alt=""></figure>
+    <div class="m-pilot-text">
+      <h1 class="m-titel a" data-t="m.schritt.titel"></h1>
+      <div class="m-pilot-zahlen">
+        <div class="a"><b>3</b><span data-t="m.schritt.z1"></span></div>
+        <div class="a"><b>50</b><span data-t="m.schritt.z2"></span></div>
+      </div>
+      <ol class="m-pilot-weg">
+        <li class="a"><i data-icon="package"></i><span data-t="m.schritt.k1"></span></li>
+        <li class="a"><i data-icon="house"></i><span data-t="m.schritt.k2"></span></li>
+        <li class="a"><i data-icon="heart-handshake"></i><span data-t="m.schritt.k3"></span></li>
+      </ol>
+      <p class="m-pilot-cta a"><i data-icon="message-circle-heart"></i><span data-t="m.schritt.cta"></span></p>
+    </div>
+    <footer class="m-fuss"><img src="assets/logo/neu/navia-wortmarke-creme.png" alt="Navia"><span>11</span></footer>
+  </section>
+
+  <!-- 12 DANKE (v11.2, Leans Idee): Menschen, die allein sind, ringsum. In der Mitte Navia. Erst gedämpft, dann warm. -->
+  <section class="folie m-folie m-schluss" data-name="danke">
+    <div class="m-mosaik">
+      <figure class="k" style="--i:0"><img src="assets/v11/allein-1.jpg" alt=""></figure>
+      <figure class="k" style="--i:3"><img src="assets/v11/allein-2.jpg" alt=""></figure>
+      <figure class="k" style="--i:5"><img src="assets/v11/allein-3.jpg" alt=""></figure>
+      <figure class="k" style="--i:1"><img src="assets/v11/allein-4.jpg" alt=""></figure>
+      <div class="m-herz">
+        <img class="m-zeichen" src="assets/logo/neu/navia-schmetterling.png" alt="">
+        <img class="m-wort" src="assets/logo/neu/navia-wortmarke-salbei.png" alt="Navia">
+        <p class="m-claim" data-t="danke.schluss"></p>
+      </div>
+      <figure class="k" style="--i:6"><img src="assets/v11/allein-5.jpg" alt=""></figure>
+      <figure class="k" style="--i:2"><img src="assets/v11/allein-6.jpg" alt=""></figure>
+      <figure class="k" style="--i:7"><img src="assets/v11/allein-7.jpg" alt=""></figure>
+      <figure class="k" style="--i:4"><img src="assets/v11/allein-8.jpg" alt=""></figure>
+    </div>
+    <div class="schluss-reihe" id="schlussReihe" hidden></div>
+  </section>
+
+
+
+
+
+
+
+  <!-- ANHANG A3: USE OF FUNDS, aus dem Ablauf genommen (Lean 25.11.2026: Jury mit Preisgeld, kein Pre-Seed-Ask).
+       Zum Wiederherstellen die Kommentarzeichen um die Section entfernen.
+  -->
+
+</div>
+
+<nav class="leiste" id="leiste" aria-label="Folien"></nav>
+<div class="schwarz" id="schwarz"></div>
+<div class="toast" id="toast"></div>
+
+<script>/* Hinweis zum Starten der App nur auf dem eigenen Laptop zeigen */ if (location.protocol === "file:" || /^(localhost|127\.0\.0\.1)$/.test(location.hostname)) document.body.classList.add("lokal");</script>
+<script src="texte.js"></script>
+<script src="texte-v11.js"></script>
+<script src="geraete.js"></script>
+<script src="daten.js"></script>
+<script src="partner-logos.js"></script>
+<script src="icons.js"></script>
+<script src="deck.js"></script>
+</body>
+</html>

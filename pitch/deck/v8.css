@@ -1,0 +1,207 @@
+/* ============================================================
+   Navia Pitch v8 (26.11.2026, Nacht): neue Gestaltung des Hauptteils.
+   Idee: Der Abend bei Ingrid. Dunkle Abendpflaume für die Gefühls-Folien,
+   warmes Papier für die Fakten-Folien. Farbe hat Bedeutung:
+   Lampenlicht = Navia, Salbei = alles gut, Rot = Notfall.
+   Keine Etiketten über den Titeln, keine Kartenstapel, echte Bilder aus dem Film.
+   ============================================================ */
+:root {
+  --v8-nacht: #21131D;
+  --v8-nacht-2: #2D1A27;
+  --v8-pflaume: #4B2A42;
+  --v8-papier: #F6F1E7;
+  --v8-papier-2: #EEE6D6;
+  --v8-tinte: #2A1A14;
+  --v8-weich: #6F5F55;
+  --v8-linie: #DCD1BE;
+  --v8-salbei: #8D9E8C;
+  --v8-salbei-tief: #4F6149;
+  --v8-licht: #E9B56E;
+  --v8-alarm: #D2553A;
+  --v8-creme: #F3EADB;
+}
+
+/* ---------- Grundgerüst ---------- */
+body.v8 { background: var(--v8-nacht); }
+body.v8 .hintergrund { display: none; }
+.v8 .v8-folie { padding: 0; display: block; }
+.v8 .v8-hell { background: var(--v8-papier); color: var(--v8-tinte); }
+.v8 .v8-nacht { background: var(--v8-nacht); color: var(--v8-creme); }
+/* Ein Moment statt vieler: die Folie blendet als Ganzes ein, Elemente springen nicht einzeln */
+.v8 .v8-folie .a { opacity: 1; transform: none; transition: none; }
+
+.v8-titel { font-family: var(--schrift-titel); font-weight: 700; font-size: 84px; line-height: 1.04; letter-spacing: -.02em; margin: 0; text-wrap: balance; }
+.v8-hell .v8-titel { color: var(--v8-tinte); }
+.v8-nacht .v8-titel { color: var(--v8-creme); }
+.v8-hell > .v8-titel { position: absolute; left: 120px; right: 120px; top: 104px; max-width: 1500px; }
+.v8-titel.mitte { position: absolute; left: 120px; right: 120px; top: 96px; text-align: center; max-width: none; }
+.v8-lead { font-size: 32px; line-height: 1.45; margin: 0; color: var(--v8-weich); max-width: 760px; }
+.v8-nacht .v8-lead { color: rgba(243, 234, 219, .78); }
+.v8-quelle { position: absolute; left: 120px; right: 420px; bottom: 38px; margin: 0; font-size: 16px; line-height: 1.45; color: var(--v8-weich); }
+.v8-nacht .v8-quelle { color: rgba(243, 234, 219, .5); }
+.v8-fuss { position: absolute; left: 120px; right: 120px; bottom: 36px; display: flex; justify-content: flex-end; align-items: center; gap: 28px; pointer-events: none; }
+.v8-fuss img { height: 20px; opacity: .85; }
+.v8-fuss span { font-size: 18px; font-variant-numeric: tabular-nums; color: var(--v8-weich); min-width: 22px; text-align: right; }
+.v8-nacht .v8-fuss span { color: rgba(243, 234, 219, .5); }
+.v8-gross { font-family: var(--schrift-titel); font-weight: 700; letter-spacing: -.03em; line-height: .95; }
+
+/* Kleine Zeile unter Bildern, die die KI-Herkunft nennt */
+.v8-bild figcaption, .v8-film-hinweis { position: absolute; font-size: 15px; color: rgba(243, 234, 219, .72); letter-spacing: .01em; }
+
+/* ---------- 1 Start: erstes Bild des Films, Knopf wie Navias Lichtring ---------- */
+.v8 .v8-start .start-overlay { background: var(--v8-nacht); gap: 36px; overflow: hidden; place-content: center end; padding-right: 230px; }
+.v8 .v8-start .v8-poster { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: .8; }
+.v8 .v8-start .start-overlay::before { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(33,19,29,.05) 0%, rgba(33,19,29,.35) 45%, rgba(33,19,29,.88) 75%); }
+.v8 .v8-start .start-overlay > *:not(.v8-poster) { position: relative; }
+.v8 .v8-start .start-zeichen { height: 150px; filter: brightness(0) invert(.93) sepia(.25); }
+.v8 .v8-start .start-logo { width: 420px; filter: brightness(1.12); }
+.v8 .v8-start .start-knopf { width: 150px; height: 150px; padding-left: 8px; color: var(--v8-creme);
+  background: radial-gradient(circle at 50% 42%, #5C3652 0%, #3E2338 70%);
+  box-shadow: inset 0 0 0 7px rgba(233, 181, 110, .9), 0 0 50px 6px rgba(233, 181, 110, .35), 0 30px 60px -20px rgba(0, 0, 0, .7); }
+.v8 .v8-start .start-hinweis { color: rgba(243, 234, 219, .75); font-size: 22px; }
+
+/* ---------- 2 Problem: Bild links, Zahlen rechts ---------- */
+.v8-bild { position: absolute; margin: 0; }
+.v8-bild.links { left: 0; top: 0; bottom: 0; width: 54%; }
+.v8-bild img { width: 100%; height: 100%; object-fit: cover; object-position: 38% 50%; display: block; }
+.v8-bild.links::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(33,19,29,0) 55%, var(--v8-nacht) 100%); }
+.v8-bild.links figcaption { left: 40px; bottom: 34px; z-index: 1; }
+.v8-text.rechts { position: absolute; left: calc(54% + 40px); right: 120px; top: 150px; }
+.folie[data-name=problem] .v8-titel { font-size: 78px; }
+.v8-fakten { display: grid; grid-template-columns: 1fr 1fr; gap: 48px; margin: 64px 0 56px; padding-top: 40px; border-top: 1px solid rgba(243, 234, 219, .18); }
+.v8-fakten b { display: block; font-family: var(--schrift-titel); font-weight: 700; font-size: 92px; line-height: 1; letter-spacing: -.03em; color: var(--v8-licht); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.v8-fakten p { margin: 14px 0 0; font-size: 24px; line-height: 1.4; color: rgba(243, 234, 219, .8); }
+.folie[data-name=problem] .v8-quelle { left: calc(54% + 40px); right: 120px; }
+
+/* ---------- 3 Lösung: Produktfoto links, vier Fähigkeiten rechts ---------- */
+.v8-produkt { position: absolute; left: 0; top: 0; bottom: 0; width: 40%; margin: 0; }
+.v8-produkt img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 60%; display: block; }
+.v8-produkt figcaption { position: absolute; left: 40px; bottom: 34px; padding: 10px 18px; border-radius: 999px; background: rgba(33, 19, 29, .55); backdrop-filter: blur(6px); color: var(--v8-creme); font-size: 18px; }
+.v8-text.loesung-rechts { position: absolute; left: calc(40% + 110px); right: 120px; top: 130px; }
+.v8-faehig { list-style: none; margin: 70px 0 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 54px 70px; }
+.v8-faehig li { display: grid; grid-template-columns: 52px 1fr; gap: 22px; align-items: start; }
+.v8-faehig i { width: 52px; height: 52px; display: grid; place-items: center; border-radius: 50%; background: var(--v8-pflaume); color: var(--v8-licht); }
+.v8-faehig i svg { width: 26px; height: 26px; }
+.v8-faehig li.alarm i { background: var(--v8-alarm); color: #fff; }
+.v8-faehig b { display: block; font-size: 28px; font-weight: 700; color: var(--v8-tinte); margin-bottom: 8px; }
+.v8-faehig span { display: block; font-size: 22px; line-height: 1.45; color: var(--v8-weich); }
+.v8-preiszeile { margin: 74px 0 0; padding-top: 30px; border-top: 1px solid var(--v8-linie); font-size: 28px; color: var(--v8-tinte); }
+.v8-alt { display: none !important; }
+
+/* ---------- 4 Familien-App ---------- */
+.v8 .folie-screens.v8-folie { background: radial-gradient(1400px 900px at 50% 70%, #4A2742 0%, #2E1729 55%, var(--v8-nacht) 100%); }
+.v8 .folie-screens .v8-titel { font-size: 72px; }
+.v8 .folie-screens .screens { position: absolute; left: 0; right: 0; top: 250px; bottom: 90px; margin: 0; gap: 60px; align-items: center; }
+.v8 .folie-screens .screens figure:nth-child(odd) { margin-top: 40px; }
+.v8 .folie-screens .screens figure:nth-child(even) { margin-bottom: 40px; }
+.v8 .folie-screens .handy-rahmen { width: 272px; }
+.v8 .folie-screens figcaption { display: flex; align-items: center; gap: 12px; font-size: 22px; font-weight: 600; letter-spacing: 0; text-transform: none; color: rgba(243, 234, 219, .85); }
+.v8 .folie-screens .punkt { width: 12px; height: 12px; border-radius: 50%; background: rgba(243, 234, 219, .5); }
+.v8 .folie-screens .gut .punkt { background: var(--v8-salbei); }
+.v8 .folie-screens .warn .punkt { background: var(--v8-licht); }
+.v8 .folie-screens .alarm .punkt { background: var(--v8-alarm); box-shadow: 0 0 0 5px rgba(210, 85, 58, .25); }
+
+/* ---------- 5 Live-Demo: ohne App ein echtes Bild der Demo ---------- */
+.v8 .folie-demo .demo-rahmen { background: var(--v8-nacht); }
+.v8 .demo-aus { display: block; }
+.v8 .demo-aus .demo-bild { position: absolute; left: 50%; top: 70px; width: 1500px; height: auto; transform: translateX(-50%); opacity: 1; border-radius: 22px; box-shadow: 0 40px 90px -30px rgba(0, 0, 0, .75), 0 0 0 1px rgba(255, 255, 255, .06); }
+.v8 .demo-schild { position: absolute; left: 210px; right: 210px; bottom: 64px; display: flex; align-items: baseline; gap: 34px; }
+.v8 .demo-schild b { font-family: var(--schrift-titel); font-size: 48px; color: var(--v8-creme); white-space: nowrap; }
+.v8 .demo-schild p { margin: 0; font-size: 24px; line-height: 1.45; color: rgba(243, 234, 219, .78); }
+.v8 .demo-schild small { display: none; }
+body.v8.lokal .demo-schild small { display: block; position: absolute; left: 0; bottom: -40px; font-size: 17px; color: var(--v8-licht); }
+
+/* ---------- 6 Technik: Cloud links, Gerät in der Mitte, Handy rechts ---------- */
+.v8-arch { position: absolute; left: 120px; right: 120px; top: 330px; bottom: 150px; display: grid; grid-template-columns: 1fr 190px 1.05fr 190px 1fr; align-items: center; }
+.v8-arch .spalte h2 { font-family: var(--schrift-titel); font-weight: 700; font-size: 40px; line-height: 1.1; margin: 0 0 26px; color: var(--v8-tinte); }
+.v8-arch .spalte p { margin: 24px 0 0; font-size: 24px; line-height: 1.5; color: var(--v8-weich); }
+.v8-arch .logos { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 26px; }
+.v8-arch .logos img { height: 32px; width: auto; }
+.v8-arch .logos > img[data-logo=gradium] { height: 34px; }
+.v8-arch .mit-name { display: inline-flex; align-items: center; gap: 10px; font-size: 26px; color: var(--v8-tinte); }
+.v8-arch .mit-name img { height: 30px; }
+.v8-arch .mit-name b { font-weight: 700; }
+.v8-arch .spalte.geraet { text-align: center; padding: 44px 36px 40px; border-radius: 32px; background: var(--v8-papier-2); }
+.v8-arch .spalte.geraet .logos { justify-content: center; }
+.v8-arch .arch-geraet { height: 210px; width: auto; display: block; margin: -110px auto 22px; filter: drop-shadow(0 24px 22px rgba(45, 26, 39, .28)); }
+.v8-arch .offline-schild { padding: 6px 14px; border-radius: 999px; background: var(--v8-salbei-tief); color: var(--v8-creme); font-size: 18px; font-weight: 700; }
+.v8-arch .pfeil { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 0 14px; }
+.v8-arch .pfeil svg { width: 100%; height: 34px; fill: none; stroke: var(--v8-pflaume); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.v8-arch .pfeil span { font-size: 21px; line-height: 1.3; text-align: center; color: var(--v8-weich); }
+
+/* ---------- 7 Offline ---------- */
+.v8-off { position: absolute; left: 120px; right: 120px; top: 340px; bottom: 150px; display: grid; grid-template-columns: 1.15fr .85fr; gap: 110px; align-items: start; }
+.v8 .v8-off .o-band { margin-top: 48px; display: flex; flex-direction: column; align-items: flex-start; gap: 28px; min-height: 0; padding: 40px 44px; border-radius: 30px; background: var(--v8-pflaume); color: var(--v8-creme); }
+.v8 .v8-off .o-zitat { font-size: 44px; }
+.v8 .v8-off .o-glosse { color: rgba(243, 234, 219, .72); }
+.v8 .v8-off .o-etikett { font-size: 22px; padding: 12px 22px; border-radius: 999px; letter-spacing: .02em; text-transform: none; }
+.v8-off .rechts { padding-top: 8px; }
+.v8-off .ausgang .v8-gross { display: block; font-size: 150px; color: var(--v8-alarm); white-space: nowrap; }
+.v8-off .ausgang p { margin: 26px 0 0; font-size: 30px; line-height: 1.45; color: var(--v8-tinte); }
+.v8-off .messung { display: none; }
+.folie.gemessen .v8-off .ausgang { display: none; }
+.folie.gemessen .v8-off .messung { display: block; }
+
+/* ---------- 8 Wettbewerb ---------- */
+.v8-markt { position: absolute; left: 190px; right: 120px; top: 290px; bottom: 150px; display: grid; grid-template-columns: 1.2fr .8fr; gap: 110px; align-items: center; }
+.v8 .v8-markt .matrix { height: 540px; margin: 0; border-left: 2px solid var(--v8-tinte); border-bottom: 2px solid var(--v8-tinte); }
+.v8 .v8-markt .feld.f-ziel { position: absolute; left: 50%; bottom: 50%; right: 0; top: 0; background: rgba(75, 42, 66, .07); border-radius: 0 0 0 0; }
+.v8 .v8-markt .achse { font-size: 22px; font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--v8-weich); }
+.v8 .v8-markt .achse.x { bottom: -50px; }
+.v8 .v8-markt .mp b { font-size: 26px; font-weight: 600; color: var(--v8-tinte); }
+.v8 .v8-markt .mp::before { width: 22px; height: 22px; background: #CFC3AF; }
+.v8 .v8-markt .mp.navia::before { width: 40px; height: 40px; margin-left: -9px; background: var(--v8-pflaume); box-shadow: 0 0 0 7px rgba(233, 181, 110, .55); animation: none; }
+.v8 .v8-markt .mp.navia b { font-family: var(--schrift-titel); font-size: 52px; font-weight: 700; color: var(--v8-pflaume); }
+.v8-markt .notizen p { margin: 0 0 30px; font-size: 26px; line-height: 1.45; color: var(--v8-weich); }
+.v8-markt .notizen p b { color: var(--v8-tinte); font-weight: 700; }
+.v8-markt .notizen p.heim { margin-top: 44px; padding: 26px 0 0; border-top: 1px solid var(--v8-linie); color: var(--v8-tinte); font-size: 28px; }
+
+/* ---------- 9 Preise ---------- */
+.v8-preise { position: absolute; left: 120px; right: 120px; top: 330px; display: grid; grid-template-columns: repeat(3, 1fr); }
+.v8-preise .v8-tarif { padding: 34px 40px 0 0; border-top: 2px solid var(--v8-linie); }
+.v8-preise .v8-tarif + .v8-tarif { padding-left: 40px; border-left: 1px solid var(--v8-linie); }
+.v8-preise .v8-tarif.tipp { border-top-color: var(--v8-pflaume); }
+.v8-preise .preis-name { display: block; font-size: 26px; font-weight: 700; color: var(--v8-weich); }
+.v8-preise .tipp .preis-name { color: var(--v8-pflaume); }
+.v8-preise b { display: inline-block; margin-top: 22px; font-family: var(--schrift-titel); font-weight: 700; font-size: 118px; line-height: 1; letter-spacing: -.03em; color: var(--v8-tinte); }
+.v8-preise .tipp b { color: var(--v8-pflaume); }
+.v8-preise .monat { margin-left: 12px; font-size: 24px; color: var(--v8-weich); }
+.v8-preise p { margin: 22px 0 0; font-size: 22px; line-height: 1.45; color: var(--v8-weich); }
+.v8-preis-unten { position: absolute; left: 120px; right: 120px; top: 760px; display: grid; grid-template-columns: 1fr 1fr; gap: 60px; padding-top: 34px; border-top: 1px solid var(--v8-linie); }
+.v8-preis-unten p { margin: 0; font-size: 26px; line-height: 1.45; color: var(--v8-tinte); }
+.v8-preis-unten p.v8-vgl { color: var(--v8-weich); }
+
+/* ---------- 10 Team ---------- */
+.v8-team { position: absolute; left: 120px; right: 120px; top: 300px; display: flex; justify-content: center; gap: 200px; }
+.v8-team .mensch { display: flex; flex-direction: column; align-items: center; text-align: center; width: 460px; }
+.v8-team img { width: 300px; height: 300px; object-fit: cover; border-radius: 50%; box-shadow: 0 0 0 8px rgba(243, 234, 219, .08), 0 40px 70px -30px rgba(0, 0, 0, .7); margin-bottom: 40px; }
+.v8-team b { font-family: var(--schrift-titel); font-weight: 700; font-size: 54px; color: var(--v8-creme); }
+.v8-team .mensch-rolle { margin-top: 12px; font-size: 26px; font-weight: 600; color: var(--v8-licht); }
+.v8-team .mensch-d { margin-top: 10px; font-size: 22px; color: rgba(243, 234, 219, .65); }
+.v8-team .mensch-d:empty { display: none; }
+
+/* ---------- 11 Nächster Schritt: drei Schritte auf einer Linie ---------- */
+.v8-schritte { position: absolute; left: 120px; right: 120px; top: 380px; margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(3, 1fr); gap: 70px; }
+.v8-schritte::before { content: ""; position: absolute; left: 0; right: 0; top: 11px; height: 2px; background: var(--v8-linie); }
+.v8-schritte li { position: relative; padding-top: 58px; }
+.v8-schritte li::before { content: ""; position: absolute; left: 0; top: 0; width: 24px; height: 24px; border-radius: 50%; background: var(--v8-papier); box-shadow: inset 0 0 0 4px var(--v8-pflaume); }
+.v8-schritte li:first-child::before { background: var(--v8-pflaume); box-shadow: 0 0 0 7px rgba(233, 181, 110, .5); }
+.v8-schritte .wann { display: block; font-size: 24px; font-weight: 700; color: var(--v8-pflaume); margin-bottom: 18px; }
+.v8-schritte p { margin: 0; font-family: var(--schrift-titel); font-weight: 400; font-size: 40px; line-height: 1.25; color: var(--v8-tinte); }
+.v8-kontakt { position: absolute; left: 120px; right: 120px; top: 800px; margin: 0; font-size: 26px; color: var(--v8-weich); }
+
+/* ---------- 12 Danke: Ingrid und Navia, wie am Ende des Films ---------- */
+.v8-vollbild { position: absolute; inset: 0; margin: 0; }
+.v8-vollbild img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.v8-vollbild::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(33,19,29,.25) 0%, rgba(33,19,29,.15) 35%, rgba(33,19,29,.88) 78%, var(--v8-nacht) 100%); }
+.v8-danke { position: absolute; left: 0; right: 0; bottom: 120px; display: flex; flex-direction: column; align-items: center; text-align: center; }
+.v8-danke .zeichen { height: 120px; margin-bottom: 18px; filter: brightness(0) invert(.93) sepia(.25); }
+.v8-danke .wort { width: 360px; filter: brightness(1.15); }
+.v8-danke .claim { margin: 34px 0 0; font-family: var(--schrift-titel); font-style: italic; font-weight: 400; font-size: 46px; color: var(--v8-creme); }
+.v8 .folie[data-name=danke] .schluss-reihe { display: none; }
+.v8 .folie[data-name=danke] .anhang-hinweis { color: rgba(243, 234, 219, .35); }
+.v8-film-hinweis { left: 120px; bottom: 40px; }
+
+/* ---------- Navigation ---------- */
+.v8 .leiste button { background: rgba(140, 125, 110, .45); }
+.v8 .leiste button.aktiv { background: var(--v8-licht); }

@@ -1,0 +1,6 @@
+/* v11.5 (27.11., Lean): neue Schrift Bricolage Grotesque für Titel und Text (Lizenz SIL OFL) */
+@font-face { font-family: "Navia Neu"; src: url("fonts/bricolage-grotesque.woff2") format("woff2"); font-weight: 200 800; font-display: block; }
+:root, .m11 { --schrift-titel: "Navia Neu", system-ui, sans-serif; --schrift-text: "Navia Neu", system-ui, sans-serif; }
+.m-titel { letter-spacing: -.025em; }
+/* Bricolage hat keine Kursive: Zitate und Claim aufrecht statt künstlich schräg */
+.m-szene .blase, .m-claim, .anstoss p { font-style: normal; }

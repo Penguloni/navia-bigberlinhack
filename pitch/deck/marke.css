@@ -1,0 +1,571 @@
+/* ============================================================
+   Navia Pitch v11 (27.11.2026): Hauptteil in den Markenfarben.
+   Salbei #8D9E8C, Rost #965923, Creme #E9E6C5, Dunkelbraun #432712.
+   Idee: ein ruhiger Fotoessay. Die echten Fotos tragen das Gefühl,
+   die Schrift bleibt still. Salbei ist die Fläche der Marke,
+   Rost nur für Zahlen und Notfall, Dunkelbraun für Text.
+   Keine Einflug-Animationen, keine Hinweis- oder Platzhaltertexte.
+   ============================================================ */
+:root {
+  --m-creme: #F4F2E3;
+  --m-creme-2: #E9E6C5;
+  --m-salbei: #8D9E8C;
+  --m-salbei-hell: #DCE2D3;
+  --m-salbei-tief: #4E5F4C;
+  --m-rost: #965923;
+  --m-braun: #432712;
+  --m-weich: #73604D;
+  --m-linie: #D7D0B0;
+}
+
+/* ---------- Grundgerüst ---------- */
+body.m11 { background: var(--m-creme); }
+body.m11 .hintergrund { display: none; }
+.m11 .m-folie { padding: 0; display: block; background: var(--m-creme); color: var(--m-braun); }
+.m11 .m-folie.m-salbei { background: var(--m-salbei); }
+/* Bewegung (v11.1, Lean: "die Animationen fehlen"): Elemente blenden nacheinander ein (deck.css, Klasse .a),
+   Fotos zoomen langsam heran, Zahlen zählen hoch (deck.js). Bei "weniger Bewegung" alles ruhig. */
+.m11 .m-folie .a { transform: translateY(22px); }
+.m11 .m-folie.aktiv .a { transform: none; }
+.m-foto img, .m-band img { transform: scale(1.07); transition: transform 9s cubic-bezier(.2,.6,.2,1); }
+.folie.aktiv .m-foto img, .folie.aktiv .m-band img { transform: scale(1); }
+.m-start .m-poster { animation: m-heran 14s ease-out both; }
+@keyframes m-heran { from { transform: scale(1.06); } to { transform: scale(1); } }
+@media (prefers-reduced-motion: reduce) { .m-foto img, .m-band img, .m-start .m-poster { transform: none !important; transition: none !important; animation: none !important; } }
+
+.m-titel { font-family: var(--schrift-titel); font-weight: 700; font-size: 74px; line-height: 1.06; letter-spacing: -.015em; margin: 0; color: var(--m-braun); text-wrap: balance; }
+.m-oben { position: absolute; left: 120px; right: 120px; top: 100px; max-width: 1480px; }
+.m-mitte { text-align: center; max-width: none; }
+.m-lead { font-size: 30px; line-height: 1.45; margin: 0; color: var(--m-weich); text-wrap: pretty; }
+.m-quelle { margin: 0; font-size: 15px; line-height: 1.5; color: var(--m-weich); }
+.m-unten { position: absolute; left: 120px; right: 420px; bottom: 38px; }
+.m-fuss { position: absolute; left: 120px; right: 120px; bottom: 34px; display: flex; justify-content: flex-end; align-items: center; gap: 26px; pointer-events: none; }
+.m-fuss img { height: 20px; }
+.m-fuss span { font-size: 18px; font-variant-numeric: tabular-nums; color: var(--m-weich); min-width: 22px; text-align: right; }
+.m-salbei .m-fuss img { filter: brightness(0) saturate(100%) invert(14%) sepia(30%) saturate(1400%) hue-rotate(5deg) brightness(.9); opacity: .75; }
+.m-salbei .m-fuss span { color: rgba(67, 39, 18, .7); }
+.m-foto { position: absolute; margin: 0; overflow: hidden; }
+.m-foto img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+/* ---------- 1 Start ---------- */
+.m11 .m-start .start-overlay { background: var(--m-creme); overflow: hidden; display: block; padding: 0; }
+.m11 .m-start .m-poster { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 30% 50%; }
+.m11 .m-start .start-overlay::before { content: ""; position: absolute; inset: 0; z-index: 1;
+  background: linear-gradient(90deg, rgba(244,242,227,0) 38%, rgba(244,242,227,.72) 60%, rgba(244,242,227,.94) 76%); }
+.m-start-marke { position: absolute; z-index: 2; right: 150px; top: 50%; transform: translateY(-50%); width: 460px; display: flex; flex-direction: column; align-items: center; gap: 34px; }
+.m-start-marke .m-zeichen { height: 140px; }
+.m-start-marke .m-wort { width: 400px; }
+.m-play { margin-top: 18px; width: 132px; height: 132px; border-radius: 50%; border: 0; cursor: pointer; display: grid; place-items: center; padding-left: 6px;
+  color: var(--m-creme); background: var(--m-salbei-tief);
+  box-shadow: 0 0 0 10px rgba(141, 158, 140, .35), 0 24px 50px -18px rgba(67, 39, 18, .55);
+  transition: transform .25s ease, box-shadow .25s ease; }
+.m-play:hover { transform: scale(1.04); box-shadow: 0 0 0 14px rgba(141, 158, 140, .4), 0 24px 50px -18px rgba(67, 39, 18, .55); }
+.m-play:focus-visible { outline: 4px solid var(--m-rost); outline-offset: 8px; }
+
+/* ---------- 2 Problem ---------- */
+.m-links { left: 0; top: 0; bottom: 0; width: 50%; }
+.m-links img { object-position: 50% 40%; }
+.m-rechts { position: absolute; left: calc(50% + 96px); right: 110px; top: 0; bottom: 0; display: flex; flex-direction: column; justify-content: center; padding-bottom: 20px; }
+.folie[data-name=problem] .m-titel { font-size: 70px; }
+.m-fakten { display: grid; grid-template-columns: 1fr 1fr; gap: 44px; margin: 58px 0 50px; padding-top: 38px; border-top: 2px solid var(--m-linie); }
+.m-fakten b { display: block; font-family: var(--schrift-titel); font-weight: 700; font-size: 88px; line-height: 1; letter-spacing: -.02em; color: var(--m-rost); white-space: nowrap; font-variant-numeric: lining-nums; }
+.m-fakten p { margin: 14px 0 0; font-size: 23px; line-height: 1.4; color: var(--m-braun); }
+.m-rechts .m-lead { font-size: 28px; max-width: 700px; }
+.m-rechts .m-quelle { position: absolute; left: 0; right: 0; bottom: 38px; }
+
+/* ---------- 3 Lösung ---------- */
+.m-band { position: absolute; left: 0; right: 0; top: 0; height: 590px; margin: 0; overflow: hidden; }
+.m-band img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 66%; display: block; }
+.m-loesung { position: absolute; left: 120px; right: 120px; top: 590px; bottom: 80px; display: grid; grid-template-columns: 640px 1fr; gap: 90px; align-items: center; }
+.m-loesung .m-titel { font-size: 56px; line-height: 1.1; }
+.m-preis { margin: 26px 0 0; font-size: 26px; font-weight: 700; color: var(--m-salbei-tief); }
+.m-kann { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 34px 56px; }
+.m-kann li { display: grid; grid-template-columns: 46px 1fr; column-gap: 18px; row-gap: 4px; align-items: start; }
+.m-kann i { grid-row: span 2; width: 46px; height: 46px; border-radius: 50%; background: var(--m-salbei-hell); color: var(--m-salbei-tief); display: grid; place-items: center; }
+.m-kann i svg { width: 24px; height: 24px; }
+.m-kann b { font-size: 25px; font-weight: 700; color: var(--m-braun); line-height: 1.25; }
+.m-kann span { font-size: 21px; line-height: 1.42; color: var(--m-weich); }
+.m-kann li.alarm i { background: #F1DFCD; color: var(--m-rost); }
+.folie[data-name=loesung] .m-fuss { bottom: 30px; }
+
+/* ---------- 4 Familien-App ---------- */
+.m-anna { left: 0; top: 0; bottom: 0; width: 38%; }
+.m-anna img { object-position: 50% 35%; }
+.m-app { position: absolute; left: calc(38% + 90px); right: 100px; top: 96px; bottom: 80px; display: flex; flex-direction: column; }
+.m-app .m-titel { font-size: 62px; max-width: 900px; }
+.m-handys { flex: 1; display: grid; grid-template-columns: repeat(3, 1fr); gap: 40px; align-items: end; margin-top: 40px; }
+.m-handys figure { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 22px; }
+.m-handy { width: 100%; max-width: 268px; aspect-ratio: 780 / 1688; border-radius: 38px; padding: 9px; background: var(--m-braun); box-shadow: 0 30px 60px -28px rgba(43, 25, 10, .55); }
+.m-handy img { width: 100%; height: 100%; object-fit: cover; object-position: top; border-radius: 30px; display: block; }
+.m-handys figcaption { font-size: 22px; font-weight: 600; color: var(--m-braun); text-align: center; }
+.m-handys figure.alarm figcaption { color: #6B3410; }
+
+/* ---------- 5 Live-Demo (Ersatzbild im Artefakt) ---------- */
+.m11 .folie-demo .demo-rahmen { background: var(--m-creme); }
+.m11 .demo-aus { display: block; }
+.m11 .demo-aus .demo-bild { position: absolute; left: 50%; top: 60px; width: 1560px; height: auto; transform: translateX(-50%); border-radius: 22px; box-shadow: 0 40px 90px -40px rgba(43, 25, 10, .5); }
+.m11 .folie-demo { background: var(--m-creme); }
+.m11 .demo-aus { background: var(--m-creme); }
+.m-demo-schild { position: absolute; left: 180px; bottom: 60px; max-width: 760px; padding: 26px 32px; border-radius: 20px; background: rgba(67, 39, 18, .9); color: var(--m-creme); }
+.m-demo-schild b { display: block; font-family: var(--schrift-titel); font-size: 34px; margin-bottom: 8px; }
+.m-demo-schild p { margin: 0; font-size: 22px; line-height: 1.45; color: rgba(244, 242, 227, .9); }
+
+/* ---------- 6 Technik ---------- */
+.m-arch { position: absolute; left: 120px; right: 120px; top: 300px; bottom: 120px; display: grid; grid-template-columns: 1fr 170px 1.05fr 170px 1fr; align-items: center; }
+.m-spalte h2 { font-family: var(--schrift-titel); font-size: 34px; font-weight: 700; margin: 0 0 22px; color: var(--m-braun); }
+.m-spalte p { margin: 22px 0 0; font-size: 21px; line-height: 1.45; color: var(--m-weich); }
+.m-spalte .logos { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 22px; min-height: 40px; }
+.m-spalte .logos img { height: 30px; width: auto; }
+.m-spalte .logos .mit-name { display: inline-flex; align-items: center; gap: 8px; }
+.m-spalte .logos .mit-name img { height: 26px; }
+.m-spalte .logos .mit-name b { font-size: 22px; color: var(--m-braun); }
+.m-geraet { text-align: center; background: var(--m-salbei-hell); border-radius: 28px; padding: 34px 36px 38px; }
+.m-geraet .logos { justify-content: center; }
+.m-geraet-foto { width: 210px; height: 210px; margin: -110px auto 22px; border-radius: 50%; overflow: hidden; border: 8px solid var(--m-creme); box-shadow: 0 20px 40px -20px rgba(43, 25, 10, .45); }
+.m-geraet-foto img { width: 100%; height: 100%; object-fit: cover; object-position: 33% 55%; transform: scale(1.55); }
+.m-offline { display: inline-block; padding: 6px 14px; border-radius: 999px; background: var(--m-salbei-tief); color: var(--m-creme); font-size: 17px; font-weight: 600; }
+.m-pfeil { display: flex; flex-direction: column; align-items: center; gap: 10px; color: var(--m-salbei-tief); }
+.m-pfeil svg { width: 130px; height: 30px; fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.m-pfeil span { font-size: 16px; text-align: center; color: var(--m-weich); }
+
+/* ---------- 7 Offline ---------- */
+.m-off { position: absolute; left: 120px; right: 120px; top: 330px; bottom: 120px; display: grid; grid-template-columns: 1.1fr 1fr; gap: 110px; align-items: start; }
+.m-off-links .m-lead { font-size: 28px; margin-bottom: 44px; }
+.m11 .m-off .o-band { margin-top: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 26px; min-height: 0; padding: 38px 42px; border-radius: 26px; background: var(--m-braun); color: var(--m-creme); }
+.m11 .m-off .o-zitat { font-size: 40px; }
+.m11 .m-off .o-glosse { color: rgba(244, 242, 227, .75); }
+.m11 .m-off .o-etikett { font-size: 21px; padding: 11px 20px; border-radius: 999px; letter-spacing: .02em; text-transform: none; font-weight: 700; }
+.m11 .m-off .o-etikett.e-notfall { background: var(--m-rost); color: #fff; }
+.m-off-rechts .ausgang { border-left: 4px solid var(--m-rost); padding-left: 34px; }
+.m-gross { display: block; font-family: var(--schrift-titel); font-weight: 700; font-size: 120px; line-height: .95; letter-spacing: -.02em; color: var(--m-rost); }
+.m-off-rechts .ausgang p { margin: 18px 0 0; font-size: 26px; line-height: 1.42; color: var(--m-braun); max-width: 620px; }
+.folie[data-name=offline] .messung { display: none; }
+.folie[data-name=offline].gemessen .messung { display: block; }
+.folie[data-name=offline].gemessen .ausgang { display: none; }
+
+/* ---------- 8 Wettbewerb ---------- */
+.m-markt { position: absolute; left: 120px; right: 120px; top: 300px; bottom: 120px; display: grid; grid-template-columns: 820px 1fr; gap: 100px; align-items: center; }
+.m-matrix { position: relative; height: 560px; border-left: 2px solid var(--m-braun); border-bottom: 2px solid var(--m-braun); }
+.m-ziel { position: absolute; right: 0; top: 0; width: 50%; height: 50%; background: var(--m-salbei-hell); border-radius: 0 0 0 24px; }
+.m-matrix .achse { position: absolute; font-size: 18px; font-weight: 600; color: var(--m-weich); }
+.m-matrix .achse.x { right: 0; bottom: -40px; }
+.m-matrix .achse.y { left: -16px; top: 0; transform-origin: left top; transform: rotate(-90deg) translateX(-100%); white-space: nowrap; }
+.m-matrix .mp { position: absolute; left: calc(var(--x) * 1%); bottom: calc(var(--y) * 1%); transform: translate(-50%, 50%); }
+.m-matrix .mp b { display: inline-block; padding: 10px 18px; border-radius: 999px; background: var(--m-creme-2); color: var(--m-braun); font-size: 20px; font-weight: 600; white-space: nowrap; }
+.m-matrix .mp.navia b { background: var(--m-salbei-tief); color: var(--m-creme); font-size: 26px; padding: 14px 26px; }
+.m-notizen p { margin: 0 0 26px; font-size: 23px; line-height: 1.45; color: var(--m-braun); padding-left: 22px; border-left: 3px solid var(--m-salbei); }
+.m-notizen p b { color: var(--m-braun); }
+.m-notizen p.heim { border-left-color: var(--m-rost); }
+
+/* ---------- 9 Preise ---------- */
+.m-preise { position: absolute; left: 120px; right: 120px; top: 330px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 36px; }
+.m-tarif { background: var(--m-creme-2); border-radius: 26px; padding: 38px 40px 40px; display: flex; flex-direction: column; }
+.m-tarif span { font-size: 22px; font-weight: 700; color: var(--m-weich); }
+.m-tarif b { font-family: var(--schrift-titel); font-weight: 700; font-size: 92px; line-height: 1; margin-top: 16px; color: var(--m-braun); letter-spacing: -.02em; }
+.m-tarif small { font-size: 20px; color: var(--m-weich); margin-top: 6px; }
+.m-tarif p { margin: 26px 0 0; padding-top: 22px; border-top: 1px solid var(--m-linie); font-size: 21px; line-height: 1.5; color: var(--m-braun); }
+.m-tarif.tipp { background: var(--m-salbei); }
+.m-tarif.tipp span, .m-tarif.tipp small { color: rgba(67, 39, 18, .75); }
+.m-tarif.tipp p { border-top-color: rgba(67, 39, 18, .2); }
+.m-preis-unten { position: absolute; left: 120px; right: 120px; top: 790px; display: flex; gap: 60px; align-items: baseline; }
+.m-preis-unten p { margin: 0; font-size: 24px; line-height: 1.45; color: var(--m-braun); }
+.m-preis-unten .m-vgl { color: var(--m-weich); }
+
+/* ---------- 10 Team ---------- */
+.m-team { position: absolute; left: 0; right: 0; top: 280px; display: flex; justify-content: center; gap: 140px; }
+.m-mensch { width: 400px; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 8px; }
+.m-mensch img { width: 300px; height: 300px; border-radius: 50%; object-fit: cover; border: 10px solid var(--m-creme); margin-bottom: 22px; box-shadow: 0 26px 50px -26px rgba(43, 25, 10, .55); }
+.m-mensch b { font-family: var(--schrift-titel); font-size: 40px; color: var(--m-braun); }
+.m-mensch .rolle { font-size: 22px; font-weight: 700; color: var(--m-creme); background: var(--m-salbei-tief); padding: 6px 16px; border-radius: 999px; margin: 6px 0 10px; }
+.m-mensch span:last-child { font-size: 21px; line-height: 1.45; color: var(--m-braun); }
+
+/* ---------- 11 Nächster Schritt ---------- */
+.m-schritte { position: absolute; left: 120px; right: 120px; top: 340px; margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(3, 1fr); gap: 60px; counter-reset: s; }
+.m-schritte li { counter-increment: s; position: relative; padding-top: 70px; border-top: 3px solid var(--m-salbei); }
+.m-schritte li::before { content: counter(s); position: absolute; top: -27px; left: 0; width: 52px; height: 52px; border-radius: 50%; background: var(--m-salbei-tief); color: var(--m-creme); display: grid; place-items: center; font-weight: 700; font-size: 22px; }
+.m-schritte span { display: block; font-size: 22px; font-weight: 700; color: var(--m-salbei-tief); margin-bottom: 12px; }
+.m-schritte p { margin: 0; font-family: var(--schrift-titel); font-size: 36px; line-height: 1.22; color: var(--m-braun); }
+.m-kontakt { position: absolute; left: 120px; right: 420px; top: 790px; margin: 0; font-size: 26px; line-height: 1.45; color: var(--m-weich); }
+
+/* ---------- 12 Danke ---------- */
+.m-danke-bild { left: 36%; top: 0; right: 0; bottom: 0; }
+.m-danke-bild img { object-position: 62% 50%; }
+.m-danke { position: absolute; left: 0; top: 0; bottom: 0; width: 36%; background: var(--m-creme); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 30px; }
+.m-danke .m-zeichen { height: 120px; }
+.m-danke .m-wort { width: 380px; }
+.m-claim { margin: 14px 0 0; font-family: var(--schrift-titel); font-style: italic; font-weight: 400; font-size: 34px; color: var(--m-braun); }
+
+/* ---------- Korrekturen nach dem ersten Durchsehen ---------- */
+.m11 #schlussReihe { display: none !important; }
+.m-matrix .mp { display: block; translate: none; }
+.m-matrix .mp::before { display: none; }
+.m-matrix .achse { letter-spacing: 0; text-transform: none; font-size: 18px; font-weight: 600; }
+.m-matrix .achse.x { left: auto; right: 0; bottom: -42px; transform: none; }
+.m-matrix .achse.y { left: -44px; top: 0; transform-origin: left top; transform: rotate(-90deg) translateX(-100%); }
+.m-matrix .mp.navia b { font-family: var(--schrift-text); color: var(--m-creme); }
+
+/* ---------- v11.1: "Einer von dreien" als Bild ---------- */
+.m-drei { display: flex; gap: 14px; margin-bottom: 30px; }
+.m-drei i { width: 40px; height: 56px; color: var(--m-linie); }
+.m-drei i svg { width: 100%; height: 100%; fill: currentColor; display: block; }
+.m-drei i.allein { color: var(--m-rost); }
+.folie.aktiv .m-drei i.allein { animation: m-allein 1.2s ease .9s both; }
+@keyframes m-allein { 0% { transform: translateY(0); } 40% { transform: translateY(-10px); } 100% { transform: translateY(0); } }
+
+/* ---------- v11.1: Navia im Feld pulsiert ---------- */
+.m-matrix .mp.navia b { animation: m-puls 2.4s ease-out infinite; }
+@keyframes m-puls { 0% { box-shadow: 0 0 0 0 rgba(78, 95, 76, .45); } 70% { box-shadow: 0 0 0 22px rgba(78, 95, 76, 0); } 100% { box-shadow: 0 0 0 0 rgba(78, 95, 76, 0); } }
+
+.m-geraet h2 { font-size: 30px; }
+
+/* ============================================================
+   v11.2 (27.11.2026, 01:20): Preise, Team, nächster Schritt, Schluss-Mosaik
+   ============================================================ */
+
+/* ---------- 9 Preise: drei Karten, die mittlere hebt sich ab ---------- */
+.m-plaene { position: absolute; left: 120px; right: 120px; top: 290px; display: grid; grid-template-columns: 1fr 1.08fr 1fr; gap: 34px; align-items: end; }
+.m-plan { position: relative; display: flex; flex-direction: column; padding: 38px 42px 36px; border-radius: 30px; border: 1.5px solid var(--m-linie); background: rgba(255,255,255,.35); }
+.m-plan .name { font-size: 24px; font-weight: 700; color: var(--m-weich); }
+.m-plan .preis { font-family: var(--schrift-titel); font-weight: 700; font-size: 108px; line-height: .95; letter-spacing: -.03em; color: var(--m-braun); margin-top: 18px; }
+.m-plan small { font-size: 22px; color: var(--m-weich); margin-top: 8px; }
+.m-plan p { margin: 26px 0 0; padding-top: 22px; border-top: 1px solid var(--m-linie); font-size: 22px; line-height: 1.5; color: var(--m-braun); }
+.m-plan.tipp { background: var(--m-salbei-tief); border-color: transparent; padding-top: 56px; padding-bottom: 46px; box-shadow: 0 40px 70px -36px rgba(43, 25, 10, .6); }
+.m-plan.tipp .name, .m-plan.tipp small { color: rgba(244, 242, 227, .78); }
+.m-plan.tipp .preis, .m-plan.tipp p { color: var(--m-creme); }
+.m-plan.tipp p { border-top-color: rgba(244, 242, 227, .25); }
+.m-plan .pille { position: absolute; top: -20px; left: 42px; padding: 9px 18px; border-radius: 999px; background: var(--m-rost); color: #fff; font-size: 17px; font-weight: 700; }
+.m-immer { position: absolute; left: 120px; right: 120px; top: 742px; display: flex; align-items: center; gap: 34px; font-size: 22px; color: var(--m-weich); }
+.m-immer .punkt { display: inline-flex; align-items: center; gap: 10px; }
+.m-immer .punkt i { width: 38px; height: 38px; border-radius: 50%; background: var(--m-salbei-hell); color: var(--m-salbei-tief); display: grid; place-items: center; }
+.m-immer .punkt i svg { width: 20px; height: 20px; }
+.m-immer .punkt b { font-size: 22px; color: var(--m-braun); font-weight: 600; }
+.m-preis-unten2 { position: absolute; left: 120px; right: 120px; top: 830px; display: grid; grid-template-columns: 1fr 1.25fr; gap: 80px; padding-top: 30px; border-top: 1px solid var(--m-linie); }
+.m-heime { display: flex; gap: 18px; align-items: flex-start; }
+.m-heime i { flex: none; width: 46px; height: 46px; border-radius: 50%; background: var(--m-creme-2); color: var(--m-braun); display: grid; place-items: center; }
+.m-heime i svg { width: 22px; height: 22px; }
+.m-heime p { margin: 0; font-size: 23px; line-height: 1.45; color: var(--m-braun); }
+.m-balken .zeile { display: grid; grid-template-columns: 250px 1fr 90px; align-items: center; gap: 16px; margin-bottom: 10px; }
+.m-balken .zeile span { font-size: 19px; color: var(--m-weich); }
+.m-balken .zeile.navia span { color: var(--m-braun); font-weight: 700; }
+.m-balken .bahn { height: 16px; border-radius: 999px; background: rgba(67, 39, 18, .06); overflow: hidden; }
+.m-balken .bahn i { display: block; height: 100%; width: var(--w); border-radius: 999px; background: #C9BFA3; transform-origin: left; transform: scaleX(0); transition: transform 1.2s cubic-bezier(.2,.7,.2,1) .7s; }
+.m-balken .zeile.navia .bahn i { background: var(--m-salbei-tief); }
+.folie.aktiv .m-balken .bahn i { transform: scaleX(1); }
+.m-balken .zeile b { font-size: 20px; color: var(--m-braun); text-align: right; }
+.m-balken p { margin: 8px 0 0; font-size: 17px; line-height: 1.4; color: var(--m-weich); }
+
+/* ---------- 10 Team: zwei Karten mit Foto, Abzeichen und Fakten ---------- */
+.m-team2 { position: absolute; left: 0; right: 0; top: 250px; display: flex; justify-content: center; gap: 70px; }
+.m-karte { width: 560px; padding: 44px 40px 40px; border-radius: 34px; background: var(--m-creme); display: flex; flex-direction: column; align-items: center; text-align: center; box-shadow: 0 40px 70px -40px rgba(43, 25, 10, .55); }
+.m-foto-rund { position: relative; width: 230px; height: 230px; margin-bottom: 26px; }
+.m-foto-rund img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; box-shadow: 0 0 0 8px var(--m-salbei-hell); }
+.m-foto-rund .abzeichen { position: absolute; right: -2px; bottom: 6px; width: 70px; height: 70px; border-radius: 50%; background: var(--m-salbei-tief); color: var(--m-creme); display: grid; place-items: center; border: 6px solid var(--m-creme); }
+.m-foto-rund .abzeichen.rost { background: var(--m-rost); }
+.m-foto-rund .abzeichen svg { width: 28px; height: 28px; }
+.folie.aktiv .m-foto-rund .abzeichen { animation: m-hopp .9s cubic-bezier(.3,1.6,.5,1) 1s both; }
+@keyframes m-hopp { from { transform: scale(0); } to { transform: scale(1); } }
+.m-karte .name { font-family: var(--schrift-titel); font-size: 44px; color: var(--m-braun); }
+.m-karte .rolle { margin: 12px 0 24px; padding: 7px 18px; border-radius: 999px; background: var(--m-salbei-hell); color: var(--m-salbei-tief); font-size: 20px; font-weight: 700; }
+.m-karte .chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+.m-karte .chips span { display: inline-flex; align-items: center; gap: 8px; padding: 9px 16px; border-radius: 999px; background: var(--m-creme-2); font-size: 19px; color: var(--m-braun); }
+.m-karte .chips i { width: 20px; height: 20px; color: var(--m-rost); display: grid; place-items: center; }
+.m-karte .chips i svg { width: 18px; height: 18px; }
+.m-karte .chips em { font-style: normal; font-weight: 600; }
+
+/* ---------- 11 Nächster Schritt: Weg mit Symbolen, Linie zeichnet sich ---------- */
+.m-weg { position: absolute; left: 120px; right: 120px; top: 300px; display: grid; grid-template-columns: 1fr 1.15fr 1fr; gap: 60px; }
+.m-weg .linie { position: absolute; left: 50px; right: 450px; top: 49px; height: 3px; background: var(--m-linie); }
+.m-weg .linie i { display: block; height: 100%; background: var(--m-salbei-tief); transform-origin: left; transform: scaleX(0); transition: transform 2.2s cubic-bezier(.3,.6,.2,1) .4s; }
+.folie.aktiv .m-weg .linie i { transform: scaleX(1); }
+.m-etappe { position: relative; }
+.m-etappe .m-kreis { width: 100px; height: 100px; border-radius: 50%; background: var(--m-creme); border: 3px solid var(--m-salbei-tief); color: var(--m-salbei-tief); display: grid; place-items: center; margin-bottom: 28px; }
+.m-etappe .m-kreis svg { width: 42px; height: 42px; }
+.m-etappe.gross .m-kreis { background: var(--m-salbei-tief); color: var(--m-creme); }
+.m-etappe .wann { display: block; font-size: 22px; font-weight: 700; color: var(--m-salbei-tief); margin-bottom: 12px; }
+.m-etappe p { margin: 0; font-family: var(--schrift-titel); font-size: 34px; line-height: 1.22; color: var(--m-braun); }
+.m-etappe .zahlen { display: flex; gap: 40px; margin: 4px 0 12px; }
+.m-etappe .zahlen b { display: block; font-family: var(--schrift-titel); font-size: 104px; line-height: .95; color: var(--m-rost); letter-spacing: -.03em; }
+.m-etappe .zahlen em { display: block; font-style: normal; font-size: 22px; font-weight: 600; color: var(--m-braun); margin-top: 4px; }
+.m-kontakt2 { position: absolute; left: 120px; right: 120px; top: 830px; display: flex; align-items: center; gap: 22px; padding: 26px 34px; border-radius: 24px; background: var(--m-salbei-hell); }
+.m-kontakt2 i { flex: none; width: 54px; height: 54px; border-radius: 50%; background: var(--m-salbei-tief); color: var(--m-creme); display: grid; place-items: center; }
+.m-kontakt2 i svg { width: 26px; height: 26px; }
+.m-kontakt2 p { margin: 0; font-size: 26px; line-height: 1.4; color: var(--m-braun); }
+
+/* ---------- 12 Schluss: Mosaik der Einsamkeit, Navia in der Mitte ---------- */
+.m-schluss { background: var(--m-creme) !important; }
+.m-mosaik { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(3, 1fr); gap: 6px; background: var(--m-creme); }
+.m-mosaik .k { margin: 0; overflow: hidden; position: relative; background: #2b2620; }
+.m-mosaik .k img { width: 100%; height: 100%; object-fit: cover; display: block; opacity: 0; filter: grayscale(1) brightness(.85); transform: scale(1.08);
+  transition: opacity 1.1s ease, transform 8s ease-out, filter 2.4s ease; transition-delay: calc(var(--i) * 230ms), calc(var(--i) * 230ms), 0s; }
+.folie.aktiv .m-mosaik .k img { opacity: 1; transform: scale(1); filter: grayscale(.15) brightness(1); transition-delay: calc(var(--i) * 230ms), calc(var(--i) * 230ms), 3.2s; }
+.m-herz { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; background: var(--m-creme); opacity: 0; transform: scale(.94); transition: opacity 1.2s ease 2.2s, transform 1.4s cubic-bezier(.2,.7,.2,1) 2.2s; }
+.folie.aktiv .m-herz { opacity: 1; transform: scale(1); }
+.m-herz .m-zeichen { height: 76px; }
+.m-herz .m-wort { width: 300px; }
+.m-herz .m-claim { margin: 8px 0 0; font-size: 30px; }
+@media (prefers-reduced-motion: reduce) { .m-mosaik .k img, .m-herz { transition: none !important; opacity: 1 !important; transform: none !important; filter: none !important; } }
+.m-etappe .m-kreis { position: relative; z-index: 1; transform: scale(.6); opacity: 0; transition: transform .7s cubic-bezier(.3,1.5,.5,1), opacity .4s ease; }
+.folie.aktiv .m-etappe .m-kreis { transform: scale(1); opacity: 1; }
+.folie.aktiv .m-etappe:nth-of-type(2) .m-kreis { transition-delay: .5s; }
+.folie.aktiv .m-etappe:nth-of-type(3) .m-kreis { transition-delay: 1.3s; }
+.folie.aktiv .m-etappe:nth-of-type(4) .m-kreis { transition-delay: 2.1s; }
+
+/* ===== v11.3: Markt-Folie mit echten Logos, vollständiges Feld mit vier Vierteln ===== */
+.m-markt { grid-template-columns: 980px 1fr; gap: 90px; top: 270px; bottom: 130px; }
+.m-feld { position: relative; height: 600px; margin-left: 60px; border: 2px solid var(--m-linie); border-radius: 26px; overflow: visible; }
+/* vier Viertel, das freie Feld oben rechts ist hell salbei */
+.m-feld .viertel { position: absolute; width: 50%; height: 50%; }
+.m-feld .ol { left: 0; top: 0; border-radius: 24px 0 0 0; }
+.m-feld .or { right: 0; top: 0; border-radius: 0 24px 0 0; background: var(--m-salbei-hell); }
+.m-feld .ul { left: 0; bottom: 0; border-radius: 0 0 0 24px; }
+.m-feld .ur { right: 0; bottom: 0; border-radius: 0 0 24px 0; }
+.m-feld .ol, .m-feld .ul { border-right: 2px dashed var(--m-linie); }
+.m-feld .ol, .m-feld .or { border-bottom: 2px dashed var(--m-linie); }
+/* Achsen an beiden Enden beschriftet */
+.m-feld .achse { position: absolute; font-size: 17px; font-weight: 600; color: var(--m-weich); white-space: nowrap; }
+.m-feld .achse.x { bottom: -38px; }
+.m-feld .achse.x.links { left: 18px; }
+.m-feld .achse.x.rechts { right: 18px; color: var(--m-salbei-tief); }
+.m-feld .achse.y { left: -34px; transform-origin: left top; transform: rotate(-90deg); }
+.m-feld .achse.y.hoch { top: 270px; color: var(--m-salbei-tief); }
+.m-feld .achse.y.tief { top: 590px; }
+/* Logo-Karten */
+.m-feld .mk { position: absolute; left: calc(var(--x) * 1%); bottom: calc(var(--y) * 1%); translate: -50% 50%; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 14px 20px 12px; border-radius: 18px; background: #fff; box-shadow: 0 18px 34px -24px rgba(43, 25, 10, .5); }
+.m-feld .mk img { display: block; width: auto; }
+.m-feld .mk small { font-size: 15px; font-weight: 600; color: var(--m-weich); white-space: nowrap; }
+.m-feld .mk .reihe { display: flex; align-items: center; gap: 18px; }
+.m-feld .mk .ae { display: inline-flex; align-items: center; gap: 8px; }
+.m-feld .mk .ae b { font-family: var(--schrift-titel); font-size: 22px; color: #1f2a44; font-weight: 600; white-space: nowrap; }
+/* Navia: dunkle Karte mit Abzeichen "First in Germany" */
+.m-feld .mk.navia { background: var(--m-salbei-tief); padding: 30px 34px 18px; gap: 12px; }
+.m-feld .mk.navia small { color: var(--m-creme); opacity: .9; font-size: 16px; }
+.m-feld .mk.navia .erst { position: absolute; top: -18px; left: 50%; translate: -50% 0; padding: 6px 16px; border-radius: 999px; background: var(--m-rost); color: var(--m-creme); font-size: 15px; font-weight: 700; white-space: nowrap; }
+.folie.aktiv .m-feld .mk.navia { animation: m-navia-ring 2.6s ease-out 1.6s infinite; }
+@keyframes m-navia-ring { 0% { box-shadow: 0 0 0 0 rgba(78, 95, 76, .45), 0 18px 34px -24px rgba(43, 25, 10, .5); } 70%, 100% { box-shadow: 0 0 0 26px rgba(78, 95, 76, 0), 0 18px 34px -24px rgba(43, 25, 10, .5); } }
+.m-feld .mk.navia.a { transition-delay: 1.1s; }
+.m-markt .m-notizen p { font-size: 25px; margin-bottom: 34px; }
+
+/* ===== v11.3: Team mit Logo im Titel, Plus zwischen den Karten, gemeinsame Zeile ===== */
+.m-mit-logo { display: flex; align-items: center; justify-content: center; gap: 22px; }
+.m-mit-logo img { height: 66px; width: auto; translate: 0 4px; }
+.m-mit-logo span:last-child { margin-left: -16px; }
+.m-team2 { align-items: center; gap: 44px; }
+.m-plus { width: 64px; height: 64px; border-radius: 50%; background: var(--m-creme); color: var(--m-rost); display: grid; place-items: center; box-shadow: 0 16px 30px -18px rgba(43, 25, 10, .5); }
+.m-plus svg { width: 30px; height: 30px; }
+.m-karte .chips span.studium { background: var(--m-salbei-tief); color: var(--m-creme); }
+.m-karte .chips span.studium i { color: var(--m-creme); }
+.m-gemeinsam { position: absolute; left: 50%; translate: -50% 0; top: 905px; margin: 0; display: inline-flex; align-items: center; gap: 12px; padding: 12px 26px; border-radius: 999px; background: var(--m-creme); color: var(--m-braun); font-size: 23px; font-weight: 600; white-space: nowrap; }
+.m-gemeinsam i { width: 26px; height: 26px; color: var(--m-rost); display: grid; place-items: center; }
+.m-gemeinsam svg { width: 24px; height: 24px; }
+@media (prefers-reduced-motion: reduce) { .folie.aktiv .m-feld .mk.navia { animation: none; } }
+/* v11.3 Feinschliff */
+.m-feld .achse { text-transform: none; letter-spacing: 0; }
+.m-feld .achse.x.rechts { left: auto; right: 18px; transform: none; }
+.m-feld .achse.x.links { right: auto; transform: none; }
+.m-team2 { align-items: stretch; }
+.m-plus { align-self: center; }
+@keyframes m-navia-ring { 0% { box-shadow: 0 0 0 0 rgba(78, 95, 76, .35), 0 18px 34px -24px rgba(43, 25, 10, .5); } 80%, 100% { box-shadow: 0 0 0 22px rgba(78, 95, 76, 0), 0 18px 34px -24px rgba(43, 25, 10, .5); } }
+
+/* ===== v11.4 (27.11., Elinas Feedback): weniger Text, Folien erklären sich selbst ===== */
+
+/* 3 Lösung: nur vier Fähigkeiten, größer */
+.m-kann { gap: 40px 60px; }
+.m-kann li { grid-template-columns: 58px 1fr; align-items: center; }
+.m-kann i { grid-row: auto; width: 58px; height: 58px; }
+.m-kann i svg { width: 28px; height: 28px; }
+.m-kann b { font-size: 30px; }
+
+/* 6 Technik: Ablauf in vier Stationen */
+.m-fluss { position: absolute; left: 120px; right: 120px; top: 330px; display: grid; grid-template-columns: 1fr 70px 1.15fr 70px 1fr 70px 1fr; align-items: start; }
+.m-fluss .st { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 14px; }
+.m-fluss .kreis, .m-szene .kreis { position: relative; width: 170px; height: 170px; border-radius: 50%; background: var(--m-salbei-hell); color: var(--m-salbei-tief); display: grid; place-items: center; margin-bottom: 14px; }
+.m-fluss .kreis svg, .m-szene .kreis svg { width: 70px; height: 70px; }
+.m-fluss .kreis.foto, .m-szene .kreis.foto { overflow: visible; background: none; }
+.m-fluss .kreis.foto img, .m-szene .kreis.foto img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
+.m-fluss .geraet .kreis { width: 210px; height: 210px; margin-top: -20px; box-shadow: 0 0 0 12px var(--m-salbei-hell); }
+.m-fluss .st > b { font-size: 30px; line-height: 1.2; color: var(--m-braun); font-weight: 700; max-width: 320px; }
+.m-fluss .st > em { font-style: normal; font-size: 21px; font-weight: 600; color: var(--m-salbei-tief); }
+.m-fluss .geraet > em { padding: 6px 16px; border-radius: 999px; background: var(--m-salbei-tief); color: var(--m-creme); }
+.m-fluss .logos { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 10px 18px; margin-top: 14px; min-height: 34px; }
+.m-fluss .logos img { height: 26px; width: auto; }
+.m-fluss .logos .mit-name { display: inline-flex; align-items: center; gap: 7px; }
+.m-fluss .logos .mit-name img { height: 22px; }
+.m-fluss .logos .mit-name b { font-size: 19px; color: var(--m-braun); }
+.pf { display: grid; place-items: center; height: 170px; color: var(--m-salbei); }
+.pf svg { width: 44px; height: 44px; }
+
+/* 7 Offline: Szene in vier Bildern, darunter 15 Punkte */
+.m-szene { position: absolute; left: 120px; right: 120px; top: 300px; display: grid; grid-template-columns: 1fr 70px 1.3fr 70px 1fr 70px 1fr; align-items: start; }
+.m-szene .sz { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 14px; }
+.m-szene .sz > b { font-size: 29px; line-height: 1.2; color: var(--m-braun); max-width: 300px; }
+.m-szene .kreis.rost { background: #F1DFCD; color: var(--m-rost); }
+.m-szene .kreis.salbei { background: var(--m-salbei-tief); color: var(--m-creme); }
+.m-szene .kreis .alarm { position: absolute; right: -6px; top: -6px; width: 64px; height: 64px; border-radius: 50%; background: var(--m-rost); color: var(--m-creme); display: grid; place-items: center; box-shadow: 0 0 0 6px var(--m-creme); }
+.m-szene .kreis .alarm svg { width: 32px; height: 32px; }
+.folie.aktiv .m-szene .kreis .alarm { animation: m-puls 1.6s ease-in-out 1.4s infinite; }
+@keyframes m-puls { 50% { transform: scale(1.12); } }
+.m-szene .blase { position: relative; display: block; margin-top: 18px; padding: 34px 36px; border-radius: 34px 34px 34px 8px; background: var(--m-braun); color: var(--m-creme); font-family: var(--schrift-titel); font-style: italic; font-size: 38px; line-height: 1.2; quotes: none; }
+.m-off-unten { position: absolute; left: 120px; right: 120px; top: 720px; display: grid; grid-template-columns: 1fr 640px; gap: 80px; align-items: center; }
+.m-punkte .reihe { display: flex; gap: 10px; margin-bottom: 22px; }
+.m-punkte .p { width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; }
+.m-punkte .p svg { width: 24px; height: 24px; }
+.m-punkte .p.weg { background: #F1DFCD; color: var(--m-rost); }
+.m-punkte .p.da { background: var(--m-salbei-hell); color: var(--m-salbei-tief); }
+.m-punkte p { margin: 0; font-size: 26px; line-height: 1.4; color: var(--m-braun); max-width: 860px; }
+.m-punkte p b { color: var(--m-rost); }
+.folie[data-name=offline] .messung { margin: 0; }
+
+/* 8 Markt: zwei große Zahlen */
+.m-gross2 > div { margin-bottom: 46px; padding-left: 26px; border-left: 4px solid var(--m-salbei); }
+.m-gross2 > div.heim { border-left-color: var(--m-rost); }
+.m-gross2 b { display: block; font-family: var(--schrift-titel); font-size: 96px; line-height: 1; letter-spacing: -.02em; color: var(--m-salbei-tief); }
+.m-gross2 .heim b { color: var(--m-rost); }
+.m-gross2 p { margin: 12px 0 0; font-size: 25px; line-height: 1.4; color: var(--m-braun); max-width: 520px; }
+
+/* 9 Preise: größere Tarife, darunter die Gegenüberstellung */
+.folie[data-name=geld] .m-plaene { top: 250px; }
+.folie[data-name=geld] .m-plan { padding: 30px 40px 28px; }
+.folie[data-name=geld] .m-plan.tipp { padding-top: 46px; padding-bottom: 36px; }
+.folie[data-name=geld] .m-plan .preis { font-size: 122px; margin-top: 12px; }
+.folie[data-name=geld] .m-plan p { margin-top: 18px; padding-top: 16px; font-size: 21px; }
+.m-geld-unten { position: absolute; left: 120px; right: 120px; top: 700px; display: grid; grid-template-columns: 1fr 380px; gap: 40px; align-items: stretch; }
+.m-vgl { width: 100%; border-collapse: separate; border-spacing: 0; background: rgba(255,255,255,.45); border: 1.5px solid var(--m-linie); border-radius: 26px; overflow: hidden; }
+.m-vgl th, .m-vgl td { padding: 14px 18px; text-align: center; font-size: 20px; color: var(--m-braun); }
+.m-vgl thead th { font-weight: 600; color: var(--m-weich); font-size: 19px; line-height: 1.25; padding-top: 18px; }
+.m-vgl tbody th { text-align: left; font-size: 22px; font-weight: 700; padding-left: 28px; white-space: nowrap; }
+.m-vgl tbody th img { height: 32px; width: auto; display: block; }
+.m-vgl tbody tr.navia { background: var(--m-salbei-hell); }
+.m-vgl td i { display: inline-grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; }
+.m-vgl td i svg { width: 22px; height: 22px; }
+.m-vgl td.ja i { background: var(--m-salbei-tief); color: var(--m-creme); }
+.m-vgl td.nein i { background: #F1DFCD; color: var(--m-rost); }
+.m-vgl td.preis { font-family: var(--schrift-titel); font-weight: 700; font-size: 36px; }
+.m-vgl tr.navia td.preis { color: var(--m-salbei-tief); }
+.m-b2b { display: flex; flex-direction: column; justify-content: center; gap: 6px; padding: 26px 32px; border-radius: 26px; background: var(--m-braun); color: var(--m-creme); }
+.m-b2b i { width: 44px; height: 44px; color: var(--m-creme); opacity: .85; margin-bottom: 4px; }
+.m-b2b i svg { width: 36px; height: 36px; }
+.m-b2b span { font-size: 21px; font-weight: 700; }
+.m-b2b b { font-family: var(--schrift-titel); font-size: 76px; line-height: 1; }
+.m-b2b small { font-size: 18px; line-height: 1.35; opacity: .85; }
+
+/* 11 Pilot: links dunkles Salbei mit großen Zahlen, rechts ein Zuhause */
+.m-pilot { background: var(--m-salbei-tief); }
+.m-pilot-bild { position: absolute; top: 0; right: 0; bottom: 0; width: 52%; margin: 0; overflow: hidden; }
+.m-pilot-bild img { width: 100%; height: 100%; object-fit: cover; object-position: 88% 50%; transform: scale(1.04); transition: transform 9s ease-out; }
+.folie.aktiv .m-pilot-bild img { transform: scale(1.12); }
+.m-pilot-bild::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, var(--m-salbei-tief) 0%, rgba(78, 95, 76, 0) 28%); }
+.m-pilot-text { position: absolute; left: 120px; top: 110px; width: 760px; color: var(--m-creme); }
+.m-pilot .m-titel { color: var(--m-creme); font-size: 70px; }
+.m-pilot-zahlen { display: flex; gap: 70px; margin: 54px 0 46px; }
+.m-pilot-zahlen b { display: block; font-family: var(--schrift-titel); font-size: 190px; line-height: .9; letter-spacing: -.03em; color: #E9C9A6; }
+.m-pilot-zahlen span { font-size: 28px; font-weight: 600; color: var(--m-creme); opacity: .9; }
+.m-pilot-weg { list-style: none; margin: 0 0 46px; padding: 0; display: grid; gap: 18px; }
+.m-pilot-weg li { display: flex; align-items: center; gap: 18px; font-size: 26px; }
+.m-pilot-weg i { width: 50px; height: 50px; flex: none; border-radius: 50%; display: grid; place-items: center; background: rgba(244, 242, 227, .14); color: var(--m-creme); }
+.m-pilot-weg i svg { width: 26px; height: 26px; }
+.m-pilot-cta { display: inline-flex; align-items: center; gap: 14px; margin: 0; padding: 16px 28px; border-radius: 999px; background: var(--m-creme); color: var(--m-braun); font-size: 25px; font-weight: 700; }
+.m-pilot-cta i { width: 30px; height: 30px; color: var(--m-rost); display: grid; place-items: center; }
+.m-pilot-cta svg { width: 28px; height: 28px; }
+.m-pilot .m-fuss span { color: rgba(244, 242, 227, .8); }
+@media (prefers-reduced-motion: reduce) { .folie.aktiv .m-szene .kreis .alarm { animation: none; } .folie.aktiv .m-pilot-bild img { transform: scale(1.04); } }
+/* v11.4 Feinschliff */
+.folie.m-folie.m-pilot { background: var(--m-salbei-tief); }
+.m-fluss { top: 360px; }
+.m-fluss .kreis { width: 190px; height: 190px; }
+.m-fluss .geraet .kreis { width: 230px; height: 230px; }
+.pf { height: 190px; }
+.folie[data-name=offline]:not(.gemessen) .m-off-unten { grid-template-columns: 1fr; justify-items: center; text-align: center; top: 730px; }
+.folie[data-name=offline]:not(.gemessen) .m-punkte .reihe { justify-content: center; }
+.m-punkte .p { width: 54px; height: 54px; }
+.m-punkte .p svg { width: 28px; height: 28px; }
+.m-punkte p { font-size: 28px; }
+
+/* ===== v11.6 (27.11., Lean): Handys schräg im Raum wie im Referenzbild, versetzt in der Höhe ===== */
+.m-handys { perspective: 2200px; perspective-origin: 50% 20%; align-items: start; gap: 30px; margin-top: 30px; }
+.m-handys figure { gap: 30px; }
+.m-handys figure:nth-child(2) { margin-top: 80px; }
+.m-handy { position: relative; max-width: 270px; padding: 8px; border-radius: 42px; background: #1c130b;
+  transform: rotateY(-24deg) rotateX(7deg) rotateZ(-3deg); transform-style: preserve-3d;
+  /* Metallkante, sichtbare Seite (Dicke) und Schatten auf dem Untergrund */
+  box-shadow: inset 0 0 0 2px #9b917f, 6px 2px 0 0 #7d7362, 7px 3px 0 1px #5b5245, 46px 54px 60px -26px rgba(26, 16, 6, .55); }
+.m-handys figure:nth-child(2) .m-handy { transform: rotateY(-20deg) rotateX(7deg) rotateZ(-2deg); }
+.m-handys figure:nth-child(3) .m-handy { transform: rotateY(-16deg) rotateX(7deg) rotateZ(-1deg); }
+.m-handy img { border-radius: 34px; }
+/* Kamera oben in der Mitte */
+.m-handy::before { content: ""; position: absolute; top: 17px; left: 50%; width: 28%; height: 20px; translate: -50% 0; border-radius: 999px; background: #0b0703; z-index: 2; }
+/* leichter Glanz über dem Glas */
+.m-handy::after { content: ""; position: absolute; inset: 8px; border-radius: 34px; background: linear-gradient(115deg, rgba(255,255,255,.16) 0%, rgba(255,255,255,0) 38%); pointer-events: none; }
+@media (prefers-reduced-motion: reduce) { .m-handy { transform: none; } }
+.m-handys { margin-top: 60px; }
+.m-handy { max-width: 255px; }
+
+/* ===== v11.7 (27.11., Lean): Handys stärker schräg, in verschiedenen Höhen, fliegen beim Öffnen der Folie herein ===== */
+.m-handys { perspective: none; align-items: start; gap: 18px; margin-top: 40px; }
+.m-handys figure { position: relative; }
+/* Höhe und Lage jedes Handys: Drehung um drei Achsen, dazu Versatz nach oben oder unten */
+.m-handys .h1 { --ry: -32deg; --rx: 16deg; --rz: -9deg; --s: .96; margin-top: 10px; z-index: 1; }
+.m-handys .h2 { --ry: -26deg; --rx: 12deg; --rz: -5deg; --s: 1.06; margin-top: 150px; z-index: 3; }
+.m-handys .h3 { --ry: -20deg; --rx: 14deg; --rz: 3deg; --s: 1; margin-top: -20px; z-index: 2; }
+.m-handys .m-handy { max-width: 250px; transform: perspective(1600px) rotateY(var(--ry)) rotateX(var(--rx)) rotateZ(var(--rz)) scale(var(--s));
+  box-shadow: inset 0 0 0 2px #9b917f, 8px 3px 0 0 #7d7362, 9px 4px 0 1px #5b5245, 60px 70px 70px -30px rgba(26, 16, 6, .5); }
+/* Startlage: unsichtbar, weit rechts unten und stärker verdreht */
+.m-folie .m-handys .m-handy { opacity: 0; }
+.m-folie .m-handys figcaption { opacity: 0; translate: 0 14px; transition: opacity .6s ease, translate .6s ease; }
+.folie.aktiv .m-handys .m-handy { animation: m-handy-rein 1.25s cubic-bezier(.16, 1, .3, 1) forwards, m-handy-schweben 7s ease-in-out infinite; }
+.folie.aktiv .m-handys .h1 .m-handy { animation-delay: .25s, 1.6s; }
+.folie.aktiv .m-handys .h2 .m-handy { animation-delay: .45s, 2.4s; }
+.folie.aktiv .m-handys .h3 .m-handy { animation-delay: .65s, 2s; }
+.folie.aktiv .m-handys figcaption { opacity: 1; translate: 0 0; }
+.folie.aktiv .m-handys .h1 figcaption { transition-delay: 1.2s; }
+.folie.aktiv .m-handys .h2 figcaption { transition-delay: 1.4s; }
+.folie.aktiv .m-handys .h3 figcaption { transition-delay: 1.6s; }
+@keyframes m-handy-rein {
+  from { opacity: 0; transform: perspective(1600px) translate3d(420px, 380px, -300px) rotateY(calc(var(--ry) - 50deg)) rotateX(calc(var(--rx) + 30deg)) rotateZ(calc(var(--rz) + 22deg)) scale(var(--s)); }
+  60% { opacity: 1; }
+  to { opacity: 1; transform: perspective(1600px) rotateY(var(--ry)) rotateX(var(--rx)) rotateZ(var(--rz)) scale(var(--s)); }
+}
+/* danach schweben sie ganz leicht */
+@keyframes m-handy-schweben {
+  0%, 100% { opacity: 1; transform: perspective(1600px) rotateY(var(--ry)) rotateX(var(--rx)) rotateZ(var(--rz)) scale(var(--s)); }
+  50% { opacity: 1; transform: perspective(1600px) translateY(-14px) rotateY(calc(var(--ry) + 3deg)) rotateX(var(--rx)) rotateZ(var(--rz)) scale(var(--s)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .folie.aktiv .m-handys .m-handy { animation: none; opacity: 1; }
+}
+
+/* ===== v11.8 (27.11., Lean: "noch stärker"): mehr Schräge, größere Höhenunterschiede, wilderer Einflug ===== */
+.m-handys { gap: 0; }
+.m-handys .h1 { --ry: -42deg; --rx: 22deg; --rz: -15deg; --s: .98; margin-top: -10px; }
+.m-handys .h2 { --ry: -34deg; --rx: 16deg; --rz: -7deg; --s: 1.1; margin-top: 210px; margin-left: -40px; }
+.m-handys .h3 { --ry: -26deg; --rx: 20deg; --rz: 8deg; --s: 1.02; margin-top: 30px; margin-left: -30px; }
+.m-handys .m-handy { box-shadow: inset 0 0 0 2px #9b917f, 11px 4px 0 0 #7d7362, 12px 5px 0 1px #5b5245, 80px 90px 80px -34px rgba(26, 16, 6, .5); }
+.folie.aktiv .m-handys .m-handy { animation: m-handy-rein2 1.5s cubic-bezier(.2, 1.25, .35, 1) forwards, m-handy-schweben2 5.5s ease-in-out infinite; }
+.folie.aktiv .m-handys .h1 .m-handy { animation-delay: .2s, 1.8s; }
+.folie.aktiv .m-handys .h2 .m-handy { animation-delay: .5s, 2.6s; }
+.folie.aktiv .m-handys .h3 .m-handy { animation-delay: .8s, 2.2s; }
+@keyframes m-handy-rein2 {
+  0% { opacity: 0; transform: perspective(1600px) translate3d(760px, 640px, -700px) rotateY(calc(var(--ry) - 120deg)) rotateX(calc(var(--rx) + 55deg)) rotateZ(calc(var(--rz) + 45deg)) scale(var(--s)); }
+  45% { opacity: 1; }
+  100% { opacity: 1; transform: perspective(1600px) rotateY(var(--ry)) rotateX(var(--rx)) rotateZ(var(--rz)) scale(var(--s)); }
+}
+@keyframes m-handy-schweben2 {
+  0%, 100% { opacity: 1; transform: perspective(1600px) rotateY(var(--ry)) rotateX(var(--rx)) rotateZ(var(--rz)) scale(var(--s)); }
+  50% { opacity: 1; transform: perspective(1600px) translateY(-24px) rotateY(calc(var(--ry) + 6deg)) rotateX(calc(var(--rx) - 3deg)) rotateZ(var(--rz)) scale(var(--s)); }
+}
+
+/* v11.5 (28.11.2026): Messung vom Hackathon. Links 36 Punkte (ein Punkt pro Notfall im Test), rechts drei Balken */
+.m-punkte.dicht .reihe { gap: 8px; margin-bottom: 8px; justify-content: flex-start; }
+.m-punkte.dicht .reihe:last-of-type { margin-bottom: 20px; }
+.m-punkte.dicht .p { width: 34px; height: 34px; }
+.m-punkte.dicht .p svg { width: 19px; height: 19px; }
+.m-punkte.dicht p { font-size: 27px; max-width: 640px; }
+.folie[data-name=offline].gemessen .m-off-unten { top: 610px; grid-template-columns: 1fr 700px; gap: 70px; align-items: start; }
+.folie[data-name=offline].gemessen .messung > .klein { display: none; }
+.folie[data-name=offline].gemessen .o-balken { display: grid; grid-template-columns: 270px 1fr 90px; align-items: center; gap: 16px; margin: 0 0 14px; }
+.folie[data-name=offline].gemessen .o-balken > span { font-size: 21px; grid-column: auto; }
+.folie[data-name=offline].gemessen .o-balken .o-bahn { margin: 0; }
+.folie[data-name=offline].gemessen .o-balken .o-wert { font-size: 28px; text-align: right; }
+.folie[data-name=offline].gemessen .o-fakten { display: flex; gap: 34px; margin-top: 18px; }
+.folie[data-name=offline].gemessen .o-fakten > div { display: grid; gap: 2px; }
+.folie[data-name=offline].gemessen .o-fakt { font-size: 30px; line-height: 1; }
+.folie[data-name=offline].gemessen .o-fakten span { font-size: 15px; color: var(--m-weich); }

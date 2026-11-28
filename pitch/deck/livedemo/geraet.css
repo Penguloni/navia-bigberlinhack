@@ -1,0 +1,70 @@
+/* Gerät: warme Wohnzimmer-Fläche, das Gerät von oben, Lichtring zeigt den Zustand */
+body { overflow: hidden; }
+.raum { position: relative; height: 100vh; display: grid; grid-template-rows: auto 1fr auto; background:
+  radial-gradient(1200px 700px at 30% 55%, #FBF7EF 0%, var(--creme) 55%, #EFE8D8 100%); }
+
+.leiste { display: flex; align-items: center; gap: 18px; padding: 22px 34px; }
+.wort { height: 26px; }
+.bei { font-size: 15px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--braun-weich); }
+.partner { margin-left: auto; display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+.partner span { font-size: 12px; font-weight: 800; letter-spacing: .04em; padding: 5px 10px; border-radius: 999px; background: var(--papier); color: var(--braun-weich); border: 1px solid var(--linie); }
+.partner span.an { background: var(--salbei-hell); color: var(--salbei-dunkel); border-color: transparent; }
+.partner span.an::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--salbei-dunkel); margin-right: 6px; vertical-align: 1px; }
+.netz { font-size: 13px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; padding: 6px 12px; border-radius: 999px; background: var(--alarm); color: #fff; }
+
+.mitte { display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: 40px; padding: 0 60px; min-height: 0; }
+
+/* Das Gerät: Zylinder von schräg oben, Stoff-Bezug in Waldsamt (wie im Film) */
+.geraet { display: flex; flex-direction: column; align-items: center; gap: 30px; }
+.koerper { position: relative; width: 360px; height: 360px; border-radius: 50%;
+  background: radial-gradient(circle at 38% 32%, #46634B 0%, #29402F 45%, #16251A 100%);
+  box-shadow: 0 50px 80px -30px rgba(67,39,18,.55), inset 0 -18px 40px rgba(0,0,0,.35), inset 0 10px 30px rgba(255,255,255,.08); }
+.koerper::after { content: ""; position: absolute; inset: 0; border-radius: 50%; opacity: .18; mix-blend-mode: overlay;
+  background: repeating-linear-gradient(45deg, #fff 0 1px, transparent 1px 4px), repeating-linear-gradient(-45deg, #000 0 1px, transparent 1px 4px); }
+.ring { position: absolute; inset: 70px; border-radius: 50%; }
+.ring i { position: absolute; inset: 0; border-radius: 50%; border: 7px solid rgba(255,210,170,.25); transition: border-color .4s, box-shadow .4s; }
+.knopf { position: absolute; left: 50%; top: 50%; width: 92px; height: 92px; margin: -46px 0 0 -46px; border-radius: 50%; border: 0; z-index: 2;
+  background: radial-gradient(circle at 40% 35%, #E9D8B6, #B99C70); box-shadow: 0 6px 14px rgba(0,0,0,.4), inset 0 -4px 8px rgba(0,0,0,.2); transition: transform .12s; touch-action: none; }
+.knopf:active, .geraet[data-zustand=hoert] .knopf { transform: scale(.94); }
+.knopf span { display: block; width: 26px; height: 26px; margin: auto; border-radius: 50%; border: 3px solid rgba(67,39,18,.35); }
+
+/* Zustände des Lichtrings */
+.geraet[data-zustand=ruhe] .ring i { border-color: rgba(255,214,170,.35); box-shadow: 0 0 18px rgba(255,190,140,.15); }
+.geraet[data-zustand=hoert] .ring i { border-color: #FFB27A; box-shadow: 0 0 calc(20px + var(--pegel, 0) * 60px) rgba(255,150,80,.85), inset 0 0 20px rgba(255,150,80,.5); }
+.geraet[data-zustand=denkt] .ring i { border-color: transparent; border-top-color: #FFD3A8; border-right-color: rgba(255,211,168,.5); animation: drehen 1s linear infinite; box-shadow: 0 0 24px rgba(255,190,140,.4); }
+.geraet[data-zustand=spricht] .ring i { border-color: #CFE0C9; animation: atmen 1.2s ease-in-out infinite; }
+.geraet[data-zustand=alarm] .ring i { border-color: #FF6A4A; animation: alarm .7s ease-in-out infinite; }
+@keyframes drehen { to { transform: rotate(360deg); } }
+@keyframes atmen { 0%,100% { box-shadow: 0 0 20px rgba(190,220,180,.5); } 50% { box-shadow: 0 0 60px rgba(190,220,180,.95); } }
+@keyframes alarm { 0%,100% { box-shadow: 0 0 20px rgba(255,90,60,.5); } 50% { box-shadow: 0 0 80px rgba(255,90,60,1); } }
+.hinweis { margin: 0; font-size: 16px; color: var(--braun-weich); text-align: center; min-height: 22px; }
+
+/* Untertitel */
+.gespraech { align-self: stretch; display: flex; flex-direction: column; justify-content: flex-end; gap: 16px; padding: 30px 0; overflow: hidden; mask-image: linear-gradient(to bottom, transparent 0, #000 22%); }
+.gespraech .leer { color: var(--braun-weich); font-size: 18px; max-width: 420px; }
+.zeile { max-width: 560px; animation: rein .4s ease both; }
+.zeile .wer { display: block; font-size: 12px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--braun-weich); margin-bottom: 4px; }
+.zeile p { margin: 0; font-size: 26px; line-height: 1.35; }
+.zeile.navia p { font-family: var(--serif); font-size: 30px; color: var(--braun); }
+.zeile.ingrid p { color: var(--braun-weich); }
+.etikett { display: inline-block; margin-top: 8px; font-size: 12px; font-weight: 800; letter-spacing: .08em; padding: 4px 10px; border-radius: 999px; background: var(--salbei-hell); color: var(--salbei-dunkel); }
+.etikett.NOTFALL { background: var(--alarm); color: #fff; }
+.etikett.TABLETTE_GENOMMEN { background: var(--salbei); color: #fff; }
+.etikett.NOCH_NICHT { background: var(--rost-hell); color: var(--braun); }
+.etikett small { font-weight: 600; letter-spacing: 0; opacity: .75; margin-left: 6px; }
+@keyframes rein { from { opacity: 0; transform: translateY(10px); } }
+
+/* Demo-Leiste */
+.demo { display: grid; grid-template-columns: 1fr auto; grid-template-areas: 'saetze saetze' 'tippen schalter'; gap: 12px 16px; align-items: center; padding: 16px 34px 22px; border-top: 1px solid var(--linie); background: rgba(255,253,248,.7); }
+.demo button { border: 1px solid var(--linie); background: var(--papier); border-radius: 999px; padding: 9px 14px; font-size: 14px; font-weight: 700; }
+.demo button:hover { border-color: var(--salbei); }
+.demo button b { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--rost); color: #fff; font-size: 11px; margin-right: 4px; }
+.saetze, .schalter { display: flex; gap: 8px; flex-wrap: wrap; }
+.saetze { grid-area: saetze; } .tippen { grid-area: tippen; } .schalter { grid-area: schalter; }
+.tippen input { width: 100%; border: 1px solid var(--linie); border-radius: 999px; padding: 10px 16px; font: inherit; font-size: 15px; background: var(--papier); color: var(--braun); }
+#internet.aus { background: var(--alarm); color: #fff; border-color: var(--alarm); }
+
+@media (max-width: 900px) { .mitte { grid-template-columns: 1fr; } .koerper { width: 260px; height: 260px; } .ring { inset: 50px; } .demo { grid-template-columns: 1fr; grid-template-areas: 'saetze' 'tippen' 'schalter'; } }
+
+/* Vorschau im Artefakt: keine Partner-Anzeige (dort ist kein Partner verbunden) */
+.vorschau .partner { display: none; }

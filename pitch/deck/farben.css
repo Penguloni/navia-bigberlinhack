@@ -1,0 +1,31 @@
+/* ============================================================
+   NAVIA PITCH: DECK-FARBEN UND SCHRIFT AN EINER STELLE
+   Markenfarben von Lean (25.11.2026): Salbei #8D9E8C, Rost #965923,
+   Creme #E9E6C5, Dunkelbraun #432712. Logo: Dunkelbraun auf Creme.
+   Nur die Werte rechts tauschen, Namen links nicht ändern.
+   (Die Gerätefarben stehen getrennt in geraete.js.)
+   ============================================================ */
+:root {
+  /* Flächen */
+  --grund:          #F4F2E3;   /* Hintergrund (helles Creme) */
+  --grund-tief:     #E9E6C5;   /* Karten, Flächen (Marken-Creme) */
+  --papier:         #FBFAF2;   /* helle Karten */
+
+  /* Marke */
+  --akzent:         #965923;   /* Rost: Zahlen, Kicker, Knöpfe */
+  --akzent-hell:    #EAD8C3;
+  --akzent2:        #8D9E8C;   /* Salbei: "gut", Haken, Live */
+  --akzent2-hell:   #DFE5DC;
+  --akzent2-dunkel: #55664F;
+  --balken:         #C8C3A4;   /* Vergleichsbalken */
+  --rahmen:         #432712;   /* Bildschirm- und Handyrahmen (Dunkelbraun) */
+
+  /* Text */
+  --tinte:          #432712;   /* Dunkelbraun: Haupttext */
+  --tinte-weich:    #73604D;   /* Nebentext, Quellen */
+  --linie:          #D8D2B4;
+
+  /* Schrift */
+  --schrift-titel: "Navia Serif", Georgia, "Times New Roman", serif;
+  --schrift-text:  "Navia Sans", "Segoe UI", system-ui, sans-serif;
+}

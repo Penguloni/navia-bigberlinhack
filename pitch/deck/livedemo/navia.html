@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en" translate="no" class="notranslate">
+<head>
+<meta charset="utf-8">
+<meta name="google" content="notranslate">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Navia · Device</title>
+<link rel="icon" href="gemeinsam/favicon.png">
+<link rel="stylesheet" href="gemeinsam/marke.css">
+<link rel="stylesheet" href="geraet.css">
+</head>
+<body>
+<!-- Kopie aus navia/web/navia für das Pitch-Deck (27.11.2026). Ohne Server übernimmt engine.js.
+     Das Gerät im Browser: Draufsicht mit Lichtring und Knopf. Kein Bildschirm am echten Gerät,
+     die Untertitel hier sind nur für die Demo. -->
+<main class="raum">
+  <header class="leiste">
+    <img class="wort" src="gemeinsam/wortmarke.png" alt="Navia">
+    <span class="partner" id="partner" title="Welche Partner gerade echt verbunden sind"></span>
+    <span class="netz" id="netz" hidden>offline</span>
+  </header>
+
+  <section class="mitte">
+    <div class="geraet" id="geraet" data-zustand="ruhe">
+      <div class="koerper">
+        <div class="ring"><i></i></div>
+        <button class="knopf" id="knopf" aria-label="Hold and speak"><span></span></button>
+      </div>
+      <p class="hinweis" id="hinweis">Hold the button or the space bar, then speak</p>
+    </div>
+
+    <div class="gespraech" id="gespraech" aria-live="polite">
+      <p class="leer">What is said appears here. The real device has no screen.</p>
+    </div>
+  </section>
+
+  <footer class="demo" id="demo">
+    <div class="saetze">
+      <button data-satz="Tell me about the 1972 Olympics!"><b>1</b> Olympics 1972</button>
+      <button data-satz="I feel a bit lonely today."><b>2</b> Feeling lonely</button>
+      <button data-satz="Yes, I’ve taken my pill."><b>3</b> Pill taken</button>
+      <button data-satz="I fell and I can’t get up."><b>4</b> I fell</button>
+      <button data-satz="Later, not now."><b>5</b> Later</button>
+    </div>
+    <form class="tippen" id="tippen"><input id="eingabe" placeholder="Or type a sentence and press Enter" autocomplete="off"></form>
+    <div class="schalter">
+      <button id="erinnerung">Reminder 18:00</button>
+      <button id="zeitsprung">+30 min</button>
+      <button id="internet">Internet off</button>
+    </div>
+  </footer>
+</main>
+<script src="engine.js"></script>
+<script src="mock.js"></script>
+<script src="gemeinsam/wav.js"></script>
+<script src="klicker.js"></script>
+<script src="geraet.js"></script>
+</body>
+</html>

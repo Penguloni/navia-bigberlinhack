@@ -1,0 +1,10 @@
+/* Split-Ansicht: Gerät links (breit), Handy rechts (hochkant) */
+body { overflow: hidden; }
+.buehne { height: 100vh; display: grid; grid-template-columns: 1fr auto; gap: 28px; padding: 22px 28px; background: radial-gradient(1200px 800px at 75% 50%, #FBF7EF, #E9E1CF); }
+.links, .rechts { display: flex; flex-direction: column; gap: 10px; min-height: 0; }
+.titel { font-size: 12px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: var(--braun-weich); padding-left: 6px; }
+.links iframe { flex: 1; width: 100%; border: 0; border-radius: 28px; background: var(--creme); box-shadow: 0 30px 60px -40px rgba(40,24,12,.6); }
+.handy { position: relative; height: calc(100vh - 80px); max-height: 860px; aspect-ratio: 390 / 844; border-radius: 56px; border: 12px solid #1E1612;
+  background: var(--creme); overflow: hidden; box-shadow: 0 40px 80px -30px rgba(40,24,12,.6), 0 0 0 2px #3a2c24; }
+.handy iframe { position: absolute; inset: 44px 0 0; width: 100%; height: calc(100% - 44px); border: 0; }
+.insel { position: absolute; z-index: 2; left: 50%; top: 10px; width: 110px; height: 30px; margin-left: -55px; border-radius: 20px; background: #1E1612; }

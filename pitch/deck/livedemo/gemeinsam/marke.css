@@ -1,0 +1,12 @@
+/* Navia: Markenfarben und Schrift, gemeinsam für Gerät und App */
+:root {
+  --creme: #F8F4EC; --creme-tief: #E9E6C5; --papier: #FFFDF8;
+  --salbei: #8D9E8C; --salbei-hell: #DFE5DC; --salbei-dunkel: #55664F;
+  --rost: #965923; --rost-hell: #EAD8C3; --braun: #432712; --braun-weich: #73604D;
+  --alarm: #C2452D; --linie: #DDD6C2;
+  --serif: Georgia, "Times New Roman", serif; --sans: "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { margin: 0; height: 100%; background: var(--creme); color: var(--braun); font-family: var(--sans); -webkit-font-smoothing: antialiased; }
+button { font: inherit; color: inherit; cursor: pointer; }

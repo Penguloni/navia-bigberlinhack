@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="130 130 1740 486" width="1740" height="486" role="img" aria-label="NAVIA">
+  <!-- NAVIA Wortmarke (Vorlage von Lean, 25.11.2026), nachgezeichnet als Vektor. Original-Datei bei Bedarf einfach hier drüberlegen. -->
+  <g fill="none" stroke="#432712" stroke-width="82" stroke-linecap="round" stroke-linejoin="round">
+    <polyline points="180,565 338,180 495,565 652,180"/>
+    <polyline points="668,565 825,180 983,565"/>
+    <polyline points="998,180 1156,565 1313,180"/>
+    <line x1="1328" y1="565" x2="1488" y2="180"/>
+    <polyline points="1505,565 1662,180 1820,565"/>
+  </g>
+</svg>

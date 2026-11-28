@@ -103,6 +103,7 @@ eval/                  offline comparison on the held-out sentences
 modell/                Ollama Modelfile (model weights are not in git)
 material/              data and profile prepared before the hackathon
 docs/                  API notes, video script, submission texts, planning from before the event
+pitch/deck/            the pitch deck for the final (open pitch/deck/index.html), see pitch/README.md
 ```
 
 ## APIs and tools
@@ -130,7 +131,7 @@ Full details: [`docs/APIS.md`](docs/APIS.md).
 
 ## What was prepared before the hackathon
 
-To be transparent: the idea, the pitch deck, the brand (logo, colours, font) and a short film were made before 28 November. All code in this repository was written at the hackathon, starting 28 November 2026, 12:48 (see commit history). Logo and font files are reused from our brand assets.
+To be transparent: the idea, the pitch deck, the brand (logo, colours, font) and a short film were made before 28 November. All code in this repository was written at the hackathon, starting 28 November 2026, 12:48 (see commit history). The deck in `pitch/deck/` was first added to this repository on 28 November; its first version is from before the event, the measured numbers on slide 7 and the outlook on slide 11 were added during the hackathon. Logo and font files are reused from our brand assets.
 
 ## Team
 

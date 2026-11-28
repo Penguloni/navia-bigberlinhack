@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en" translate="no" class="notranslate">
+<head>
+<meta charset="utf-8">
+<meta name="google" content="notranslate">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Navia · Live demo</title>
+<link rel="icon" href="gemeinsam/favicon.png">
+<link rel="stylesheet" href="gemeinsam/marke.css">
+<link rel="stylesheet" href="demo.css">
+<script src="engine.js"></script>
+</head>
+<body>
+<!-- Live-Demo für die Bühne: links Ingrids Gerät mit dem Gespräch, rechts Annas Handy,
+     das sich live aktualisiert. Beide Seiten laufen gegen denselben Server.
+     Kopie für das Pitch-Deck (27.11.2026): Ohne Server übernimmt engine.js im Browser. -->
+<main class="buehne">
+  <section class="links">
+    <span class="titel">At Ingrid’s home in Berlin</span>
+    <iframe src="navia.html" title="Navia device" allow="microphone; autoplay"></iframe>
+  </section>
+  <section class="rechts">
+    <span class="titel">Anna’s phone in Munich</span>
+    <div class="handy">
+      <div class="insel"></div>
+      <iframe src="app.html" title="Family app"></iframe>
+    </div>
+  </section>
+</main>
+<script src="klicker.js"></script>
+</body>
+</html>

@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en" translate="no" class="notranslate">
+<head>
+<meta charset="utf-8">
+<meta name="google" content="notranslate">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#F8F4EC">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Navia">
+<title>Navia · Family</title>
+<link rel="icon" href="gemeinsam/favicon.png">
+<link rel="apple-touch-icon" href="gemeinsam/icon-192.png">
+<link rel="stylesheet" href="gemeinsam/marke.css">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<!-- Familien-App (als App installierbar, PWA): Anna sieht den Status ihrer Mutter, nie die Gespräche.
+     Login mit 2FA über Vonage Verify. Am Laptop erscheint die App in einem Handy-Rahmen. -->
+<div class="app" id="app">
+  <div class="statusleiste" aria-hidden="true"><b id="uhrzeit">9:41</b><span>●●● 5G ▮</span></div>
+
+  <!-- Simulierte SMS (nur Demo-Modus ohne Vonage-Schlüssel). Antippen trägt den Code ein. -->
+  <button class="sms" id="sms" hidden>
+    <img src="gemeinsam/icon-192.png" alt="">
+    <span class="sms-text"><small>MESSAGES · now <em>Demo SMS</em></small><b>Navia</b><span id="smsText"></span></span>
+  </button>
+
+  <section class="seite" id="login">
+    <img class="zeichen" src="gemeinsam/zeichen.png" alt="">
+    <img class="wort" src="gemeinsam/wortmarke.png" alt="Navia">
+    <p class="unterzeile">For the family</p>
+    <form id="schritt1">
+      <label for="telefon">Your mobile number</label>
+      <input id="telefon" inputmode="tel" placeholder="+49 151 12345678" autocomplete="tel">
+      <button class="haupt">Send code by SMS</button>
+    </form>
+    <form id="schritt2" hidden>
+      <label for="code">Code from the SMS</label>
+      <input id="code" inputmode="numeric" maxlength="6" placeholder="······" autocomplete="one-time-code">
+      <button class="haupt">Sign in</button>
+      <button type="button" class="leise" id="zurueck">Use another number</button>
+    </form>
+    <p class="meldung" id="meldung"></p>
+    <p class="fuss"><i class="ico" data-i="lock"></i>Two-step sign-in with Vonage Verify</p>
+  </section>
+
+  <section class="seite" id="heute" hidden>
+    <header class="kopf">
+      <div><span class="klein" id="datum"></span><h1>Mum</h1></div>
+      <button class="rund" id="abmelden" aria-label="Sign out"><i class="ico" data-i="log-out"></i></button>
+    </header>
+
+    <!-- Das Wichtigste auf einen Blick: ein großer Zustand -->
+    <article class="held" id="held" data-zustand="still">
+      <i class="ico held-ico" id="heldIco" data-i="moon"></i>
+      <h2 id="heldTitel">Nothing heard yet</h2>
+      <p id="heldText">Navia lets you know as soon as Mum talks.</p>
+      <a class="anrufen" id="anrufen" hidden><i class="ico" data-i="phone"></i>Call Mum</a>
+    </article>
+
+    <div class="chips">
+      <div class="chip" id="cGeredet"><i class="ico" data-i="message-circle"></i><div><small>Talked</small><b>Not yet</b></div></div>
+      <div class="chip" id="cTablette"><i class="ico" data-i="pill"></i><div><small>Medication</small><b>Open</b></div></div>
+    </div>
+
+    <article class="idee">
+      <i class="ico" data-i="lightbulb"></i>
+      <div><small>Idea for today’s call</small><p id="idee">Ask Mum about the tomatoes in her garden.</p></div>
+    </article>
+
+    <h3 class="klein">Today</h3>
+    <ol class="zeitleiste" id="zeitleiste"><li class="leer">Nothing yet today.</li></ol>
+
+    <p class="privat"><i class="ico" data-i="lock"></i>You never see what Mum talks about.</p>
+  </section>
+</div>
+<script src="engine.js"></script>
+<script src="mock.js"></script>
+<script src="app.js"></script>
+<script src="klicker.js"></script>
+</body>
+</html>
