@@ -53,7 +53,7 @@ Results on the 144 held-out sentences, measured 28 November 2026:
 | Base model Qwen3-0.6B, untrained | 25.7 % | | | distil labs evaluation |
 | **Navia model, distil labs, local in Ollama** | **138/144 (96 %)** | **1** | **0** | `eval/vergleich.js` (distil labs: 95.8 %) |
 
-Details and every wrong answer: [`eval/ergebnisse.md`](eval/ergebnisse.md). The local run took 819 ms per sentence on a plain CPU (GitHub Codespace, no GPU).
+Details and every wrong answer: [`eval/ergebnisse.md`](eval/ergebnisse.md). The local run took 819 ms per sentence on a plain CPU (GitHub Codespace, no GPU) and 129 ms per sentence (median) on the pitch laptop, with identical answers.
 
 ## Setup
 

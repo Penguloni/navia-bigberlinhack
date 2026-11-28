@@ -8,6 +8,16 @@ Gemessen am 28.11.2026, 14:28:27 im GitHub Codespace (Linux, nur CPU). Das Model
 | Stichwortliste | 96/144 | 12 von 36 | 11 | 0 |
 | Navia-Modell (navia-sicherheit, distil labs) | 138/144 | 1 von 36 | 0 | 819 |
 
+## Nachmessung auf dem Pitch-Laptop
+
+Gemessen am 28.11.2026 gegen 15:40 auf Leans Laptop (Windows auf ARM, Ollama 0.40.19, dieselbe GGUF-Datei, dieselben 144 Sätze, derselbe System-Prompt). Aufruf direkt an die lokale Ollama-Schnittstelle, ohne Cloud.
+
+| Methode | Richtig | Notfälle verpasst | Fehlalarme | ms pro Satz |
+|---|---|---|---|---|
+| Navia-Modell (navia-sicherheit, distil labs) | 138/144 | 1 von 36 | 0 | 129 (Median), 133 (Schnitt), 210 (langsamster) |
+
+Die Ergebnisse sind Satz für Satz dieselben wie im Codespace. Der allererste Satz brauchte 2612 ms, weil Ollama das Modell erst laden muss; dieser Wert ist im Median nicht enthalten. Seitdem lädt der Server das Modell beim Start vor und hält es 24 Stunden im Speicher.
+
 ## Fehler im Detail
 
 ### Stichwortliste
