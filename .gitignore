@@ -7,7 +7,9 @@ schluessel.txt
 daten/
 node_modules/
 # Modelle (zu groß fürs Repo)
-modell/
+modell/*
+!modell/Modelfile
+!modell/README.md
 *.gguf
 *.tar
 distil/lauf/

@@ -1,0 +1,20 @@
+# Ollama-Rezept für Navias lokales Absichtsmodell (trainiert mit distil labs)
+# Anlegen:  ollama create navia-absicht -f modell/Modelfile
+FROM ./navia-absicht.gguf
+
+TEMPLATE """{{- if .System }}<|im_start|>system
+{{ .System }}<|im_end|>
+{{ end }}{{- range .Messages }}{{- if eq .Role "user" }}<|im_start|>user
+{{ .Content }}<|im_end|>
+{{ else if eq .Role "assistant" }}<|im_start|>assistant
+{{ .Content }}<|im_end|>
+{{ end }}{{- end }}<|im_start|>assistant
+<think>
+
+</think>
+
+"""
+
+PARAMETER temperature 0
+PARAMETER num_predict 12
+PARAMETER stop <|im_end|>
