@@ -153,7 +153,7 @@ pitch/deck/            the pitch deck for the final (open pitch/deck/index.html)
 | News feeds (own code) | Today's top headlines from the Tagesschau, DW and BBC RSS feeds, cached for 10 minutes, so "What's new?" is answered in about one second. Tavily is the fallback. | `lib/nachrichten.js` |
 | **ai-coustics** | Speech enhancement (Quail model, Node SDK) on every audio chunk before speech-to-text, so Navia still hears Ingrid with the TV on. Optional: without the package or key everything runs as before | `lib/aicoustics.js` |
 | **Vonage** | Emergency call to Anna (Voice API), SMS alerts and two-factor login for the family app (Verify v2) | `lib/vonage.js` |
-| **Aikido** | Security scan of this repository | see below |
+| **Aikido** | Security scan of this repository | [`docs/SECURITY.md`](docs/SECURITY.md) |
 | Ollama | Runs the trained model locally | `lib/absicht.js` |
 | Own code | Quiet-voice boost (up to 6x, before speech-to-text) and the noise test bench with our own metric | `lib/lautheit.js`, `/pruefstand` |
 
@@ -163,6 +163,7 @@ Full details: [`docs/APIS.md`](docs/APIS.md).
 
 - API keys live in `schluessel.txt` / `.env`, both in `.gitignore`.
 - The server listens on `127.0.0.1` only by default.
+- DNS rebinding protection: requests with a foreign `Host` header are refused (`421`), so a malicious website cannot reach the device through your browser. Test endpoints only answer the device itself.
 - Family login needs the registered phone number **and** an SMS code (Vonage Verify). Only the registered number can request a code, max 3 requests per 10 minutes, max 3 wrong codes, against SMS pumping.
 - Session cookie: random 256 bit, `HttpOnly`, `SameSite=Strict`.
 - Strict Content Security Policy, no inline scripts, same-origin check on every POST, path traversal check on static files, body size limits.

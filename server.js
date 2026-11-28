@@ -10,6 +10,7 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
+const os = require('os');
 
 const einstellungen = require('./lib/einstellungen');
 const netz = require('./lib/netz');
@@ -589,6 +590,9 @@ const loginVersuche = []; // Zeitstempel, gegen Missbrauch (SMS-Pumping)
 let offeneAnfrage = null; // { id | code, ablauf, fehlversuche }
 
 function neueSitzung() {
+  // Abgelaufene Sitzungen aufräumen, damit die Liste nicht endlos wächst
+  const jetzt = Date.now();
+  for (const [t, ablauf] of sitzungen) if (ablauf < jetzt) sitzungen.delete(t);
   const token = crypto.randomBytes(32).toString('hex');
   sitzungen.set(token, Date.now() + 12 * 60 * 60 * 1000);
   return token;
@@ -716,6 +720,45 @@ function dateiSenden(antwort, relativ, bereich) {
     antwort.writeHead(200, { 'Content-Type': typ, 'Cache-Control': 'no-cache', ...(typ.startsWith('video/') ? { 'Accept-Ranges': 'bytes' } : {}) });
     antwort.end(inhalt);
   });
+}
+
+// ---------------------------------------------------------------
+// Schutz vor DNS-Rebinding: Eine fremde Webseite kann ihren Namen auf
+// 127.0.0.1 umbiegen und dann unseren Server ansprechen. Der Browser hält
+// das für "gleiche Herkunft". Darum nehmen wir nur Anfragen an, deren
+// Host-Kopf zu diesem Rechner gehört (localhost, eigene IP-Adressen)
+// oder ausdrücklich in ERLAUBTE_HOSTS steht (z. B. ein Tunnel für die Demo).
+// ---------------------------------------------------------------
+function erlaubteHosts() {
+  const namen = new Set(['localhost', '127.0.0.1', '[::1]']);
+  if (S.host && !['0.0.0.0', '::'].includes(S.host)) namen.add(S.host);
+  // Hört der Server im WLAN (HOST=0.0.0.0), sind die eigenen Adressen erlaubt,
+  // damit ein Handy im selben Netz die App über die IP öffnen kann.
+  if (['0.0.0.0', '::'].includes(S.host)) {
+    for (const liste of Object.values(os.networkInterfaces())) {
+      for (const a of liste || []) namen.add(a.family === 'IPv6' || a.family === 6 ? `[${a.address}]` : a.address);
+    }
+  }
+  const erlaubt = new Set();
+  for (const n of namen) { erlaubt.add(n); erlaubt.add(`${n}:${S.port}`); }
+  for (const extra of String(process.env.ERLAUBTE_HOSTS || '').split(',')) {
+    const h = extra.trim().toLowerCase();
+    if (h) erlaubt.add(h);
+  }
+  return erlaubt;
+}
+const ERLAUBTE_HOSTS = erlaubteHosts();
+let letzteHostWarnung = 0;
+
+function hostErlaubt(anfrage) {
+  const host = String(anfrage.headers.host || '').trim().toLowerCase();
+  if (ERLAUBTE_HOSTS.has(host)) return true;
+  // Höchstens einmal pro Minute im Startfenster melden
+  if (Date.now() - letzteHostWarnung > 60000) {
+    letzteHostWarnung = Date.now();
+    console.log(`Abgelehnt: unbekannter Host "${host}". Für einen Tunnel ERLAUBTE_HOSTS=${host} in schluessel.txt eintragen.`);
+  }
+  return false;
 }
 
 // Nur Anfragen von unserer eigenen Seite annehmen (Schutz vor CSRF)
@@ -921,6 +964,10 @@ async function route(anfrage, antwort) {
     if (!satzText) return json(antwort, 400, { fehler: 'Kein Text' });
     return json(antwort, 200, await verarbeiteSatz(satzText, lang));
   }
+
+  // Test-Schnittstellen (Prüfstand, Modellvergleich) nur von diesem Rechner aus:
+  // sie kosten Guthaben bei Gemini und Gradium und brauchen keinen Zugriff von außen.
+  if (weg.startsWith('/api/test/') && !vonDiesemRechner(anfrage)) return json(antwort, 403, { fehler: 'Not allowed' });
 
   // Prüfstand (Lärmtest): nur einordnen, ohne Folgen (keine SMS, kein Alarm, kein Verlauf)
   if (methode === 'POST' && weg === '/api/test/absicht') {
@@ -1163,6 +1210,8 @@ async function route(anfrage, antwort) {
 
 const server = http.createServer(async (anfrage, antwort) => {
   sicherheitsKoepfe(antwort);
+  // Fremder Host-Kopf (DNS-Rebinding): gar nicht erst bearbeiten
+  if (!hostErlaubt(anfrage)) { antwort.writeHead(421, { 'Content-Type': 'text/plain; charset=utf-8' }); return antwort.end('Misdirected request'); }
   try {
     await route(anfrage, antwort);
   } catch (fehler) {
