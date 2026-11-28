@@ -14,6 +14,19 @@ if not exist "schluessel.txt" if not exist ".env" (
   echo schluessel.txt wurde angelegt. Bitte die Schluessel eintragen und speichern.
   notepad "schluessel.txt"
 )
+REM Offline-Sicherheitsmodell (distil labs) in Ollama anlegen, falls es noch fehlt
+where ollama >nul 2>nul
+if errorlevel 1 (
+  echo Ollama fehlt: Navia nutzt dann die Stichwortliste. Installieren: https://ollama.com/download/windows
+) else (
+  ollama list | findstr /i "navia-sicherheit" >nul
+  if errorlevel 1 if exist "modell\navia-sicherheit.gguf" (
+    echo Lege das Navia-Modell in Ollama an...
+    pushd modell
+    ollama create navia-sicherheit -f Modelfile
+    popd
+  )
+)
 start "" cmd /c "timeout /t 2 >nul & start http://localhost:3333/demo"
 node server.js
 pause

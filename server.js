@@ -243,7 +243,10 @@ async function verarbeiteSatz(text, spracheHinweis) {
       herkunft = 'gemini';
     } catch (fehler) {
       if (!fehler.offline) console.log('Gemini:', fehler.message);
-      antwort = fehler.offline ? sprache.satz('offlinePlaudern', lang, n) : sprache.satz('fehler', lang, n);
+      // Ohne Gemini: kurze Antwort aus dem Familienprofil, damit das Gespräch weitergeht
+      const ersatz = sprache.ersatzAntwort(text, lang, n);
+      if (ersatz) { antwort = ersatz; herkunft = 'ersatz'; }
+      else antwort = fehler.offline ? sprache.satz('offlinePlaudern', lang, n) : sprache.satz('fehler', lang, n);
     }
     statusVerteilen();
   }
@@ -369,7 +372,9 @@ async function route(anfrage, antwort) {
   const methode = anfrage.method;
 
   // Seiten
-  if (methode === 'GET' && (weg === '/' || weg === '/demo')) return dateiSenden(antwort, 'demo.html');
+  // Das Pitch-Deck fragt hier, ob die Demo läuft
+  if (methode === 'GET' && weg === '/api/info') return json(antwort, 200, { navia: true });
+  if (methode === 'GET' && (weg === '/' || weg === '/demo' || weg === '/demo/')) return dateiSenden(antwort, 'demo.html'); // /demo/ ruft das Pitch-Deck auf
   if (methode === 'GET' && weg === '/navia') return dateiSenden(antwort, 'navia.html');
   if (methode === 'GET' && weg === '/app') return dateiSenden(antwort, 'app.html');
   if (methode === 'GET' && !weg.startsWith('/api/')) return dateiSenden(antwort, weg.slice(1));
