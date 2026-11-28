@@ -2,7 +2,7 @@
 //   1. Stichwortliste
 //   2. Basismodell (untrainiert), z.B. qwen3:0.6b in Ollama
 //   3. Unser Modell, mit distil labs trainiert (navia-sicherheit)
-// Alles läuft lokal. Start:  node tools/vergleich.js [basismodell] [unser-modell]
+// Alles läuft lokal. Start:  node eval/vergleich.js [basismodell oder -] [unser-modell]
 // Ergebnis steht danach auch in eval/ergebnisse.md
 
 const fs = require('fs');
@@ -44,7 +44,8 @@ async function pruefe(name, erkenne) {
 
   const ergebnisse = [];
   ergebnisse.push(await pruefe('Stichwortliste', async (t) => stichwortRegeln(t)));
-  ergebnisse.push(await pruefe(`Basismodell (${BASIS})`, async (t) => (await frageOllama(t, BASIS)).label));
+  // "-" überspringt das Basismodell (die Basis-Werte kommen dann von distil labs)
+  if (BASIS !== '-') ergebnisse.push(await pruefe(`Basismodell (${BASIS})`, async (t) => (await frageOllama(t, BASIS)).label));
   if (UNSER !== '-') {
     ergebnisse.push(await pruefe(`Navia-Modell (${UNSER}, distil labs)`, async (t) => (await frageOllama(t, UNSER)).label));
   }
