@@ -62,24 +62,48 @@ Requirements: [Node.js](https://nodejs.org) 18 or newer. No npm packages needed.
 git clone https://github.com/Penguloni/navia-bigberlinhack
 cd navia-bigberlinhack
 cp schluessel-vorlage.txt schluessel.txt   # then paste your API keys into schluessel.txt
-node server.js                              # Windows: double-click start.bat
+node server.js                              # Windows: double-click "NAVIA STARTEN.bat"
 ```
 
 Open:
 
-- `http://localhost:3000` demo view: device and family app side by side, with demo controls (Wi-Fi off, reminder, +30 minutes)
-- `http://localhost:3000/navia` the device at Ingrid's home
-- `http://localhost:3000/app` Anna's family app
+- `http://localhost:3333/demo` demo view: the device at Ingrid's home on the left (with demo buttons), Anna's phone on the right
+- `http://localhost:3333/navia` the device alone (press and hold the button or the space bar to talk, keys 1 to 5 for demo sentences)
+- `http://localhost:3333/app` Anna's family app
+- Add `?lang=de` to any page for German. Navia always answers in the language she was spoken to.
+
+Every partner is optional: without a key Navia falls back (browser speech, rules instead of the model, simulated SMS marked as demo) and the device shows which partners are really connected.
 
 Local model:
 
 ```bash
 ollama create navia-sicherheit -f modell/Modelfile   # after downloading the trained model, see distil/README.md
-ollama pull qwen3:0.6b                             # base model for the comparison
-node tools/vergleich.js
+ollama pull qwen3:0.6b                               # base model for the comparison
+node eval/vergleich.js                               # keyword list vs. base model vs. our model, offline
 ```
 
-Without Ollama, Navia falls back to the keyword list and says so in the status.
+## Project structure
+
+```
+server.js              the whole backend: pages, API, emergency flow, pill reminders, family login
+lib/
+  absicht.js           on-device safety model (Ollama) with keyword fallback
+  gemini.js            conversation with Gemini, web search tool
+  gradium.js           speech-to-text and text-to-speech
+  tavily.js            web search
+  vonage.js            emergency call, SMS, Verify 2FA
+  clickhouse.js        status timeline (optional)
+  sprache.js           German/English detection and all fixed sentences
+  speicher.js          status and family profile (labels only, never conversations)
+  einstellungen.js     reads schluessel.txt
+  netz.js              network helper and the "Internet off" demo switch
+public/                device (navia.html), family app (app.html), demo (demo.html), CSS, JS, fonts, logos
+distil/                training data, config and pipeline for distil labs
+eval/                  offline comparison on the held-out sentences
+modell/                Ollama Modelfile (model weights are not in git)
+material/              data and profile prepared before the hackathon
+docs/                  API notes, video script, submission texts, planning from before the event
+```
 
 ## APIs and tools
 
