@@ -378,9 +378,9 @@ window.TEXTE = {
     "off.offen": "Werte kommen aus unserer Messung beim Hackathon.",
     "off.quelle": "Eigene Messung beim Hackathon · Testdatensatz und Auswertung im GitHub-Repo (eval/) · Treffer = richtiges Etikett pro Satz",
     "partner.kicker": "Anhang · Technik",
-    "partner.titel": "Gebaut mit 7 Partner-Technologien.",
+    "partner.titel": "Gebaut mit 6 Partner-Technologien.",
     "partner.quelle": "Setup, Doku und Messung: README im GitHub-Repo github.com/Penguloni/navia-bigberlinhack",
-    "partner.summe": "4 Pflicht.<br>7 genutzt.",
+    "partner.summe": "4 Pflicht.<br>6 genutzt.",
     "partner.summe.d": "Jede Technik erfüllt eine echte Aufgabe im Produkt.",
     // ---------- v8 (26.11.2026, 23:50): neue Gestaltung ----------
     "v8.film": "Bilder aus unserem KI-generierten Film",
@@ -769,9 +769,9 @@ window.TEXTE = {
     "off.offen": "Values come from our own measurement at the hackathon.",
     "off.quelle": "Own measurement at the hackathon · Test set and evaluation script in the GitHub repo (eval/) · Accuracy = correct label per sentence",
     "partner.kicker": "Appendix · Tech",
-    "partner.titel": "Built with 7 partner technologies.",
+    "partner.titel": "Built with 6 partner technologies.",
     "partner.quelle": "Setup, docs and measurement: README in the GitHub repo github.com/Penguloni/navia-bigberlinhack",
-    "partner.summe": "4 required.<br>7 used.",
+    "partner.summe": "4 required.<br>6 used.",
     "partner.summe.d": "Each one does a real job in the product.",
     // ---------- v8 (26.11.2026, 23:50): new design ----------
     "v8.film": "Stills from our AI-generated film",

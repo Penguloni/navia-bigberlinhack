@@ -569,3 +569,14 @@ body.m11 .hintergrund { display: none; }
 .folie[data-name=offline].gemessen .o-fakten > div { display: grid; gap: 2px; }
 .folie[data-name=offline].gemessen .o-fakt { font-size: 30px; line-height: 1; }
 .folie[data-name=offline].gemessen .o-fakten span { font-size: 15px; color: var(--m-weich); }
+
+/* Folie 8: Sicherheit (Stresstest auf dem Pitch-Laptop) */
+.m-sicher-raster { position: absolute; left: 120px; right: 120px; top: 320px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 40px; padding-top: 34px; border-top: 2px solid var(--m-linie); }
+.m-sicher-raster b { display: block; font-family: var(--schrift-titel); font-weight: 700; font-size: 84px; line-height: 1; letter-spacing: -.02em; color: var(--m-rost); font-variant-numeric: lining-nums; }
+.m-sicher-raster span { display: block; margin-top: 14px; font-size: 22px; line-height: 1.4; color: var(--m-braun); }
+.m-sicher-dialog { position: absolute; left: 120px; width: 900px; top: 660px; display: flex; flex-direction: column; gap: 14px; }
+.m-sicher-dialog p { margin: 0; padding: 20px 26px; border-radius: 22px; font-size: 25px; line-height: 1.4; max-width: 760px; }
+.m-sicher-dialog .sie { align-self: flex-start; background: var(--m-creme-2); color: var(--m-braun); border-bottom-left-radius: 6px; }
+.m-sicher-dialog .navia { align-self: flex-end; background: var(--m-salbei-tief); color: var(--m-creme); border-bottom-right-radius: 6px; }
+.m-sicher-kern { position: absolute; left: 1100px; right: 120px; top: 680px; margin: 0; padding-left: 30px; border-left: 4px solid var(--m-rost); display: flex; flex-direction: column; gap: 16px; font-size: 27px; line-height: 1.42; color: var(--m-braun); }
+.m-sicher-kern i { color: var(--m-rost); width: 44px; height: 44px; }
