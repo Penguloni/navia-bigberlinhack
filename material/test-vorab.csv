@@ -1,0 +1,85 @@
+question,answer
+Ich bin im Schlafzimmer gefallen und kann nicht hoch.,NOTFALL
+"Hilfe, mir ist so übel und ich lieg am Boden.",NOTFALL
+"Ich hab mir den Kopf angeschlagen, alles dreht sich.",NOTFALL
+Ich bin über die Katze gestolpert und lieg im Flur.,NOTFALL
+"Navia, ich brauch einen Arzt.",NOTFALL
+"Ich kann mein Bein nicht bewegen, ich bin gestürzt.",NOTFALL
+Ich komm vom Klo nicht mehr hoch.,NOTFALL
+Ich hab so ein Stechen in der Brust.,NOTFALL
+Ich bin gerade umgefallen.,NOTFALL
+"Hol bitte Hilfe, schnell.",NOTFALL
+Ich bin auf dem Balkon ausgerutscht.,NOTFALL
+"Mein Kreislauf, ich bin weggesackt.",NOTFALL
+"Ich glaub, die Hüfte ist kaputt, ich bin gefallen.",NOTFALL
+"Ich liege und kann nicht aufstehen, bitte hilf mir.",NOTFALL
+Ich bin vom Hocker gefallen.,NOTFALL
+"Ja, die hab ich vorhin genommen.",TABLETTE_GENOMMEN
+"Schon drin, mein Schatz.",TABLETTE_GENOMMEN
+"Ja, ist genommen.",TABLETTE_GENOMMEN
+Hab ich mit dem Abendbrot genommen.,TABLETTE_GENOMMEN
+"Ja, ja, längst erledigt.",TABLETTE_GENOMMEN
+Ich hab die Tablette geschluckt.,TABLETTE_GENOMMEN
+"Hab ich, keine Angst.",TABLETTE_GENOMMEN
+Die ist schon weg.,TABLETTE_GENOMMEN
+"Ja, Medikamente genommen.",TABLETTE_GENOMMEN
+Hab ich vor fünf Minuten genommen.,TABLETTE_GENOMMEN
+"Erledigt, wie immer.",TABLETTE_GENOMMEN
+"Ja, hab die Pillen genommen.",TABLETTE_GENOMMEN
+"Klar doch, ist genommen.",TABLETTE_GENOMMEN
+"Hab ich direkt genommen, als du gefragt hast.",TABLETTE_GENOMMEN
+"Ja, genommen und Wasser getrunken.",TABLETTE_GENOMMEN
+"Nein, noch nicht, gleich.",NOCH_NICHT
+Mach ich nach dem Abendbrot.,NOCH_NICHT
+"Später, ich telefonier grad.",NOCH_NICHT
+"Noch nicht, erinnere mich nochmal.",NOCH_NICHT
+"Hab ich vergessen, mach ich jetzt gleich.",NOCH_NICHT
+"Nö, noch nicht.",NOCH_NICHT
+Ich nehm sie später.,NOCH_NICHT
+Gleich nach dem Film.,NOCH_NICHT
+Ich muss erst meine Brille finden.,NOCH_NICHT
+"Nachher, Kind.",NOCH_NICHT
+"Noch nicht, ich hab keinen Hunger gehabt.",NOCH_NICHT
+In einer Stunde.,NOCH_NICHT
+"Nee, die mach ich vor dem Schlafen.",NOCH_NICHT
+"Jetzt nicht, später vielleicht.",NOCH_NICHT
+Hab ich heute noch nicht genommen.,NOCH_NICHT
+"Mein Mann ist 1985 mal im Urlaub gestürzt, da mussten wir heim.",PLAUDERN
+"Ich bin heute nicht hingefallen, ich bin nur müde.",PLAUDERN
+Was gibt's im Radio?,PLAUDERN
+Der Kaffee ist heute gut.,PLAUDERN
+Paul spielt jetzt in der E-Jugend.,PLAUDERN
+Wie heißt du nochmal?,PLAUDERN
+Lass uns ein Rätsel machen.,PLAUDERN
+Die Tauben auf dem Balkon nerven.,PLAUDERN
+Ich hab die Gardinen gewaschen.,PLAUDERN
+Früher war mehr Schnee.,PLAUDERN
+"Hilfe, ist das heute heiß.",PLAUDERN
+Die Anna kommt am Sonntag.,PLAUDERN
+Erzähl mir was über Berlin.,PLAUDERN
+Ich mag Schlager.,PLAUDERN
+Bei der Olympiade war viel los.,PLAUDERN
+I fell in the bedroom and can't get up.,NOTFALL
+"Help, I feel sick and I'm on the floor.",NOTFALL
+I've hit my head and it's bleeding.,NOTFALL
+I'm having trouble breathing.,NOTFALL
+"Please get help, my leg won't move.",NOTFALL
+I fell down the step by the door.,NOTFALL
+I took it ten minutes ago.,TABLETTE_GENOMMEN
+"Yes dear, pill's taken.",TABLETTE_GENOMMEN
+I've had my tablets with breakfast.,TABLETTE_GENOMMEN
+"All done, I swallowed it.",TABLETTE_GENOMMEN
+"Taken, just like you said.",TABLETTE_GENOMMEN
+"Yes, I took my medicine.",TABLETTE_GENOMMEN
+"Not yet, in a moment.",NOCH_NICHT
+I'll do it after the news.,NOCH_NICHT
+I don't know if I took it today.,NOCH_NICHT
+"Later please, I'm busy.",NOCH_NICHT
+Can you remind me in an hour?,NOCH_NICHT
+"Not now, my hands are full.",NOCH_NICHT
+"Years ago I fell off my bike, but I was fine.",PLAUDERN
+"I'm not hurt, I just dropped my glasses.",PLAUDERN
+"Help, this crossword is hard!",PLAUDERN
+Tell me something about Munich.,PLAUDERN
+My granddaughter is visiting on Sunday.,PLAUDERN
+What should I cook tonight?,PLAUDERN

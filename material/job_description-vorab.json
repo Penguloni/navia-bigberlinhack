@@ -1,0 +1,5 @@
+{
+  "task_description": "Classify one sentence spoken in German or English by an older person living alone into exactly one label: NOTFALL (an emergency happening now: a fall, cannot get up, pain in the chest, breathing problems, bleeding, asking for help or a doctor), TABLETTE_GENOMMEN (confirms she has taken her medication), NOCH_NICHT (postpones or has not taken the medication yet, or is unsure), PLAUDERN (everything else, including stories about past falls, negations like 'I did not fall', and the word 'Hilfe' used as an exclamation about something harmless).",
+  "input_description": "One sentence of transcribed German or English speech, informal, sometimes with dialect, from a person aged 75 or older talking to a voice companion at home.",
+  "llm_as_a_judge_instructions": "The answer is correct only if it is exactly the right label. When in doubt between NOTFALL and PLAUDERN, a current danger to health means NOTFALL."
+}

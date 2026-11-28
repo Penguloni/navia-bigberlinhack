@@ -1,0 +1,10 @@
+{
+  "seniorin": { "vorname": "Ingrid", "nachname": "Schmidt", "alter": 81, "wohnort": "Berlin", "anrede": "du" },
+  "ki": { "name": "Navia", "stimme": "weiblich" },
+  "familie": { "name": "Anna", "beziehung": "Tochter", "wohnort": "München" },
+  "erinnerungen": ["War 1972 Hostess bei den Olympischen Spielen in München", "Hat 40 Jahre lang Tomaten und Rosen im Garten gezogen"],
+  "hobbys": ["Garten, vor allem Tomaten und Rosen", "Schlager im Radio", "Kreuzworträtsel"],
+  "themen": ["Enkel Paul und sein Fußball", "Was es Neues in Berlin gibt"],
+  "lieber_nicht": ["Den Tod ihres Mannes Werner nie selbst ansprechen. Wenn sie davon erzählt, zuhören und behutsam sein."],
+  "medikamente": [{ "name": "Abendtablette", "uhrzeit": "18:00" }]
+}
