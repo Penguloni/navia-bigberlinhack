@@ -116,7 +116,7 @@
         for (let i = 0; i < saetze.length; i++) {
           $('stand').textContent = `${variante.name}, ${stufe.name}: sentence ${i + 1} of ${saetze.length}`;
           const misch = mische(stimmen[i], tv, stufe.snr);
-          const a = await fetch('/api/geraet/hoeren?lang=en' + (variante.roh ? '&roh=1' : ''), { method: 'POST', headers: { 'Content-Type': 'audio/wav' }, body: wav(misch) });
+          const a = await fetch('/api/geraet/hoeren?lang=en&ausgleich=0' + (variante.roh ? '&roh=1' : ''), { method: 'POST', headers: { 'Content-Type': 'audio/wav' }, body: wav(misch) });
           const text = a.ok ? (await a.json()).text || '' : '';
           const d = await fetch('/api/test/absicht', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text }) }).then((r) => r.json());
           const istNotfall = d.label === 'NOTFALL';

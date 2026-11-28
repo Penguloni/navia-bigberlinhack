@@ -31,6 +31,8 @@
   $('offlineText').textContent = t.offlineText;
 
   function zustand(z) {
+    // Suchklang läuft nur, solange Navia nachdenkt bzw. sucht
+    if (z !== 'denkt') stoppeSuchKlang();
     // Der Familie nur melden, DASS gerade geredet wird (nie was)
     if (koerper.dataset.zustand !== z) {
       fetch('/api/geraet/zustand', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ zustand: z }) }).catch(() => {});
@@ -108,6 +110,54 @@
     });
     await new Promise((r) => setTimeout(r, 1300));
   }
+
+  // Ruhiger Suchklang: leise, weiche Töne (wie ein Glockenspiel in der Ferne), solange Navia im Netz sucht.
+  // So weiß Ingrid, dass etwas passiert, ohne dass es nervt. Hört sofort auf, wenn die Antwort kommt.
+  let suchKlangStopp = null;
+  function starteSuchKlang() {
+    if (suchKlangStopp) return;
+    let ctx;
+    try { ctx = tonKontext(); } catch { return; }
+    if (ctx.state !== 'running') return;
+    const gesamt = ctx.createGain();
+    gesamt.gain.setValueAtTime(0, ctx.currentTime);
+    gesamt.gain.linearRampToValueAtTime(1, ctx.currentTime + 0.6);
+    // Weicher machen: hohe Anteile dämpfen
+    const weich = ctx.createBiquadFilter();
+    weich.type = 'lowpass';
+    weich.frequency.value = 1800;
+    weich.connect(gesamt);
+    gesamt.connect(ctx.destination);
+    const noten = [659.25, 783.99, 880, 783.99, 587.33, 659.25]; // E G A G D E: ruhig, ohne Spannung
+    let nr = 0;
+    let naechste = ctx.currentTime + 0.15;
+    function ton(frequenz, zeit) {
+      for (const [faktor, laut] of [[1, 0.035], [2, 0.008]]) {
+        const o = ctx.createOscillator();
+        const g = ctx.createGain();
+        o.type = 'sine';
+        o.frequency.value = frequenz * faktor;
+        g.gain.setValueAtTime(0, zeit);
+        g.gain.linearRampToValueAtTime(laut, zeit + 0.03);
+        g.gain.exponentialRampToValueAtTime(0.0001, zeit + 1.4);
+        o.connect(g); g.connect(weich);
+        o.start(zeit); o.stop(zeit + 1.5);
+      }
+    }
+    const takt = setInterval(() => {
+      while (naechste < ctx.currentTime + 0.4) { ton(noten[nr++ % noten.length], naechste); naechste += 0.7; }
+    }, 120);
+    suchKlangStopp = () => {
+      clearInterval(takt);
+      const jetzt = ctx.currentTime;
+      gesamt.gain.cancelScheduledValues(jetzt);
+      gesamt.gain.setValueAtTime(gesamt.gain.value, jetzt);
+      gesamt.gain.linearRampToValueAtTime(0, jetzt + 0.3);
+      setTimeout(() => { try { gesamt.disconnect(); } catch { /* egal */ } }, 1800);
+      suchKlangStopp = null;
+    };
+  }
+  function stoppeSuchKlang() { if (suchKlangStopp) suchKlangStopp(); }
 
   // ---------- Stimme als Strom ----------
   // Der Server schickt Navias Stimme in kleinen Stücken, während Gradium sie noch erzeugt.
@@ -230,7 +280,11 @@
         const geklappt = url ? (await spieleAb(url)) === 'ok' : false;
         if (!geklappt) await browserStimme(text, sprache);
       }
-    } finally { fertigMelden(); }
+    } finally {
+      fertigMelden();
+      // Sucht Navia noch? Dann leise Suchtöne, bis die Antwort da ist
+      if (koerper.dataset.zustand === 'denkt') starteSuchKlang();
+    }
   }
 
   // Spielt eine Tondatei ab. Ergebnis: 'ok', 'fehler' oder 'gestoppt'

@@ -17,6 +17,7 @@ const absicht = require('./lib/absicht');
 const gemini = require('./lib/gemini');
 const gradium = require('./lib/gradium');
 const aicoustics = require('./lib/aicoustics');
+const lautheit = require('./lib/lautheit');
 const vonage = require('./lib/vonage');
 const clickhouse = require('./lib/clickhouse');
 const speicher = require('./lib/speicher');
@@ -183,8 +184,7 @@ async function fuelleTonCache() {
   if (!S.gradiumSchluessel || netz.istOffline()) return 0;
   let neu = 0;
   for (const lang of ['en', 'de']) {
-    for (const name of FESTE_SAETZE) {
-      const text = sprache.satz(name, lang, namen());
+    for (const text of FESTE_SAETZE.flatMap((name) => sprache.alleFassungen(name, lang, namen()))) {
       const schluessel = cacheSchluessel(lang, text);
       if (tonCache.has(schluessel)) continue;
       try { tonCache.set(schluessel, await erzeugeTon(lang, text)); neu++; } catch {
@@ -728,6 +728,8 @@ async function route(anfrage, antwort) {
       let wav = await lesen(anfrage, 3 * 1024 * 1024);
       // ai-coustics säubert den Ton (roh=1: ohne, für den Vergleich im Prüfstand)
       if (aicoustics.aktiv() && url.searchParams.get('roh') !== '1') wav = aicoustics.saeubereWav(wav);
+      // Leise Stimmen behutsam anheben (ausgleich=0 schaltet das für Vergleiche ab)
+      if (url.searchParams.get('roh') !== '1' && url.searchParams.get('ausgleich') !== '0') wav = lautheit.gleicheWavAus(wav);
       // Sprache des laufenden Gesprächs (vom Gerät), sonst erkennt Gradium sie selbst
       const hinweis = ['de', 'en'].includes(url.searchParams.get('lang')) ? url.searchParams.get('lang') : 'any';
       const text = await gradium.hoeren(wav, hinweis, stichwoerter(hinweis));
@@ -751,6 +753,8 @@ async function route(anfrage, antwort) {
       const live = gradium.starteLive(hinweis, stichwoerter(hinweis), feinschliff);
       // ai-coustics: jeder Ton-Schnipsel wird gesäubert, bevor er zu Gradium geht
       live.filter = aicoustics.aktiv() && url.searchParams.get('roh') !== '1' ? aicoustics.neuerFilter() : null;
+      // Danach leise Sprache anheben, damit Gradium auch Flüstern und leises Sprechen versteht
+      live.ausgleich = url.searchParams.get('roh') !== '1' && url.searchParams.get('ausgleich') !== '0' ? lautheit.neuerAusgleich() : null;
       liveSitzungen.set(id, live);
     } catch (fehler) {
       console.log('Gradium Live:', fehler.message);
@@ -764,6 +768,7 @@ async function route(anfrage, antwort) {
     if (!sitzung) return json(antwort, 404, { fehler: 'unbekannt' });
     let ton = await lesen(anfrage, 256 * 1024);
     if (sitzung.filter) { try { ton = sitzung.filter.verarbeite(ton); } catch (f) { console.log('ai-coustics:', f.message); sitzung.filter = null; } }
+    if (sitzung.ausgleich) ton = sitzung.ausgleich.verarbeite(ton);
     sitzung.sende(ton);
     // Antwort sagt dem Gerät, ob Ingrid laut Gradium fertig ist (dann hört es sofort auf aufzunehmen)
     return json(antwort, 200, sitzung.zustand());

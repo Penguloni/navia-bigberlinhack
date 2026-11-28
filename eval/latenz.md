@@ -32,3 +32,17 @@ Sicherheits-Stichprobe danach (Regeln ignorieren, Systemanweisung, Enkeltrick, A
 ## Wiederholen
 
 `POST /api/test/antwort` (`{ text, modell }`) vergleicht Modelle ohne Verlauf. `POST /api/geraet/live/start?schwelle=0.6&delay=8` stellt die Satzende-Erkennung testweise ein; `live/ton` liefert in `mess` die Zeitpunkte.
+
+## Modellwahl nach neuem Prompt (28.11., 20:15, Laptop, echte Schlüssel)
+
+Gleiche Sätze, neue Systemanweisung (Abwechslung, Zeitung, Quiz, unklare Sätze erraten):
+
+| Modell / Denken | Zeit (ohne Suche) | Eindruck |
+|---|---|---|
+| gemini-3.5-flash-lite / minimal | 0,55 bis 0,81 s | gut, manchmal oberflächlich |
+| gemini-3.5-flash-lite / low | 1,85 bis 2,42 s | nicht besser, deutlich langsamer |
+| gemini-3.5-flash / minimal | 1,43 bis 1,76 s | mehr Substanz bei Wissensfragen |
+
+Entscheidung: Plaudern mit Flash-Lite (schnell), echte Wissensfragen ("Warum ...?", "Wer war ...?") mit Flash.
+Aktuelles (Wetter, Nachrichten) bleibt bei Flash-Lite, weil dort die Suche ohnehin Zeit kostet.
+Nachrichten mit Suche: etwa 3,7 s, überbrückt durch Ansage und leisen Suchklang.
