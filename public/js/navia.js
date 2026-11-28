@@ -22,20 +22,13 @@
   let fuellerFertig = Promise.resolve();
 
   // ---------- Texte ----------
-  $('hinweis').textContent = t.untertitelHinweis;
-  $('tippenFeld').placeholder = t.tippen;
+  // Schlichte Bühnen-Ansicht: nur Gerät, Gespräch und der große Internet-Schalter.
+  // Die Demo-Sätze gibt es nur noch als Notfall-Tasten 1 bis 5 (unsichtbar), falls das Mikrofon streikt.
   $('bErinnerung').textContent = t.erinnerung;
-  $('bSpulen').textContent = t.spulen;
-  $('bInternet').textContent = t.internetAus;
   $('bNeu').textContent = t.neu;
-  $('saetze').replaceChildren(...t.saetze.map((s, i) => {
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.innerHTML = `<kbd>${i + 1}</kbd>`;
-    b.append(' ' + s);
-    b.addEventListener('click', () => sagSatz(s));
-    return b;
-  }));
+  $('internetTitel').textContent = t.internet;
+  $('offlineTitel').textContent = t.offlineTitel;
+  $('offlineText').textContent = t.offlineText;
 
   function zustand(z) {
     // Der Familie nur melden, DASS gerade geredet wird (nie was)
@@ -48,15 +41,17 @@
   }
 
   // ---------- Netz ----------
+  let offlineJetzt = false;
   function netzAnzeige(offline) {
-    koerper.classList.toggle('offline', offline);
-    $('netzText').textContent = offline ? t.ohneInternet : t.mitInternet;
-    $('bInternet').textContent = offline ? t.internetAn : t.internetAus;
-    $('bInternet').setAttribute('aria-pressed', String(offline));
+    offlineJetzt = Boolean(offline);
+    koerper.classList.toggle('offline', offlineJetzt);
+    $('bInternet').setAttribute('aria-checked', String(!offlineJetzt));
+    $('internetZustand').textContent = offlineJetzt ? t.aus : t.an;
   }
 
   // ---------- Partner-Plaketten: welche sind echt verbunden ----------
   function zeigePartner(s) {
+    if (!$('partner')) return; // in der schlichten Bühnen-Ansicht ausgeblendet
     const liste = [
       ['Gradium', s.dienste.gradium], ['Gemini', s.dienste.gemini], ['Tavily', s.dienste.tavily],
       ['distil labs', s.ollama.modellDa], ['Vonage', s.dienste.vonage],
@@ -89,6 +84,29 @@
       if (antwort.status !== 200) return null;
       return URL.createObjectURL(await antwort.blob());
     } catch { return null; }
+  }
+
+  // Sanfter Gong (zwei weiche Töne), bevor Navia von selbst an die Tabletten erinnert
+  async function gong() {
+    let ctx;
+    try { ctx = tonKontext(); } catch { return; }
+    if (ctx.state !== 'running') return;
+    zustand('spricht');
+    const start = ctx.currentTime + 0.05;
+    [[659.25, 0], [880, 0.32]].forEach(([frequenz, versatz]) => {
+      for (const [faktor, laut] of [[1, 0.22], [2, 0.05], [3, 0.02]]) { // Grundton plus leise Obertöne = Glockenklang
+        const o = ctx.createOscillator();
+        const g = ctx.createGain();
+        o.type = 'sine';
+        o.frequency.value = frequenz * faktor;
+        g.gain.setValueAtTime(0, start + versatz);
+        g.gain.linearRampToValueAtTime(laut, start + versatz + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.0001, start + versatz + 1.6);
+        o.connect(g); g.connect(ctx.destination);
+        o.start(start + versatz); o.stop(start + versatz + 1.7);
+      }
+    });
+    await new Promise((r) => setTimeout(r, 1300));
   }
 
   // ---------- Stimme als Strom ----------
@@ -321,12 +339,15 @@
   }
 
   let erkennung = null;
-  function hoereMitBrowser() {
+  let lokalGeht = true; // Chrome kann Sprache auch auf dem Gerät erkennen, wenn das Sprachpaket da ist
+  function hoereMitBrowser(aufDemGeraet = false) {
     return new Promise((fertig, fehler) => {
       const Erkennung = window.SpeechRecognition || window.webkitSpeechRecognition;
       if (!Erkennung) return fehler(new Error('keine Spracherkennung'));
       erkennung = new Erkennung();
       erkennung.lang = lang === 'de' ? 'de-DE' : 'en-US';
+      const lokal = aufDemGeraet && lokalGeht && 'processLocally' in erkennung;
+      if (lokal) erkennung.processLocally = true;
       // Weiterhören über Pausen hinweg und alle Teile zusammensetzen (nicht nur das erste Stück)
       erkennung.continuous = true;
       erkennung.interimResults = true;
@@ -338,7 +359,12 @@
         fertigNachRuhe();
       };
       erkennung.onend = () => { clearTimeout(ruhe); fertig(text); };
-      erkennung.onerror = () => { clearTimeout(ruhe); fertig(text); };
+      erkennung.onerror = (e) => {
+        clearTimeout(ruhe);
+        // Sprachpaket fehlt: nächstes Mal ohne "auf dem Gerät"
+        if (lokal && e && /language-not-supported|not-allowed|service-not-allowed/.test(e.error || '')) { lokalGeht = false; return fertig(hoereMitBrowser(false)); }
+        fertig(text);
+      };
       zustand('hoert');
       erkennung.start();
     });
@@ -391,6 +417,10 @@
   // Nochmal antippen beendet das Gespräch. Zweimal nichts gehört (etwa 16 Sekunden): Gespräch endet leise.
   let gradiumFehler = 0;
   async function hoereEinmal(mitVorlauf) {
+    // Ohne Internet: Gradium ist weg, also gleich die Erkennung des Browsers (möglichst auf dem Gerät)
+    if (offlineJetzt && (window.SpeechRecognition || window.webkitSpeechRecognition)) {
+      return hoereMitBrowser(true).catch(() => '');
+    }
     if (modus === 'gradium') {
       try { const text = await hoereMitGradium(mitVorlauf); gradiumFehler = 0; return text; } catch {
         // Erst nach drei Fehlern hintereinander auf die Erkennung des Browsers wechseln
@@ -403,6 +433,9 @@
     return '';
   }
 
+  // Erinnerung, die mitten in ein Gespräch fällt: wird vor dem nächsten Zuhören gesprochen
+  let wartendeAnsage = null;
+
   async function starteGespraech() {
     if (gespraech || beschaeftigt) return;
     gespraech = true;
@@ -412,9 +445,19 @@
     let mitVorlauf = false;
     try {
       while (gespraech) {
+        if (wartendeAnsage) {
+          const a = wartendeAnsage;
+          wartendeAnsage = null;
+          $('ingrid').hidden = true;
+          $('naviaText').textContent = a.text;
+          if (a.grund === 'erinnerung' || a.grund === 'nachfrage') await gong();
+          await vorlesen(a.text, a.sprache, { unterbrechbar: modus === 'gradium' });
+          leer = 0;
+        }
         const text = await hoereEinmal(mitVorlauf);
         mitVorlauf = false;
         if (!gespraech) break;
+        if (!text && wartendeAnsage) continue; // Zuhören wurde für die Erinnerung abgebrochen
         if (!text) {
           leer++;
           if (leer >= 2) break;
@@ -445,7 +488,6 @@
   function knopfGedrueckt() {
     audioErlaubt = true;
     try { tonKontext(); } catch { /* egal */ }
-    if (modus === 'tippen') { $('tippenFeld').focus(); return; }
     if (gespraech) { beendeGespraech(); return; }
     if (koerper.dataset.zustand === 'alarm') zustand('ruhe');
     starteGespraech();
@@ -460,20 +502,12 @@
     if (nr >= 1 && nr <= 5) sagSatz(t.saetze[nr - 1]);
   });
 
-  $('tippen').addEventListener('submit', (e) => {
-    e.preventDefault();
-    const text = $('tippenFeld').value;
-    $('tippenFeld').value = '';
-    sagSatz(text);
-  });
 
   // ---------- Demo-Knöpfe ----------
   const post = (url, daten) => fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(daten || {}) }).then((a) => a.json());
   $('bErinnerung').addEventListener('click', () => { audioErlaubt = true; post('/api/demo/erinnerung'); });
-  $('bSpulen').addEventListener('click', () => post('/api/demo/vorspulen'));
   $('bInternet').addEventListener('click', async () => {
-    const an = $('bInternet').getAttribute('aria-pressed') !== 'true';
-    const d = await post('/api/demo/offline', { an });
+    const d = await post('/api/demo/offline', { an: !offlineJetzt });
     netzAnzeige(d.offline);
   });
   $('bNeu').addEventListener('click', async () => {
@@ -491,10 +525,21 @@
   });
   quelle.addEventListener('sagen', async (e) => {
     const { text, sprache, grund } = JSON.parse(e.data);
+    // Läuft gerade ein Gespräch: Zuhören kurz unterbrechen, Erinnerung sagen, dann weiter
+    if (gespraech) {
+      wartendeAnsage = { text, sprache, grund };
+      if (koerper.dataset.zustand === 'hoert') {
+        if (aktuellerSatz) aktuellerSatz.abbrechen();
+        if (erkennung) { try { erkennung.stop(); } catch { /* egal */ } }
+      }
+      return;
+    }
     $('ingrid').hidden = true;
     $('naviaText').textContent = text;
     if (beschaeftigt) return;
     beschaeftigt = true;
+    // Erinnerung: erst ein sanfter Gong, dann spricht Navia von selbst
+    if (grund === 'erinnerung' || grund === 'nachfrage') await gong();
     await vorlesen(text, sprache);
     beschaeftigt = false;
     zustand('ruhe');

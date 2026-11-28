@@ -141,6 +141,57 @@ function oeffneStimme(lang, probeStimme = null) {
   const stil = probeStimme ? { [lang]: probeStimme } : stimmeFuerGeraet(lang);
   try { return gradium.starteStimme(lang, stil, tempoVersatz); } catch { return null; }
 }
+// ---------------------------------------------------------------
+// Feste Sätze vorab in Navias Stimme erzeugen und im Speicher halten.
+// Vorteil 1: kommen sofort (kein Warten auf Gradium). Vorteil 2: Auch ohne Internet spricht
+// Navia mit ihrer echten Stimme ("Ich habe verstanden, dass du Hilfe brauchst ..."), nicht mit der Computerstimme.
+// ---------------------------------------------------------------
+const tonCache = new Map(); // "sprache|stimme|text" -> Ton (PCM 48 kHz, 16 Bit)
+const FESTE_SAETZE = ['moment', 'notfallAnruf', 'notfallVersuch', 'notfallOffline', 'genommen', 'nochNicht', 'erinnerung', 'nachfrage', 'offlinePlaudern', 'fehler', 'hallo'];
+function cacheSchluessel(lang, text) {
+  return `${lang}|${gradium.stimmeFuer(lang, stimmeFuerGeraet(lang))}|${String(text).trim()}`;
+}
+// Eine Sitzung mit dem Interface der Strom-Stimme, die einfach den fertigen Ton abspielt
+function cacheSitzung(ton) {
+  let abgebrochen = false;
+  return {
+    rate: 48000,
+    sprich() {},
+    hoerZu(beiStueck, beiEnde) {
+      for (let i = 0; i < ton.length && !abgebrochen; i += 48000) beiStueck(ton.subarray(i, Math.min(ton.length, i + 48000)));
+      beiEnde(null);
+    },
+    abbrechen() { abgebrochen = true; },
+    fertig: () => true,
+  };
+}
+function tonAusCache(lang, text) {
+  const ton = tonCache.get(cacheSchluessel(lang, text));
+  return ton ? cacheSitzung(ton) : null;
+}
+function erzeugeTon(lang, text) {
+  return new Promise((fertig, fehler) => {
+    const sitzung = oeffneStimme(lang);
+    if (!sitzung) return fehler(new Error('keine Stimme'));
+    const teile = [];
+    sitzung.hoerZu((t) => teile.push(t), (f) => (f ? fehler(f) : fertig(Buffer.concat(teile))));
+    sitzung.sprich(text);
+  });
+}
+async function fuelleTonCache() {
+  if (!S.gradiumSchluessel || netz.istOffline()) return 0;
+  let neu = 0;
+  for (const lang of ['en', 'de']) {
+    for (const name of FESTE_SAETZE) {
+      const text = sprache.satz(name, lang, namen());
+      const schluessel = cacheSchluessel(lang, text);
+      if (tonCache.has(schluessel)) continue;
+      try { tonCache.set(schluessel, await erzeugeTon(lang, text)); neu++; } catch { /* dann eben live */ }
+    }
+  }
+  return neu;
+}
+
 function merkeTon(sitzung) {
   const id = crypto.randomBytes(8).toString('hex');
   tonSitzungen.set(id, sitzung);
@@ -376,7 +427,14 @@ async function verarbeiteSatz(text, geraetSprache = null) {
       if (!s.medikament.ersteErinnerung) { s.medikament.ersteErinnerung = new Date().toISOString(); s.medikament.erinnert = Math.max(1, s.medikament.erinnert); }
     });
     statusVerteilen();
-    antwort = sprache.satz('nochNicht', lang, n);
+    // Einfühlsam nachfragen (Gemini, läuft schon seit oben). Offline oder bei Fehler: fester Satz.
+    const { ergebnis } = await geminiLauf;
+    if (ergebnis && ergebnis.text && !/\d\s*(mg|milligram|tablets?|pills?|Tabletten?)/i.test(ergebnis.text)) {
+      antwort = ergebnis.text;
+      herkunft = 'gemini';
+    } else {
+      antwort = sprache.satz('nochNicht', lang, n);
+    }
   } else {
     // 2. Normales Gespräch: Gemini in der Cloud (mit Tavily-Suche), läuft schon seit oben
     const { ergebnis, fehler } = await geminiLauf;
@@ -397,7 +455,9 @@ async function verarbeiteSatz(text, geraetSprache = null) {
   merke('model', antwort);
   // Die Stimme fängt sofort an zu erzeugen; das Gerät holt den Ton mit tonId ab
   let tonId = null;
-  if (stimme) { stimme.sprich(antwort); tonId = merkeTon(stimme); }
+  const ausCache = tonAusCache(lang, antwort);
+  if (ausCache) { if (stimme) stimme.abbrechen(); tonId = merkeTon(ausCache); }
+  else if (stimme) { stimme.sprich(antwort); tonId = merkeTon(stimme); }
   return { antwort, absicht: erkannt.label, quelle: erkannt.quelle, ms: erkannt.ms, herkunft, sprache: lang, spracheSicher: erkannteSprache.sicher, tonId };
 }
 
@@ -555,6 +615,7 @@ async function route(anfrage, antwort) {
     const { id, text, lang, stimme } = await leseJson(anfrage);
     let sitzung = id ? tonSitzungen.get(String(id)) : null;
     if (id) tonSitzungen.delete(String(id));
+    if (!sitzung && text && !stimme) sitzung = tonAusCache(lang === 'de' ? 'de' : 'en', text);
     if (!sitzung && text) {
       const l = lang === 'de' ? 'de' : 'en';
       // stimme: nur für die Stimmen-Probe (eine Katalog-ID zum Anhören)
@@ -599,6 +660,7 @@ async function route(anfrage, antwort) {
     if (id && !/^[\w-]{6,40}$/.test(String(id))) return json(antwort, 400, { fehler: 'ungültig' });
     if (id) stimmeEigen[l] = String(id); else delete stimmeEigen[l];
     try { fs.mkdirSync(path.dirname(STIMME_DATEI), { recursive: true }); fs.writeFileSync(STIMME_DATEI, JSON.stringify(stimmeEigen)); } catch { /* egal */ }
+    fuelleTonCache().catch(() => {});
     return json(antwort, 200, { ok: true, gewaehlt: stimmeEigen[l] || null });
   }
 
@@ -921,5 +983,8 @@ server.listen(S.port, S.host, async () => {
   // Amerikanische Stimmen aus dem Gradium-Katalog holen
   gradium.ladeUsStimmen()
     .then((st) => { if (st) console.log(`  US-Stimmen: ${st.namen.warm}, ${st.namen.froh}, ${st.namen.tief}`); })
-    .catch((f) => console.log('  US-Stimmen nicht geladen:', f.message));
+    .catch((f) => console.log('  US-Stimmen nicht geladen:', f.message))
+    .then(() => fuelleTonCache())
+    .then((n) => { if (n) console.log(`  Feste Sätze in Navias Stimme bereit (${n}), auch für offline.`); })
+    .catch(() => {});
 });
