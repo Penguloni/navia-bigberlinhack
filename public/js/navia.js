@@ -29,6 +29,10 @@
   }));
 
   function zustand(z) {
+    // Der Familie nur melden, DASS gerade geredet wird (nie was)
+    if (koerper.dataset.zustand !== z) {
+      fetch('/api/geraet/zustand', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ zustand: z }) }).catch(() => {});
+    }
     koerper.dataset.zustand = z;
     $('zustandText').textContent = { ruhe: t.sprechen, hoert: t.hoert, denkt: t.denkt, spricht: t.spricht, alarm: t.alarm }[z];
   }
@@ -239,7 +243,7 @@
   // ---------- Live vom Server: Erinnerungen und Netzstatus ----------
   const quelle = new EventSource('/api/geraet/live');
   quelle.addEventListener('sagen', async (e) => {
-    const { text, sprache } = JSON.parse(e.data);
+    const { text, sprache, grund } = JSON.parse(e.data);
     $('ingrid').hidden = true;
     $('naviaText').textContent = text;
     if (beschaeftigt) return;
@@ -248,7 +252,7 @@
     beschaeftigt = false;
     zustand('ruhe');
     // Nach einer Erinnerung direkt zuhören, damit Ingrid antworten kann
-    if (modus !== 'tippen' && audioErlaubt) zuhoeren();
+    if (modus !== 'tippen' && audioErlaubt && (grund === 'erinnerung' || grund === 'nachfrage')) zuhoeren();
   });
   quelle.addEventListener('status', (e) => netzAnzeige(JSON.parse(e.data).offline));
 

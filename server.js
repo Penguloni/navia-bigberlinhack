@@ -24,11 +24,38 @@ const sprache = require('./lib/sprache');
 const S = einstellungen;
 const OEFFENTLICH = path.join(__dirname, 'public');
 
+// Das Medikament, um das es gerade geht (an das Navia erinnert hat), sonst das erste in der Liste
+function aktivesMedikament() {
+  const liste = speicher.holeProfil().medizin || [];
+  const id = speicher.holeStatus().medikament.id;
+  return liste.find((m) => m.id === id) || liste[0] || { id: 'm1', name: 'Tablette', nameEn: 'medicine', uhrzeit: '18:00' };
+}
+
 // Platzhalter für die festen Sätze
 function namen() {
   const p = speicher.holeProfil();
-  return { senior: S.seniorName, familie: S.familieName, navia: S.naviaName, medikamentDe: p.medikament, medikamentEn: p.medikamentEn || 'evening pill' };
+  const med = aktivesMedikament();
+  return {
+    senior: S.seniorName,
+    familie: p.notfallName || S.familieName, // wen Navia im Notfall anruft
+    navia: p.naviaName || S.naviaName,
+    medikamentDe: med.name,
+    medikamentEn: med.nameEn || med.name,
+  };
 }
+
+// Version für die Service-Seite: aktueller Git-Stand, falls vorhanden
+function version() {
+  try {
+    const kopf = fs.readFileSync(path.join(__dirname, '.git', 'HEAD'), 'utf8').trim();
+    const hash = kopf.startsWith('ref:') ? fs.readFileSync(path.join(__dirname, '.git', kopf.slice(5)), 'utf8').trim() : kopf;
+    return hash.slice(0, 7);
+  } catch {
+    return 'lokal';
+  }
+}
+const VERSION = version();
+const GESTARTET = new Date().toISOString();
 
 // Sprache, in der Ingrid zuletzt gesprochen hat (für Erinnerungen und Notruf)
 let letzteSprache = S.sprache === 'de' ? 'de' : 'en';
@@ -55,16 +82,21 @@ function oeffentlicherStatus() {
     familie: S.familieName,
     navia: S.naviaName,
     seniorTelefon: S.seniorTelefon ? '+' + vonage.normalisiereNummer(S.seniorTelefon) : null,
-    medikament: { name: profil.medikament, nameEn: profil.medikamentEn, uhrzeit: profil.medikamentUhrzeit, ...st.medikament },
+    medikament: { ...st.medikament, name: aktivesMedikament().name, nameEn: aktivesMedikament().nameEn, uhrzeit: aktivesMedikament().uhrzeit },
+    medizin: (profil.medizin || []).map((m) => ({ ...m, heute: st.medizinHeute?.[m.id] || null, aktiv: st.medikament.id === m.id ? st.medikament.zustand : null })),
     zuletztGesprochen: st.zuletztGesprochen,
     notfall: st.notfall,
     idee: speicher.ideeHeute(),
     ideen: speicher.alleIdeen(), // weitere Gesprächsthemen aus dem Profil
     ereignisse: st.ereignisse.slice(-12).reverse(), // nur Labels, nie Gesprächsinhalte
-    geraet: { farbe: profil.farbe, raum: profil.raum }, // welche Navia bei Ingrid steht
+    geraet: { farbe: profil.farbe, raum: profil.raum, modell: profil.modell, name: profil.naviaName || S.naviaName }, // welche Navia bei Ingrid steht
+    praesenz, // spricht Ingrid gerade mit Navia? (nur der Zustand, nie der Inhalt)
     offline: netz.istOffline(),
   };
 }
+
+// Live-Anwesenheit: Gerät meldet hoert/denkt/spricht/ruhe. Die Familie sieht nur, DASS geredet wird.
+let praesenz = { zustand: 'ruhe', seit: null };
 
 // Ohne Internet kommt bei Anna nichts an: sie sieht den letzten Stand von vor dem Ausfall.
 let familienStand = null;
@@ -112,8 +144,9 @@ async function notfallMelden() {
   if (!st.notfall) return false;
   if (st.notfall.gemeldet) return true;
   if (netz.istOffline() || meldungLaeuft) return false;
-  if (!S.familieTelefon) {
-    console.log('Notfall: ANNA_TELEFON fehlt in schluessel.txt, kein Anruf möglich');
+  const telefon = speicher.holeProfil().notfallTelefon || S.familieTelefon; // Notfallkontakt aus der App, sonst Anna
+  if (!telefon) {
+    console.log('Notfall: kein Notfallkontakt (App) und kein ANNA_TELEFON in schluessel.txt, kein Anruf möglich');
     return false;
   }
   meldungLaeuft = true;
@@ -123,13 +156,13 @@ async function notfallMelden() {
   try {
     if (vonage.anrufEingerichtet()) {
       try {
-        await vonage.rufeAn(S.familieTelefon, sprache.satz('anrufAnsage', lang, n), lang);
+        await vonage.rufeAn(telefon, sprache.satz('anrufAnsage', lang, n), lang);
         wege.push('anruf');
       } catch (f) { console.log('Notruf-Anruf:', f.message); }
     }
     if (vonage.eingerichtet()) {
       try {
-        await vonage.sendeSms(S.familieTelefon, sprache.satz('smsNotfall', lang, n));
+        await vonage.sendeSms(telefon, sprache.satz('smsNotfall', lang, n));
         wege.push('sms');
       } catch (f) { console.log('Notfall-SMS:', f.message); }
     }
@@ -151,10 +184,14 @@ setInterval(() => { notfallMelden(); }, 15000);
 // ---------------------------------------------------------------
 let zeitVersatzMinuten = 0; // Demo: "+30 min"
 
-function minutenSeitFaellig() {
-  const [h, m] = speicher.holeProfil().medikamentUhrzeit.split(':').map(Number);
+function berlinMinuten() {
   const berlin = new Date(new Date().toLocaleString('en-US', { timeZone: 'Europe/Berlin' }));
-  return berlin.getHours() * 60 + berlin.getMinutes() - (h * 60 + m);
+  return berlin.getHours() * 60 + berlin.getMinutes();
+}
+
+function minutenSeitFaellig(med) {
+  const [h, m] = med.uhrzeit.split(':').map(Number);
+  return berlinMinuten() - (h * 60 + m);
 }
 
 function minutenSeitErinnerung() {
@@ -163,7 +200,23 @@ function minutenSeitErinnerung() {
   return (Date.now() - new Date(st.medikament.ersteErinnerung).getTime()) / 60000 + zeitVersatzMinuten;
 }
 
-function erinnere(art = 'erinnerung') {
+// Ein Medikament wird "aktiv": ab jetzt geht es um dieses (Erinnerung, Nachfrage, Familie informieren)
+function aktiviere(med) {
+  speicher.aendereStatus((s) => {
+    s.medikament = { id: med.id, zustand: 'offen', zeit: null, erinnert: 0, familieInformiert: false };
+  });
+  zeitVersatzMinuten = 0;
+}
+
+function erinnere(art = 'erinnerung', medId = null) {
+  const liste = speicher.holeProfil().medizin || [];
+  const st = speicher.holeStatus();
+  // Bestimmtes Medikament (aus der App) oder das aktive; sonst das nächste fällige, das heute noch offen ist
+  let med = medId ? liste.find((m) => m.id === medId) : liste.find((m) => m.id === st.medikament.id);
+  if (!med || (art === 'erinnerung' && st.medizinHeute?.[med.id])) {
+    med = liste.filter((m) => !st.medizinHeute?.[m.id]).sort((a, b) => Math.abs(minutenSeitFaellig(a)) - Math.abs(minutenSeitFaellig(b)))[0] || liste[0];
+  }
+  if (med && (speicher.holeStatus().medikament.id !== med.id || speicher.holeStatus().medikament.zustand === 'genommen')) aktiviere(med);
   const text = sprache.satz(art, letzteSprache, namen());
   speicher.aendereStatus((s) => {
     s.medikament.erinnert += 1;
@@ -177,23 +230,26 @@ function erinnere(art = 'erinnerung') {
 
 async function tablettePruefen() {
   const st = speicher.holeStatus();
-  if (st.medikament.zustand === 'genommen') return;
-  if (st.medikament.erinnert === 0) {
-    const m = minutenSeitFaellig();
-    if (m >= 0 && m < 10) erinnere();
+  const liste = speicher.holeProfil().medizin || [];
+  // Läuft gerade eine Erinnerung? Dann nachfragen und nach 60 Minuten die Familie informieren
+  if (st.medikament.id && st.medikament.erinnert > 0 && st.medikament.zustand !== 'genommen') {
+    const minuten = minutenSeitErinnerung();
+    if (minuten >= 30 && st.medikament.erinnert === 1) return erinnere('nachfrage');
+    if (minuten >= 60 && !st.medikament.familieInformiert) {
+      speicher.aendereStatus((s) => { s.medikament.familieInformiert = true; });
+      ereignis('tablette_offen', '');
+      statusVerteilen();
+      const telefon = speicher.holeProfil().notfallTelefon || S.familieTelefon;
+      if (telefon && vonage.eingerichtet() && !netz.istOffline()) {
+        vonage.sendeSms(telefon, sprache.satz('smsTablette', letzteSprache, namen()))
+          .catch((f) => console.log('SMS Tablette:', f.message));
+      }
+    }
     return;
   }
-  const minuten = minutenSeitErinnerung();
-  if (minuten >= 30 && st.medikament.erinnert === 1) return erinnere('nachfrage');
-  if (minuten >= 60 && !st.medikament.familieInformiert) {
-    speicher.aendereStatus((s) => { s.medikament.familieInformiert = true; });
-    ereignis('tablette_offen', '');
-    statusVerteilen();
-    if (S.familieTelefon && vonage.eingerichtet() && !netz.istOffline()) {
-      vonage.sendeSms(S.familieTelefon, sprache.satz('smsTablette', letzteSprache, namen()))
-        .catch((f) => console.log('SMS Tablette:', f.message));
-    }
-  }
+  // Sonst: ist ein Medikament gerade fällig (0 bis 10 Minuten) und heute noch offen?
+  const faellig = liste.find((m) => !st.medizinHeute?.[m.id] && minutenSeitFaellig(m) >= 0 && minutenSeitFaellig(m) < 10 && !(st.medikament.id === m.id && st.medikament.erinnert > 0));
+  if (faellig) { aktiviere(faellig); erinnere('erinnerung', faellig.id); }
 }
 setInterval(() => { tablettePruefen(); }, 30000);
 
@@ -224,7 +280,13 @@ async function verarbeiteSatz(text, spracheHinweis) {
     const gemeldet = await notfallMelden();
     antwort = netz.istOffline() ? sprache.satz('notfallOffline', lang, n) : gemeldet ? sprache.satz('notfallAnruf', lang, n) : sprache.satz('notfallVersuch', lang, n);
   } else if (erkannt.label === 'TABLETTE_GENOMMEN') {
-    speicher.aendereStatus((s) => { s.medikament.zustand = 'genommen'; s.medikament.zeit = new Date().toISOString(); });
+    if (!speicher.holeStatus().medikament.id) aktiviere(aktivesMedikament());
+    speicher.aendereStatus((s) => {
+      s.medikament.zustand = 'genommen';
+      s.medikament.zeit = new Date().toISOString();
+      s.medizinHeute = s.medizinHeute || {};
+      s.medizinHeute[s.medikament.id] = { zustand: 'genommen', zeit: s.medikament.zeit };
+    });
     ereignis('tablette_genommen', '');
     statusVerteilen();
     antwort = sprache.satz('genommen', lang, n);
@@ -415,11 +477,20 @@ async function route(anfrage, antwort) {
     return json(antwort, 200, await verarbeiteSatz(satzText, ['de', 'en'].includes(lang) ? lang : null));
   }
 
+  if (methode === 'POST' && weg === '/api/geraet/zustand') {
+    const { zustand } = await leseJson(anfrage);
+    if (['ruhe', 'hoert', 'denkt', 'spricht', 'alarm'].includes(zustand) && zustand !== praesenz.zustand) {
+      praesenz = { zustand, seit: new Date().toISOString() };
+      sende('familie', 'praesenz', praesenz);
+    }
+    return json(antwort, 200, { ok: true });
+  }
+
   if (methode === 'POST' && weg === '/api/geraet/stimme') {
     // Text -> Sprache (Gradium). 204 = Gerät nimmt die eingebaute Browser-Stimme.
     const { text, lang } = await leseJson(anfrage);
     try {
-      const wav = await gradium.sprechen(String(text || '').slice(0, 600), lang === 'de' ? 'de' : 'en');
+      const wav = await gradium.sprechen(String(text || '').slice(0, 600), lang === 'de' ? 'de' : 'en', speicher.holeProfil().stimme);
       antwort.writeHead(200, { 'Content-Type': 'audio/wav', 'Cache-Control': 'no-store' });
       return antwort.end(wav);
     } catch (fehler) {
@@ -504,6 +575,69 @@ async function route(anfrage, antwort) {
       // Aus ClickHouse, falls eingerichtet (sonst null)
       const zeilen = netz.istOffline() ? null : await clickhouse.heute(S.seniorName).catch(() => null);
       return json(antwort, 200, { quelle: zeilen ? 'clickhouse' : 'lokal', zeilen });
+    }
+    // Nachricht an Mama: Navia spricht sie bei Ingrid laut aus (gespeichert wird nur das Label)
+    if (methode === 'POST' && weg === '/api/familie/nachricht') {
+      const { text } = await leseJson(anfrage);
+      const inhalt = String(text || '').replace(/\s+/g, ' ').trim().slice(0, 240);
+      if (!inhalt) return json(antwort, 400, { fehler: 'Empty message' });
+      if (zuhoerer.geraet.size === 0) return json(antwort, 409, { fehler: 'Navia is not connected right now' });
+      const lang = sprache.erkenne(inhalt, letzteSprache);
+      const n = namen();
+      const satzText = lang === 'de' ? `${n.senior}, eine Nachricht von ${S.familieName}: ${inhalt}` : `${n.senior}, a message from ${S.familieName}: ${inhalt}`;
+      merke('model', satzText);
+      sende('geraet', 'sagen', { text: satzText, grund: 'nachricht', sprache: lang });
+      ereignis('nachricht', '');
+      statusVerteilen();
+      return json(antwort, 200, { ok: true });
+    }
+    // Erinnerung jetzt auslösen (für ein bestimmtes Medikament)
+    if (methode === 'POST' && weg === '/api/familie/erinnern') {
+      const { id } = await leseJson(anfrage);
+      if (zuhoerer.geraet.size === 0) return json(antwort, 409, { fehler: 'Navia is not connected right now' });
+      erinnere('erinnerung', typeof id === 'string' ? id : null);
+      return json(antwort, 200, { ok: true });
+    }
+    // Testton: Navia sagt einen kurzen Satz (Service)
+    if (methode === 'POST' && weg === '/api/familie/testton') {
+      if (zuhoerer.geraet.size === 0) return json(antwort, 409, { fehler: 'Navia is not connected right now' });
+      const n = namen();
+      const satzText = letzteSprache === 'de' ? `Hallo ${n.senior}, das ist ein kurzer Test. Ich funktioniere.` : `Hello ${n.senior}, this is a quick test. I'm working fine.`;
+      sende('geraet', 'sagen', { text: satzText, grund: 'test', sprache: letzteSprache });
+      return json(antwort, 200, { ok: true });
+    }
+    // Stimme probehören: kurzer Satz in der gewählten Stimme (Gradium). 204 = kein Gradium, App nimmt die Browser-Stimme
+    if (methode === 'POST' && weg === '/api/familie/stimme-probe') {
+      const { stil, lang } = await leseJson(anfrage);
+      const n = namen();
+      const satzText = lang === 'de' ? `Hallo ${n.senior}, ich bin ${n.navia}. Wollen wir ein bisschen über deinen Garten reden?` : `Hello ${n.senior}, I'm ${n.navia}. Shall we have a little chat about your garden?`;
+      try {
+        const wav = await gradium.sprechen(satzText, lang === 'de' ? 'de' : 'en', ['warm', 'froh', 'tief'].includes(stil) ? stil : 'warm');
+        antwort.writeHead(200, { 'Content-Type': 'audio/wav', 'Cache-Control': 'no-store' });
+        return antwort.end(wav);
+      } catch (fehler) {
+        if (!fehler.offline) console.log('Stimmprobe:', fehler.message);
+        antwort.writeHead(204, { 'X-Navia-Text': encodeURIComponent(satzText) });
+        return antwort.end();
+      }
+    }
+    // Service: echter Zustand von Gerät, Modell, Internet und Partnern
+    if (methode === 'GET' && weg === '/api/familie/service') {
+      const ollama = await absicht.pruefeOllama();
+      let internet = null;
+      if (!netz.istOffline()) {
+        const start = Date.now();
+        try { await fetch('https://www.gstatic.com/generate_204', { signal: AbortSignal.timeout(3000) }); internet = Date.now() - start; } catch { internet = null; }
+      }
+      return json(antwort, 200, {
+        geraetVerbunden: zuhoerer.geraet.size > 0,
+        offline: netz.istOffline(),
+        internetMs: internet,
+        ollama: { laeuft: ollama.laeuft, modellDa: ollama.modellDa, modell: S.ollamaModell },
+        dienste: { ...S.dienste(), vonageAnruf: vonage.anrufEingerichtet() },
+        version: VERSION,
+        gestartet: GESTARTET,
+      });
     }
     // Profil: was Navia über Ingrid weiß (von der Familie eingetragen, nie aus Gesprächen)
     if (methode === 'GET' && weg === '/api/familie/profil') return json(antwort, 200, speicher.holeProfil());

@@ -10,6 +10,7 @@ const LICHT = {
   still: 0xffa36c,    // warmes Licht im Ruhezustand (wie in den Renderings)
   tablette: 0xffa21f, // Bernstein
   notfall: 0xff2a14,  // Rot
+  aktiv: 0xfff0d2,    // Mama redet gerade mit Navia: helles, warmes Weiß
 };
 
 // Feines Stoffgewebe als Textur (zwei Linienraster mit etwas Rauschen)
@@ -150,6 +151,8 @@ export function erstelleAusstellung(behaelter, { farbe = '#4B2A42', status = 'gu
   let zielFarbe = new THREE.Color(farbe);
   let zielLicht = new THREE.Color(LICHT[status] || LICHT.gut);
   let pulsStark = status === 'notfall';
+  let pulsAktiv = false;
+  let zielGroesse = new THREE.Vector3(1, 1, 1); // Navia oder Navia Mini
   const uhr = new THREE.Clock();
 
   function bild() {
@@ -170,8 +173,11 @@ export function erstelleAusstellung(behaelter, { farbe = '#4B2A42', status = 'gu
     ringMat.color.lerp(zielLicht, 0.08);
     scheinMat.color.lerp(zielLicht, 0.08);
 
-    // Ring atmet; im Notfall schneller und heller
-    const takt = pulsStark ? 5 : 1.6;
+    // Navia Mini: kleiner und flacher, weich überblendet
+    navia.scale.lerp(zielGroesse, 0.08);
+
+    // Ring atmet; im Notfall schneller und heller, beim Reden lebhaft
+    const takt = pulsStark ? 5 : pulsAktiv ? 3.4 : 1.6;
     const atem = weniger ? 0.8 : 0.5 + 0.5 * Math.sin(t * takt);
     scheinMat.opacity = pulsStark ? 0.4 + atem * 0.5 : 0.3 + atem * 0.3;
 
@@ -192,6 +198,7 @@ export function erstelleAusstellung(behaelter, { farbe = '#4B2A42', status = 'gu
       if (!weniger) auftritt = 0.35; // kurz neu aufsteigen
     },
     setzeFarbe(hex) { zielFarbe = new THREE.Color(hex); },
-    setzeStatus(s) { zielLicht = new THREE.Color(LICHT[s] || LICHT.gut); pulsStark = s === 'notfall'; },
+    setzeStatus(s) { zielLicht = new THREE.Color(LICHT[s] || LICHT.gut); pulsStark = s === 'notfall'; pulsAktiv = s === 'aktiv'; },
+    setzeModell(m) { zielGroesse = m === 'mini' ? new THREE.Vector3(0.8, 0.62, 0.8) : new THREE.Vector3(1, 1, 1); },
   };
 }
