@@ -4,7 +4,7 @@
 
 Built at **BIG BERLIN HACK**, 28 and 29 November 2026, by Lean Zuschlag (CODE University, BME) and Elina (CODE University, Design).
 
-Track: **Going Offline (distil labs)**. Side challenges: Gemini, Gradium, Tavily, Vonage 2FA, Aikido.
+Track: **Voice AI that works in the wild (telli × ai-coustics)**, if we can add the ai-coustics SDK in time; otherwise Wildcard. Partner technologies: Gemini, Gradium, Tavily. Side challenges: Gradium (best use), Aikido (most secure build).
 
 ## What it does
 

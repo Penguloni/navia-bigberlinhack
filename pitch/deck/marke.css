@@ -580,3 +580,6 @@ body.m11 .hintergrund { display: none; }
 .m-sicher-dialog .navia { align-self: flex-end; background: var(--m-salbei-tief); color: var(--m-creme); border-bottom-right-radius: 6px; }
 .m-sicher-kern { position: absolute; left: 1100px; right: 120px; top: 680px; margin: 0; padding-left: 30px; border-left: 4px solid var(--m-rost); display: flex; flex-direction: column; gap: 16px; font-size: 27px; line-height: 1.42; color: var(--m-braun); }
 .m-sicher-kern i { color: var(--m-rost); width: 44px; height: 44px; }
+
+/* Track des Hackathons, gut sichtbar auf der Startfolie */
+.m-track { margin: 18px 0 0; font-size: 22px; font-weight: 600; color: var(--m-braun); text-align: center; }
