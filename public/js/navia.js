@@ -15,6 +15,13 @@
   window.addEventListener('pointerdown', tonFrei);
   window.addEventListener('keydown', tonFrei);
   let gedruecktSeit = 0;
+  // Sprache des laufenden Gesprächs: so weiß die Spracherkennung, ob Deutsch oder Englisch kommt
+  let gespraechsSprache = null;
+  let gespraechsZeit = 0;
+  function merkeSprache(sprache) { if (sprache === 'de' || sprache === 'en') { gespraechsSprache = sprache; gespraechsZeit = Date.now(); } }
+  function hoerSprache() { return gespraechsSprache && Date.now() - gespraechsZeit < 5 * 60 * 1000 ? gespraechsSprache : 'any'; }
+  // Läuft gerade der kurze Satz "Moment, ich schau nach"? Dann wartet die Antwort, bis er fertig ist.
+  let fuellerFertig = Promise.resolve();
 
   // ---------- Texte ----------
   $('hinweis').textContent = t.untertitelHinweis;
@@ -64,21 +71,59 @@
   }
 
   // ---------- Sprechen (Text -> Ton) ----------
-  async function vorlesen(text, sprache) {
-    zustand(koerper.dataset.zustand === 'alarm' ? 'alarm' : 'spricht');
+  // Lange Antworten in zwei Teile schneiden: Der erste Satz klingt schon, während der Rest noch erzeugt wird.
+  function teileText(text) {
+    const saetze = String(text).match(/[^.!?…]+[.!?…]+["“”»«']*\s*|[^.!?…]+$/g) || [String(text)];
+    let erster = '';
+    let i = 0;
+    while (i < saetze.length && erster.trim().length < 40) { erster += saetze[i]; i++; }
+    const rest = saetze.slice(i).join('').trim();
+    return [erster.trim(), rest].filter(Boolean);
+  }
+
+  // Ein Stück Text bei Gradium sprechen lassen. Ergebnis: Adresse der Tondatei oder null
+  async function holeTon(text, sprache) {
     try {
       const antwort = await fetch('/api/geraet/stimme', {
         method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text, lang: sprache }),
       });
-      if (antwort.status === 200) {
-        // Auch ohne Klick versuchen: im Pitch-Deck darf die Demo oft schon Ton abspielen
-        const url = URL.createObjectURL(await antwort.blob());
-        const geklappt = await spieleAb(url);
-        URL.revokeObjectURL(url);
-        if (geklappt) return;
+      if (antwort.status !== 200) return null;
+      return URL.createObjectURL(await antwort.blob());
+    } catch { return null; }
+  }
+
+  async function vorlesen(text, sprache) {
+    const teile = teileText(text);
+    // Beide Teile gleichzeitig bestellen, dann nacheinander abspielen
+    const toene = teile.map((teil) => holeTon(teil, sprache));
+    await fuellerFertig;
+    zustand(koerper.dataset.zustand === 'alarm' ? 'alarm' : 'spricht');
+    for (let i = 0; i < teile.length; i++) {
+      const url = await toene[i];
+      // Auch ohne Klick versuchen: im Pitch-Deck darf die Demo oft schon Ton abspielen
+      const geklappt = url ? await spieleAb(url) : false;
+      if (url) URL.revokeObjectURL(url);
+      if (!geklappt) {
+        // Kein Gradium-Ton: Rest mit der eingebauten Stimme des Browsers
+        toene.slice(i + 1).forEach((p) => p.then((u) => u && URL.revokeObjectURL(u)));
+        await browserStimme(teile.slice(i).join(' '), sprache);
+        return;
       }
-    } catch { /* weiter mit Browser-Stimme */ }
-    await browserStimme(text, sprache);
+    }
+  }
+
+  // "Moment, ich schau kurz nach": sofort sagen, während Navia im Netz sucht
+  const fuellerToene = new Map();
+  async function sagFueller(text, sprache) {
+    if (koerper.dataset.zustand !== 'denkt') return;
+    let fertigMelden;
+    fuellerFertig = new Promise((r) => { fertigMelden = r; });
+    try {
+      if (!fuellerToene.has(text)) fuellerToene.set(text, await holeTon(text, sprache));
+      const url = fuellerToene.get(text);
+      const geklappt = url ? await spieleAb(url) : false;
+      if (!geklappt) await browserStimme(text, sprache);
+    } finally { fertigMelden(); }
   }
 
   function spieleAb(url) {
@@ -96,7 +141,7 @@
       if (!('speechSynthesis' in window) || !audioErlaubt) return setTimeout(fertig, 1500);
       const satz = new SpeechSynthesisUtterance(text);
       satz.lang = sprache === 'de' ? 'de-DE' : 'en-GB';
-      satz.rate = 0.95;
+      satz.rate = 1.0;
       const stimme = speechSynthesis.getVoices().find((v) => v.lang && v.lang.startsWith(sprache === 'de' ? 'de' : 'en'));
       if (stimme) satz.voice = stimme;
       satz.onend = fertig;
@@ -113,7 +158,7 @@
     const wav = await window.Aufnahme.stopp();
     if (!wav || wav.size < 8000) return '';
     zustand('denkt');
-    const antwort = await fetch('/api/geraet/hoeren?lang=' + lang, { method: 'POST', headers: { 'Content-Type': 'audio/wav' }, body: wav });
+    const antwort = await fetch('/api/geraet/hoeren?lang=' + hoerSprache(), { method: 'POST', headers: { 'Content-Type': 'audio/wav' }, body: wav });
     if (!antwort.ok) throw new Error('hoeren');
     return (await antwort.json()).text || '';
   }
@@ -153,6 +198,7 @@
       $('label').textContent = `${t.labels[d.absicht] || d.absicht} · ${quelle} · ${d.ms} ms`;
       $('label').dataset.label = d.absicht;
       $('naviaText').textContent = d.antwort;
+      merkeSprache(d.sprache);
       if (d.absicht === 'NOTFALL') zustand('alarm');
       await vorlesen(d.antwort, d.sprache);
     } catch {
@@ -247,8 +293,13 @@
 
   // ---------- Live vom Server: Erinnerungen und Netzstatus ----------
   const quelle = new EventSource('/api/geraet/live');
+  quelle.addEventListener('warte', (e) => {
+    const { text, sprache } = JSON.parse(e.data);
+    sagFueller(text, sprache);
+  });
   quelle.addEventListener('sagen', async (e) => {
     const { text, sprache, grund } = JSON.parse(e.data);
+    merkeSprache(sprache);
     $('ingrid').hidden = true;
     $('naviaText').textContent = text;
     if (beschaeftigt) return;

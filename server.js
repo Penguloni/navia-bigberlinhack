@@ -253,6 +253,24 @@ async function tablettePruefen() {
 }
 setInterval(() => { tablettePruefen(); }, 30000);
 
+// Namen und Begriffe aus dem Familienprofil, damit die Spracherkennung sie richtig schreibt
+// (Gradium "keywords": einzelne Wörter ohne Leerzeichen)
+const NICHT_BOOSTEN = new Set(['Den', 'Die', 'Der', 'Das', 'War', 'Was', 'Ihr', 'Ihre', 'Nie', 'Bei', 'Mit', 'Und', 'Ein', 'Eine', 'Hat', 'Wenn', 'Jahre', 'Neues', 'Spielen', 'Enkel']);
+function stichwoerter() {
+  const p = speicher.holeProfil();
+  const n = namen();
+  // Das Tabu-Thema bewusst nicht: Wörter daraus sollen nicht bevorzugt erkannt werden
+  const quellen = [n.senior, n.navia, n.familie, 'Navia', p.notfallName, p.erinnerungen, p.hobbys, p.themen,
+    ...(p.medizin || []).map((m) => m.name)];
+  const woerter = new Set();
+  for (const q of quellen) {
+    for (const w of String(q || '').match(/\p{Lu}[\p{L}-]{2,}/gu) || []) {
+      if (!NICHT_BOOSTEN.has(w)) woerter.add(w);
+    }
+  }
+  return [...woerter];
+}
+
 // ---------------------------------------------------------------
 // Der Kern: Ingrid hat etwas gesagt
 // ---------------------------------------------------------------
@@ -300,7 +318,11 @@ async function verarbeiteSatz(text, spracheHinweis) {
   } else {
     // 2. Normales Gespräch: Gemini in der Cloud (mit Tavily-Suche)
     try {
-      const ergebnis = await gemini.antworte({ verlauf, text, profil: speicher.holeProfil(), status: speicher.holeStatus(), sprache: lang });
+      const ergebnis = await gemini.antworte({
+        verlauf, text, profil: speicher.holeProfil(), status: speicher.holeStatus(), sprache: lang,
+        // Sucht Gemini im Netz, sagt das Gerät sofort einen kurzen Satz, statt still zu warten
+        beiSuche: () => sende('geraet', 'warte', { text: sprache.satz('moment', lang, n), sprache: lang }),
+      });
       antwort = ergebnis.text || sprache.satz('fehler', lang, n);
       herkunft = 'gemini';
     } catch (fehler) {
@@ -462,8 +484,9 @@ async function route(anfrage, antwort) {
     // WAV-Aufnahme vom Mikrofon -> Text (Gradium)
     try {
       const wav = await lesen(anfrage, 3 * 1024 * 1024);
+      // Sprache des laufenden Gesprächs (vom Gerät), sonst erkennt Gradium sie selbst
       const hinweis = ['de', 'en'].includes(url.searchParams.get('lang')) ? url.searchParams.get('lang') : 'any';
-      const text = await gradium.hoeren(wav, hinweis);
+      const text = await gradium.hoeren(wav, hinweis, stichwoerter());
       return json(antwort, 200, { text });
     } catch (fehler) {
       if (!fehler.offline) console.log('Gradium STT:', fehler.message);

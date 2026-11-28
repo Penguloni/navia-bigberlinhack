@@ -45,8 +45,8 @@ window.Aufnahme = (function () {
       const lautstaerke = Math.sqrt(summe / werte.length);
       if (lautstaerke > 0.02) { gesprochen = true; stilleSeit = Date.now(); }
       const still = Date.now() - stilleSeit;
-      // 1,4 s Ruhe nach dem Sprechen, oder 8 s gar nichts, oder 15 s insgesamt
-      if ((gesprochen && still > 1400) || (!gesprochen && still > 8000) || Date.now() - beginn > 15000) {
+      // 1,1 s Ruhe nach dem Sprechen, oder 8 s gar nichts, oder 15 s insgesamt
+      if ((gesprochen && still > 1100) || (!gesprochen && still > 8000) || Date.now() - beginn > 15000) {
         beende();
       }
     }, 100);
