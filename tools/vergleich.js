@@ -45,7 +45,9 @@ async function pruefe(name, erkenne) {
   const ergebnisse = [];
   ergebnisse.push(await pruefe('Stichwortliste', async (t) => stichwortRegeln(t)));
   ergebnisse.push(await pruefe(`Basismodell (${BASIS})`, async (t) => (await frageOllama(t, BASIS)).label));
-  ergebnisse.push(await pruefe(`Navia-Modell (${UNSER}, distil labs)`, async (t) => (await frageOllama(t, UNSER)).label));
+  if (UNSER !== '-') {
+    ergebnisse.push(await pruefe(`Navia-Modell (${UNSER}, distil labs)`, async (t) => (await frageOllama(t, UNSER)).label));
+  }
 
   // Tabelle für die Doku
   const datum = new Date().toLocaleString('de-DE', { timeZone: 'Europe/Berlin' });

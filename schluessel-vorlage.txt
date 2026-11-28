@@ -14,7 +14,7 @@ GEMINI_MODELL=gemini-3.5-flash
 
 # --- Gradium (studio.gradium.ai) ---
 GRADIUM_API_KEY=
-# leer lassen = automatisch eine deutsche Stimme
+# Stimme: Nele (deutsch, warm). Leer lassen = Nele
 GRADIUM_STIMME=
 
 # --- Tavily (app.tavily.com) ---
