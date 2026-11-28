@@ -11,9 +11,9 @@ Track: **Going Offline (distil labs)**. Side challenges: Gemini, Gradium, Tavily
 | Ingrid says | Navia does |
 |---|---|
 | "Wie wird das Wetter morgen?" | Gemini answers, using Tavily for today's weather. Gradium speaks the answer. |
-| "So, meine Blutdrucktablette hab ich genommen." | Ticks the pill off. Anna's app shows "taken at 9:02". |
-| *(9:00, no answer)* | Navia asks. After 30 minutes it asks again. After 60 minutes Anna gets a message. |
-| "Ich komm vom Boden nicht mehr hoch." | Emergency. Anna gets an SMS via Vonage right away. Works offline: the check runs on the device, the SMS goes out as soon as the line is back. |
+| "So, meine Abendtablette hab ich genommen." | Ticks the pill off. Anna's app shows "Pill 18:02". |
+| *(18:00, no answer)* | Navia asks. After 30 minutes it asks again. After 60 minutes Anna gets a message. |
+| "Ich komm vom Boden nicht mehr hoch." | Emergency. Navia calls Anna (Vonage Voice) and sends an SMS right away. Works offline: the check runs on the device, the call goes out as soon as the line is back. |
 | "Ich bin vor Lachen fast vom Stuhl gefallen." | No alarm. A keyword list would have raised one. |
 
 ## How it works
@@ -40,19 +40,20 @@ Track: **Going Offline (distil labs)**. Side challenges: Gemini, Gradium, Tavily
 
 The emergency check is a small model that runs on the device, so it works without internet.
 
-- **Task:** classify one spoken German sentence from an older person into `NOTFALL`, `TABLETTE_GENOMMEN`, `NOCH_NICHT` or `PLAUDERN`.
-- **Student:** `Qwen3-0.6B`, fine-tuned on the distil labs platform. **Teacher:** `zai.glm-5.3-flash-low-thinking`.
-- **Data:** 60 hand-written seed sentences (`distil/train.jsonl`), expanded by distil labs synthetic data generation. 60 **held-out** test sentences (`distil/test.jsonl`, 15 emergencies) that were never used for training, with hard cases like old falls, other people's emergencies and idioms.
-- **Run locally:** the trained adapter is converted to GGUF and served with Ollama on the laptop.
-- **Compare:** `node tools/vergleich.js` runs the keyword list, the untrained base model and our model on the held-out sentences, offline. Results: [`docs/vergleich.md`](docs/vergleich.md).
+- **Task:** classify one spoken sentence from an older person, in German or English, into `NOTFALL` (emergency), `TABLETTE_GENOMMEN` (pill taken), `NOCH_NICHT` (not yet) or `PLAUDERN` (small talk).
+- **Student:** `Qwen3-0.6B`, fine-tuned on the distil labs platform. **Teacher:** `zai.glm-5.3-flash-low-thinking`, judge `zai.glm-5.3-low-thinking`.
+- **Data:** 240 seed sentences (`distil/train.jsonl`), expanded by distil labs synthetic data generation (German and English 2:1, easy and tricky cases). 144 **held-out** test sentences (`distil/test.jsonl`, 36 emergencies) that were never used for training, with hard cases like old falls, other people's emergencies and idioms ("I almost fell off my chair laughing").
+- **Run locally:** the LoRA adapter is merged and converted to GGUF (8 bit, 610 MB) and served by Ollama as `navia-sicherheit` (`tools/modell_holen.sh`, `tools/gguf_bauen.sh`, `modell/Modelfile`).
 
-Results are filled in below once training has finished.
+Results on the 144 held-out sentences, measured 28 November 2026:
 
-| Method (held-out test, 60 sentences) | Correct | Emergencies missed (of 15) | False alarms |
-|---|---|---|---|
-| Keyword list | 37/60 | 7 | 6 |
-| Base model Qwen3-0.6B | tbd | tbd | tbd |
-| Navia model (distil labs) | tbd | tbd | tbd |
+| Method | Correct | Emergencies missed (of 36) | False alarms | Source |
+|---|---|---|---|---|
+| Keyword list | 96/144 (67 %) | 12 | 11 | `eval/vergleich.js` |
+| Base model Qwen3-0.6B, untrained | 25.7 % | | | distil labs evaluation |
+| **Navia model, distil labs, local in Ollama** | **138/144 (96 %)** | **1** | **0** | `eval/vergleich.js` (distil labs: 95.8 %) |
+
+Details and every wrong answer: [`eval/ergebnisse.md`](eval/ergebnisse.md). The local run took 819 ms per sentence on a plain CPU (GitHub Codespace, no GPU).
 
 ## Setup
 
@@ -72,14 +73,13 @@ Open:
 - `http://localhost:3333/app` Anna's family app
 - Add `?lang=de` to any page for German. Navia always answers in the language she was spoken to.
 
-Every partner is optional: without a key Navia falls back (browser speech, rules instead of the model, simulated SMS marked as demo) and the device shows which partners are really connected.
+Every partner is optional: without a key Navia falls back (browser speech, a keyword list instead of the model, short replies from the family profile instead of Gemini, simulated SMS marked as demo) and the device shows which partners are really connected. On Windows, `NAVIA STARTEN.bat` also loads the trained model into Ollama when `modell/navia-sicherheit.gguf` (or the download in your Downloads folder) is there.
 
 Local model:
 
 ```bash
-ollama create navia-sicherheit -f modell/Modelfile   # after downloading the trained model, see distil/README.md
-ollama pull qwen3:0.6b                               # base model for the comparison
-node eval/vergleich.js                               # keyword list vs. base model vs. our model, offline
+bash tools/modell_holen.sh        # Linux: download the trained model, build the GGUF, load it into Ollama, run the comparison
+node eval/vergleich.js - navia-sicherheit   # keyword list vs. our model, offline (add a base model name instead of - to compare it too)
 ```
 
 ## Project structure
@@ -111,9 +111,9 @@ docs/                  API notes, video script, submission texts, planning from 
 |---|---|---|
 | **distil labs** | Fine-tuning the on-device intent model (synthetic data, training, base vs. tuned evaluation) | `distil/` |
 | **Google Gemini** | Navia's replies, with function calling for web search. Model configurable (`GEMINI_MODELL`) | `lib/gemini.js` |
-| **Gradium** | Speech-to-text (`POST /api/speech/asr`) and text-to-speech (`POST /api/speech/tts`), German voice picked from the catalog | `lib/gradium.js` |
+| **Gradium** | Speech-to-text (`POST /api/speech/asr`) and text-to-speech (`POST /api/speech/tts`), voices Nele (German) and Everly (English) | `lib/gradium.js` |
 | **Tavily** | Current information (weather, news, football) as a Gemini tool | `lib/tavily.js` |
-| **Vonage** | Emergency SMS (SMS API) and two-factor login for the family app (Verify v2) | `lib/vonage.js` |
+| **Vonage** | Emergency call to Anna (Voice API), SMS alerts and two-factor login for the family app (Verify v2) | `lib/vonage.js` |
 | **Aikido** | Security scan of this repository | see below |
 | Ollama | Runs the trained model locally | `lib/absicht.js` |
 
