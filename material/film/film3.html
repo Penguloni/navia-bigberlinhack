@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Navia Live-Demo aus echten Produkt-Bildschirmen</title>
+<style>
+  /* Demo-Film: echte Bildschirme von localhost:3333/demo (doppelt scharf aufgenommen),
+     dazu eine ruhige Kamera, die dorthin zoomt, wo gerade etwas passiert, und ein Mauszeiger. */
+  * { box-sizing: border-box; margin: 0; }
+  html, body { width: 1920px; height: 1080px; overflow: hidden; background: #130E14; }
+  #kamera { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0; }
+  #kamera img { position: absolute; inset: 0; width: 1920px; height: 1080px; opacity: 0; }
+  #zeiger { position: absolute; left: 0; top: 0; width: 60px; height: 60px; z-index: 5; }
+  #tipp { position: absolute; width: 80px; height: 80px; margin: -40px 0 0 -40px; border-radius: 50%; border: 4px solid #F8F4EC; opacity: 0; z-index: 4; }
+  #dunkel { position: absolute; inset: 0; background: #271A25; opacity: 0; z-index: 6; }
+</style>
+</head>
+<body>
+<div id="kamera"></div>
+<div id="tipp"></div>
+<svg id="zeiger" viewBox="0 0 32 32"><path d="M7 3 L7 25 L12.5 19.5 L16.5 28.5 L20 27 L16 18.2 L23.5 18.2 Z" fill="#fff" stroke="#130E14" stroke-width="2" stroke-linejoin="round"/></svg>
+<div id="dunkel"></div>
+<script>
+const klemm = (x) => Math.max(0, Math.min(1, x));
+const glatt = (x) => { x = klemm(x); return x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; };
+const mix = (a, b, x) => a + (b - a) * x;
+
+// Zustände: [Startzeit, Bild, mit atmendem Ring (a/b)]
+const BILDER = [
+  [0.0, '01-ruhe', true], [1.8, '02-hoert', true], [3.6, '03-denkt', true], [5.6, '04-wetter', true], [10.6, '05-ruhe', true],
+  [16.2, '06-blatt-a', false], [16.9, '07-tipp0', false], [17.2, '07-tipp1', false], [17.5, '07-tipp2', false], [17.8, '07-tipp3', false],
+  [19.2, '08-nachricht', true], [23.6, '09-hoert', true], [25.4, '10-alarm-anruf', true], [29.0, '11-alarm-app', true],
+];
+const kam = document.getElementById('kamera');
+const ebenen = BILDER.map(([z, n, atmen]) => {
+  const a = document.createElement('img'); a.src = `d3web/${atmen ? n + '-a' : n}.jpg`; kam.append(a);
+  let b = null; if (atmen) { b = document.createElement('img'); b.src = `d3web/${n}-b.jpg`; kam.append(b); }
+  return { z, a, b };
+});
+
+// Kamera: [Zeit, Zoom, Blickpunkt x, y] auf der 1920 x 1080 Seite
+const KAM = [
+  [0.0, 1.0, 960, 540], [1.6, 1.0, 960, 540], [2.6, 1.3, 740, 640], [5.4, 1.3, 740, 640], [6.4, 1.45, 720, 700], [10.4, 1.45, 720, 700],
+  [11.6, 1.0, 960, 540], [12.6, 2.1, 1702, 560], [15.2, 2.1, 1702, 600], [15.8, 2.0, 1702, 700], [18.8, 2.0, 1702, 720],
+  [20.2, 1.0, 960, 540], [23.2, 1.0, 960, 540], [24.2, 1.3, 740, 640], [25.4, 1.3, 740, 640], [26.2, 1.0, 960, 540],
+  [28.8, 1.0, 960, 540], [29.8, 2.0, 1702, 460], [32.2, 2.0, 1702, 460], [33.4, 1.0, 960, 540], [35.0, 1.0, 960, 540],
+];
+function kamera(t) {
+  let i = 0; while (i < KAM.length - 2 && t >= KAM[i + 1][0]) i++;
+  const [a, s1, x1, y1] = KAM[i], [b, s2, x2, y2] = KAM[i + 1];
+  const p = glatt((t - a) / Math.max(.001, b - a));
+  let s = mix(s1, s2, p), x = mix(x1, x2, p), y = mix(y1, y2, p);
+  // nie über den Bildrand hinaus
+  let tx = 960 - x * s, ty = 540 - y * s;
+  // leichtes Wackeln, solange das Handy klingelt
+  if (t > 25.6 && t < 28.6) { tx += Math.sin(t * 41) * 2.2; ty += Math.cos(t * 37) * 1.6; }
+  return { s, tx, ty };
+}
+const zeiger = document.getElementById('zeiger'), tipp = document.getElementById('tipp');
+// Mauszeiger in Seitenkoordinaten: [Zeit, x, y]
+const ZEIGER = [[15.2, 1820, 1010], [15.9, 1661, 881], [16.2, 1661, 881], [18.4, 1702, 940], [18.9, 1702, 877], [19.3, 1702, 877], [19.9, 1850, 1020],
+  [30.0, 1840, 700], [30.9, 1702, 433], [31.4, 1702, 433], [32.0, 1840, 700]];
+const TIPPS = [16.0, 19.0, 31.15];
+window.DAUER = 35.0;
+function render(t) {
+  // Bilder überblenden
+  ebenen.forEach((e, i) => {
+    const naechste = ebenen[i + 1] ? ebenen[i + 1].z : 99;
+    const kurz = naechste - e.z < 1 ? .08 : .3;
+    const o = klemm((t - e.z) / (i === 0 ? .001 : kurz));
+    const raus = klemm((t - naechste) / (ebenen[i + 1] && ebenen[i + 1].z - e.z < 1 ? .08 : .3));
+    const sicht = i === ebenen.length - 1 ? o : o * (1 - raus) + (raus < 1 ? 0 : 0);
+    // die nächste Ebene liegt darüber und blendet ein, die alte bleibt darunter stehen, bis die neue ganz da ist
+    const voll = t >= e.z && t < naechste + .35 ? 1 : 0;
+    e.a.style.opacity = voll ? (i === 0 ? 1 : o) : 0;
+    if (e.b) e.b.style.opacity = voll ? (i === 0 ? 1 : o) * (.5 + .5 * Math.sin(t * Math.PI * 2 / 1.5)) : 0;
+    e.a.style.zIndex = e.b ? 0 : 0; e.a.style.zIndex = i * 2; if (e.b) e.b.style.zIndex = i * 2 + 1;
+  });
+  const k = kamera(t);
+  kam.style.transform = `translate(${k.tx}px, ${k.ty}px) scale(${k.s})`;
+  // Zeiger
+  let zx = null, zy = null;
+  for (let i = 0; i < ZEIGER.length - 1; i++) {
+    const [a, x1, y1] = ZEIGER[i], [b, x2, y2] = ZEIGER[i + 1];
+    if (t >= a && t < b && !(x1 === 1850 && i < ZEIGER.length - 1 && ZEIGER[i + 1][0] >= 30)) { const p = glatt((t - a) / (b - a)); zx = mix(x1, x2, p); zy = mix(y1, y2, p); }
+  }
+  const sichtbar = zx !== null && ((t >= 15.2 && t < 19.9) || (t >= 30.0 && t < 32.0));
+  if (sichtbar) {
+    const sx = zx * k.s + k.tx, sy = zy * k.s + k.ty;
+    const druck = TIPPS.some((a) => t >= a && t < a + .12);
+    zeiger.style.opacity = 1; zeiger.style.transform = `translate(${sx - 9}px, ${sy - 5}px) scale(${druck ? .85 : 1})`;
+    const tp = TIPPS.find((a) => t >= a && t < a + .5);
+    if (tp !== undefined) { const p = (t - tp) / .5; tipp.style.opacity = 1 - p; tipp.style.left = `${sx}px`; tipp.style.top = `${sy}px`; tipp.style.transform = `scale(${.4 + p})`; } else tipp.style.opacity = 0;
+  } else { zeiger.style.opacity = 0; tipp.style.opacity = 0; }
+  // Anfang und Ende weich
+  document.getElementById('dunkel').style.opacity = Math.max(1 - klemm(t / .5), klemm((t - 34.2) / .8));
+}
+window.render = render;
+render(0);
+</script>
+</body>
+</html>

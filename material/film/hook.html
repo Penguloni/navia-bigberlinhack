@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Navia Aufhänger</title>
+<style>
+  /* Erster Satz des Videos: das Problem, mit Quelle */
+  @font-face { font-family: "Kurve"; src: url("a/ChampagneLimousines-Bold.ttf"); }
+  @font-face { font-family: "Manrope"; src: url("a/manrope-variable.woff2"); font-weight: 200 800; }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { width: 1920px; height: 1080px; overflow: hidden; background: #271A25; }
+  #satz { position: absolute; left: 200px; right: 200px; top: 380px; font: 96px/1.18 "Kurve"; color: #F8F4EC; }
+  #satz .w { display: inline-block; opacity: 0; }
+  #satz .zahl { color: #8D9E8C; }
+  #quelle { position: absolute; left: 200px; top: 760px; font: 600 24px "Manrope"; color: #8D9E8C; opacity: 0; }
+</style>
+</head>
+<body>
+<div id="satz"></div>
+<div id="quelle">Destatis, Microcensus 2025</div>
+<script>
+const satz = 'One in three people over 65 in Germany lives alone.';
+document.getElementById('satz').innerHTML = satz.split(' ').map((w, i) => `<span class="w${i < 3 ? ' zahl' : ''}">${w}</span>`).join(' ');
+const klemm = (x) => Math.max(0, Math.min(1, x));
+const raus = (x) => 1 - Math.pow(1 - klemm(x), 4);
+window.DAUER = 5.0;
+window.render = (t) => {
+  document.querySelectorAll('#satz .w').forEach((w, i) => {
+    const p = raus((t - .3 - i * .16) / .5);
+    w.style.opacity = p * (1 - klemm((t - 4.4) / .5)); w.style.transform = `translateY(${(1 - p) * 26}px)`;
+  });
+  document.getElementById('quelle').style.opacity = klemm((t - 2.2) / .5) * (1 - klemm((t - 4.4) / .5));
+};
+render(0);
+</script>
+</body>
+</html>

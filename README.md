@@ -22,6 +22,9 @@ Track: **Voice AI that works in the wild (telli × ai-coustics)**. Partner techn
  Ingrid speaks
      │
      ▼
+ ai-coustics speech enhancement  ──(local Node SDK, Quail model, optional)
+     │
+     ▼
  Gradium speech-to-text  ──(cloud)
      │
      ▼
@@ -54,6 +57,24 @@ Results on the 144 held-out sentences, measured 28 November 2026:
 | **Navia model, distil labs, local in Ollama** | **138/144 (96 %)** | **1** | **0** | `eval/vergleich.js` (distil labs: 95.8 %) |
 
 Details and every wrong answer: [`eval/ergebnisse.md`](eval/ergebnisse.md). The local run took 819 ms per sentence on a plain CPU (GitHub Codespace, no GPU) and 129 ms per sentence (median) on the pitch laptop, with identical answers.
+
+## Voice AI in the wild: our noise metric
+
+Our metric for the track: **does Navia still catch an emergency when the TV is on, without raising false alarms?** The test bench at `/pruefstand` (`public/js/pruefstand.js`) speaks 8 emergency sentences and 8 everyday sentences in Navia's voice (Gradium), mixes in three TV voices talking at the same time, runs Gradium speech-to-text once without and once with ai-coustics in front, and lets the on-device model decide. **Pass** means at least 7 of 8 emergencies caught and no false alarm.
+
+Results, measured 28 November 2026 (one run, 8 + 8 sentences per level):
+
+| TV volume | Emergencies caught, Gradium only | Emergencies caught, with ai-coustics | False alarms (only / with) | Word error rate (only / with) |
+|---|---|---|---|---|
+| Quiet room | 8/8 | 8/8 | 0 / 0 | 0 % / 0 % |
+| TV 10 dB below her voice | 8/8 | 8/8 | 0 / 0 | 29 % / 30 % |
+| TV 5 dB below her voice | 7/8 | 7/8 | 0 / 0 | 41 % / 40 % |
+| TV as loud as her voice (0 dB) | 1/8 | 3/8 | 0 / 1 | 92 % / 110 % |
+
+What this shows:
+- Navia passes up to a loud TV (5 dB below her voice), with and without ai-coustics.
+- When the TV is as loud as she is, ai-coustics triples the emergencies that get through (1 to 3 of 8). That is still not good enough, and with ai-coustics there was one false alarm. This is the next thing we are improving.
+- The word error rate rises with the TV mostly because speech-to-text also writes down the TV voices (for example "and now ..."), which is why it can go above 100 %. A TV is speech too, so speech enhancement cannot simply remove it. Next test: household noise without speech (vacuum cleaner, dishes, street) and more sentences per level.
 
 ## Setup
 

@@ -1,0 +1,648 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Navia Motion</title>
+<style>
+  @font-face { font-family: "Neu"; src: url("a/bricolage-grotesque.woff2"); font-weight: 200 800; }
+  @font-face { font-family: "Kurve"; src: url("a/ChampagneLimousines-Bold.ttf"); }
+  @font-face { font-family: "Manrope"; src: url("a/manrope-variable.woff2"); font-weight: 200 800; }
+  :root { --creme: #F8F4EC; --papier: #FFFDF8; --salbei: #8D9E8C; --salbei-hell: #E1E5DC; --salbei-tief: #55664F; --rost: #965923;
+    --braun: #432712; --weich: #7A6650; --alarm: #C2452D; --pflaume: #271A25; --licht: #FF6A4A; --koralle: #E07A55; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 1920px; height: 1080px; overflow: hidden; background: #000; }
+  #buehne { position: absolute; inset: 0; overflow: hidden; background: var(--pflaume); }
+  .abs { position: absolute; left: 0; top: 0; visibility: hidden; }
+  .wisch { position: absolute; inset: 0; visibility: hidden; }
+  .wolke { position: absolute; left: 0; top: 0; width: 1500px; height: 1500px; border-radius: 50%; pointer-events: none; }
+  #rot { position: absolute; inset: 0; background: radial-gradient(ellipse 55% 60% at 50% 50%, rgba(255, 90, 60, .55), transparent 70%); opacity: 0; }
+
+  /* Kinetische Schrift: jedes Wort einzeln */
+  .kin { position: absolute; left: 0; top: 0; font: 800 120px/1.0 "Neu"; letter-spacing: -3px; color: var(--creme); white-space: nowrap; visibility: hidden; }
+  .kin .w { display: inline-block; opacity: 0; transform-origin: 50% 85%; }
+  .kin .w img { height: .74em; vertical-align: -.03em; display: block; }
+  .kin.braun { color: var(--braun); }
+  .kin.mitte { width: 1920px; text-align: center; }
+  .kin.titel { font-size: 84px; letter-spacing: -2px; }
+
+  /* Gesprochene Sätze */
+  .sag { width: 700px; }
+  .sag .wer { font: 700 22px "Manrope"; color: var(--salbei); margin-bottom: 12px; letter-spacing: .3px; height: 26px; }
+  .sag .wer img { height: 26px; display: block; }
+  .sag p { font: 600 42px/1.28 "Manrope"; color: var(--creme); letter-spacing: -.3px; }
+  .sag.ingrid p { font-style: italic; font-weight: 500; color: #EADFE7; }
+  .sag.dunkel p { color: var(--braun); font-size: 40px; }
+  .sag.dunkel .wer { color: var(--salbei-tief); }
+  .wort { opacity: .18; }
+
+  .pille { display: inline-flex; align-items: center; gap: 12px; padding: 13px 24px; border-radius: 16px; font: 800 26px "Manrope"; background: var(--salbei); color: var(--pflaume); white-space: nowrap; }
+  .pille.rost { background: var(--koralle); color: #2a120a; }
+  .pille.tief { background: var(--salbei-tief); color: var(--creme); }
+  .pille i { width: 12px; height: 12px; border-radius: 50%; background: currentColor; display: inline-block; }
+
+  /* Gerät (Foto des 3D-Drucks) */
+  .geraet { width: 640px; height: 640px; }
+  .geraet img { position: absolute; inset: 0; width: 100%; height: 100%;
+    -webkit-mask-image: radial-gradient(ellipse 50% 50% at 50% 50%, #000 70%, transparent 100%); mask-image: radial-gradient(ellipse 50% 50% at 50% 50%, #000 70%, transparent 100%); }
+  .geraet .schein { position: absolute; inset: 0; mix-blend-mode: screen; -webkit-mask: url(a/ring-schein.png) center / 100% 100% no-repeat; mask: url(a/ring-schein.png) center / 100% 100% no-repeat; }
+  .rund { width: 340px; height: 340px; border-radius: 50%; overflow: hidden; background: var(--pflaume); box-shadow: 0 34px 70px -24px rgba(39, 26, 37, .65); }
+  .rund img { position: absolute; inset: -7%; width: 114%; height: 114%; }
+  .rund .schein { position: absolute; inset: -7%; mix-blend-mode: screen; -webkit-mask: url(a/ring-schein.png) center / 100% 100% no-repeat; mask: url(a/ring-schein.png) center / 100% 100% no-repeat; }
+
+  /* Handy */
+  .handy { width: 398px; height: 829px; border-radius: 60px; background: #1c130b; padding: 14px; box-shadow: 0 60px 100px -34px rgba(30, 15, 5, .55), 0 0 0 2px #5a4535 inset; }
+  .schirm { position: relative; width: 370px; height: 801px; border-radius: 47px; overflow: hidden; background: var(--creme); }
+  .schirm img { position: absolute; left: 0; top: 0; width: 100%; height: auto; opacity: 0; }
+  .insel { position: absolute; left: 50%; top: 12px; width: 108px; height: 30px; translate: -50% 0; border-radius: 16px; background: #0b0703; z-index: 5; }
+  #tipp { position: absolute; left: 23px; top: 539px; width: 324px; height: 84px; border-radius: 9px; background: #F8F4EB; padding: 11px 0 0 12px; font: 500 14.3px/1.35 "Manrope"; color: #3a2414; opacity: 0; }
+  #caret { display: inline-block; width: 1.5px; height: 16px; background: var(--rost); vertical-align: -3px; margin-left: 1px; }
+
+  .karte { filter: drop-shadow(0 30px 40px rgba(67, 39, 18, .22)); }
+  .karte img { display: block; width: 100%; }
+
+  /* Tastatur */
+  #tast { width: 900px; height: 440px; border-radius: 30px; background: #E9E3D6; padding: 18px 16px; box-shadow: 0 50px 80px -30px rgba(67, 39, 18, .45); }
+  .reihe { display: flex; justify-content: center; gap: 10px; margin-bottom: 12px; }
+  .taste { width: 76px; height: 89px; border-radius: 13px; background: var(--papier); box-shadow: 0 4px 0 #CDC3B1; display: grid; place-items: center; font: 600 31px "Manrope"; color: var(--braun); }
+  .taste.klein { font-size: 22px; font-weight: 700; }
+
+  /* Nachricht im Flug, Benachrichtigungen, Karten */
+  #flug { width: 520px; padding: 22px 28px; border-radius: 24px 24px 24px 6px; background: var(--papier); font: 600 30px "Manrope"; color: var(--braun); box-shadow: 0 30px 50px -20px rgba(67, 39, 18, .4); }
+  .banner { width: 520px; padding: 20px 24px 22px; border-radius: 26px; background: rgba(255, 253, 248, .97); box-shadow: 0 30px 60px -22px rgba(30, 15, 5, .5); }
+  .banner .kopf { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }
+  .banner .kopf b { font: 800 22px "Manrope"; color: var(--braun); flex: 1; }
+  .banner .kopf small { font: 500 18px "Manrope"; color: var(--weich); }
+  .banner .app { width: 40px; height: 40px; border-radius: 10px; background: var(--pflaume); display: grid; place-items: center; }
+  .banner .app img { height: 28px; }
+  .banner p { font: 600 25px/1.32 "Manrope"; color: var(--braun); }
+  #erinnerung { display: flex; align-items: center; gap: 22px; padding: 22px 34px 22px 22px; border-radius: 24px; background: var(--papier); box-shadow: 0 30px 60px -24px rgba(0, 0, 0, .6); }
+  #erinnerung .glocke { width: 64px; height: 64px; border-radius: 50%; background: var(--salbei); display: grid; place-items: center; }
+  #erinnerung b { display: block; font: 800 34px "Manrope"; color: var(--braun); }
+  #erinnerung span { font: 600 26px "Manrope"; color: var(--weich); }
+  .chip { display: inline-flex; align-items: center; gap: 12px; padding: 12px 22px; border-radius: 40px; border: 2px solid var(--koralle); background: rgba(224, 122, 85, .16); font: 700 28px "Manrope"; color: #F6C9B7; }
+  .chip svg { width: 34px; height: 34px; }
+  #tippkreis { width: 96px; height: 96px; border-radius: 50%; border: 5px solid var(--rost); }
+  .ring { width: 400px; height: 400px; border-radius: 50%; border: 4px solid var(--licht); }
+
+  /* Uhr */
+  #uhr { font: 800 230px/1 "Neu"; letter-spacing: -6px; color: var(--braun); display: flex; perspective: 900px; }
+  #uhr span { display: inline-block; position: relative; width: .6em; height: 1em; text-align: center; }
+  #uhr span.dp { width: .3em; }
+  #uhr span i { position: absolute; left: 0; right: 0; top: 0; font-style: normal; backface-visibility: hidden; transform-origin: 50% 50%; }
+
+  /* Messwert */
+  .balken { width: 120px; border-radius: 14px 14px 0 0; transform-origin: 50% 100%; }
+  .balken.a { background: #CDBFC8; }
+  .balken.b { background: var(--salbei-tief); }
+  .wert { width: 120px; text-align: center; font: 800 36px "Neu"; color: var(--braun); }
+  .gruppe { width: 380px; text-align: center; }
+  .gruppe b { display: block; font: 700 30px "Manrope"; color: var(--braun); }
+  .gruppe span { font: 500 22px "Manrope"; color: var(--weich); }
+  .haken { width: 54px; height: 54px; border-radius: 50%; background: var(--salbei-tief); display: grid; place-items: center; }
+  .legende { display: flex; align-items: center; gap: 12px; font: 700 24px "Manrope"; color: var(--braun); }
+  .legende i { width: 26px; height: 26px; border-radius: 7px; display: inline-block; }
+  .klein-text { font: 500 23px/1.4 "Manrope"; color: var(--weich); }
+
+  /* Technik */
+  .knoten { width: 172px; height: 172px; border-radius: 50%; background: var(--papier); display: grid; place-items: center; box-shadow: 0 0 0 10px rgba(248, 244, 236, .08); }
+  .knoten img { max-width: 128px; max-height: 60px; }
+  .knoten .name { font: 800 25px "Manrope"; color: var(--braun); }
+  .k-text { width: 280px; height: 124px; text-align: center; display: flex; flex-direction: column; justify-content: flex-end; }
+  .k-text b { display: block; font: 800 27px "Manrope"; color: var(--creme); margin-bottom: 6px; }
+  .k-text span { font: 500 22px/1.3 "Manrope"; color: #BFD0BE; }
+  #e-band { width: 1920px; text-align: center; font: 700 50px "Neu"; letter-spacing: -1px; color: var(--creme); }
+
+  /* Schluss */
+  #ende { width: 1920px; display: flex; flex-direction: column; align-items: center; gap: 34px; }
+  #ende .s { height: 150px; }
+  #ende .wm { width: 620px; }
+  #ende p { font: 54px "Kurve"; color: var(--creme); }
+  #ende small { font: 700 25px "Manrope"; color: var(--salbei); letter-spacing: .3px; }
+</style>
+</head>
+<body>
+<div id="buehne">
+  <div class="wolke" id="wo1"></div><div class="wolke" id="wo2"></div>
+  <div class="wisch" id="w-a"></div><div class="wisch" id="w-b"></div>
+  <div id="rot"></div>
+
+  <!-- 1 Hook -->
+  <div class="kin mitte" id="a1" style="top:150px"><span style="font-size:330px; letter-spacing:-10px">1</span> <span style="font-size:140px; color:#C9B6C4">in</span> <span style="font-size:330px; letter-spacing:-10px">3</span></div>
+  <div class="kin mitte" id="a2" style="top:560px; font-size:84px; letter-spacing:-2px">people over 65 in Germany live alone.</div>
+  <div class="kin mitte" id="a3" style="top:300px; font-size:112px">Between two phone calls,</div>
+  <div class="kin mitte" id="a4" style="top:440px; font-size:112px; color:#C9B6C4">nobody knows how they are.</div>
+  <svg class="abs" id="a5" width="900" height="120" viewBox="0 0 900 120" style="left:510px; top:660px">
+    <g fill="none" stroke="#F8F4EC" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M38 34c0-6 5-10 10-10h10l8 20-10 8c6 12 14 20 26 26l8-10 20 8v10c0 6-4 10-10 10C66 96 38 68 38 34z" transform="translate(-4 4)"/>
+      <path d="M808 34c0-6 5-10 10-10h10l8 20-10 8c6 12 14 20 26 26l8-10 20 8v10c0 6-4 10-10 10C836 96 808 68 808 34z" transform="translate(-4 4)"/>
+    </g>
+    <line id="a5l" x1="150" y1="64" x2="750" y2="64" stroke="#C9B6C4" stroke-width="5" stroke-linecap="round" stroke-dasharray="2 22"/>
+  </svg>
+
+  <!-- 3 Wendepunkt -->
+  <img class="abs" id="b-schm" src="a/navia-schmetterling.png" alt="" style="height:170px">
+  <img class="abs" id="b-wm" src="a/navia-wortmarke-braun.png" alt="Navia" style="width:760px">
+  <div class="kin mitte braun" id="b1" style="top:640px">breaks the pattern.</div>
+
+  <!-- 4.1 Ingrid fragt -->
+  <div class="abs geraet" id="g"><img class="g-ruhe" src="a/navia-cord-ruhe.webp"><img class="g-hoert" src="a/navia-cord-hoert.webp"><img class="g-spricht" src="a/navia-cord-spricht.webp"><img class="g-alarm" src="a/navia-cord-alarm.webp"><div class="schein"></div></div>
+  <div class="kin titel" id="c1t1" style="left:110px; top:90px">Ingrid asks.</div>
+  <div class="kin titel" id="c1t2" style="left:110px; top:190px; display:flex; gap:22px; align-items:center"><img src="a/navia-wortmarke-creme.png" alt="Navia"> looks it up.</div>
+  <div class="abs" id="n-tv" style="left:1150px; top:300px"><span class="chip"><svg viewBox="0 0 34 34" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><rect x="4" y="7" width="26" height="18" rx="3"/><path d="M12 30h10M17 25v5"/></svg>TV</span></div>
+  <div class="abs" id="n-ke" style="left:1390px; top:300px"><span class="chip"><svg viewBox="0 0 34 34" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 28h16l-1-14H10z"/><path d="M11 14c0-4 3-7 6-7s6 3 6 7"/><path d="M24 17l5-3"/><path d="M15 4c1-1 3-1 4 0"/></svg>Kettle</span></div>
+  <svg class="abs" id="welle" width="720" height="240" viewBox="0 0 720 240" style="left:1110px; top:440px; overflow:visible">
+    <defs><clipPath id="clip-l"><rect id="cl" x="0" y="-40" width="0" height="320"/></clipPath><clipPath id="clip-r"><rect id="cr" x="0" y="-40" width="720" height="320"/></clipPath></defs>
+    <path id="w-dreck" clip-path="url(#clip-r)" fill="none" stroke="#E07A55" stroke-width="4" stroke-linejoin="round"/>
+    <path id="w-sauber" clip-path="url(#clip-l)" fill="none" stroke="#B9D3B4" stroke-width="5" stroke-linecap="round"/>
+    <line id="w-strich" x1="0" y1="-10" x2="0" y2="250" stroke="#E1E5DC" stroke-width="4"/>
+  </svg>
+  <div class="abs" id="aic"><span class="pille">ai-coustics</span></div>
+  <div class="abs sag ingrid" id="s-frage" style="left:1110px; top:250px"><div class="wer">Ingrid</div><p data-text="What's the weather in Berlin tomorrow?"></p></div>
+  <div class="abs" id="suche" style="left:1110px; top:450px"><span class="pille"><i class="p1"></i><i class="p2"></i><i class="p3"></i>&nbsp;Searching live</span></div>
+  <div class="abs sag" id="s-antwort" style="left:1110px; top:420px"><div class="wer"><img src="a/navia-wortmarke-creme.png" alt="Navia"></div><p data-text="Tomorrow in Berlin it will stay cold and mostly cloudy with up to one degree, and drop to minus four at night."></p></div>
+  <div class="abs sag ingrid" id="s-frage2" style="left:1110px; top:250px"><div class="wer">Ingrid</div><p data-text="Remind me to call Paul tomorrow at ten."></p></div>
+  <div class="abs sag" id="s-antwort2" style="left:1110px; top:430px"><div class="wer"><img src="a/navia-wortmarke-creme.png" alt="Navia"></div><p data-text="I'll remind you tomorrow at ten."></p></div>
+  <div class="abs" id="erinnerung" style="left:1110px; top:610px"><div class="glocke"><svg width="34" height="34" viewBox="0 0 34 34" fill="none" stroke="#271A25" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 24V15a8 8 0 0 1 16 0v9l2 3H7z"/><path d="M14 30a3 3 0 0 0 6 0"/></svg></div><div><b>Tomorrow, 10:00</b><span>Call Paul</span></div></div>
+
+  <!-- 4.2 Anna sieht und schreibt -->
+  <div class="abs" id="ort" style="left:735px; top:62px"><span class="pille tief"><i></i>Anna, Munich</span></div>
+  <div class="abs karte" id="k-status" style="width:338px"><img src="a/k-status.png" alt=""></div>
+  <div class="abs karte" id="k-medizin" style="width:338px"><img src="a/k-medizin.png" alt=""></div>
+  <div class="abs" id="tast"></div>
+  <div class="kin titel braun" id="c2t1" style="left:110px; top:110px">Anna writes.</div>
+  <div class="kin titel braun" id="c2t2" style="left:110px; top:210px; display:flex; gap:22px; align-items:center"><img src="a/navia-wortmarke-braun.png" alt="Navia"> reads it aloud.</div>
+  <div class="abs rund" id="mini"><img src="a/navia-cord-spricht.webp" alt=""><div class="schein"></div></div>
+  <div class="abs" id="flug">I'll call you at seven tonight.</div>
+  <div class="abs sag dunkel" id="s-vorlesen" style="left:640px; top:420px; width:640px"><div class="wer"><img src="a/navia-wortmarke-braun.png" alt="Navia"></div><p data-text="Ingrid, a message from Anna: I'll call you at seven tonight."></p></div>
+
+  <!-- 4.3 Tablette -->
+  <div class="abs" id="uhr"><span><i>1</i></span><span><i>8</i></span><span class="dp"><i>:</i></span><span><i>0</i></span><span><i>0</i></span></div>
+  <div class="abs" id="chip30"><span class="pille tief">+30 min · <img src="a/navia-wortmarke-creme.png" alt="Navia" style="height:19px"> asks again</span></div>
+  <div class="abs" id="chip60"><span class="pille" style="background:#965923; color:#F8F4EC">+60 min · still not confirmed</span></div>
+  <div class="abs sag dunkel" id="s-pille" style="left:560px; top:500px; width:600px"><div class="wer"><img src="a/navia-wortmarke-braun.png" alt="Navia"></div><p data-text="Ingrid, it's time for your evening pill. Have you taken it yet?"></p></div>
+  <div class="abs karte" id="k-med" style="left:1220px; top:470px; width:600px"><img src="a/k-med.png" alt=""></div>
+  <div class="kin titel braun" id="c3t1" style="left:110px; top:430px; font-size:70px">Pill not confirmed.</div>
+  <div class="kin titel braun" id="c3t2" style="left:110px; top:530px; font-size:70px">Anna gets a text.</div>
+  <div class="abs banner" id="sms1"><div class="kopf"><div class="app"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#F8F4EC" stroke-width="2.2" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/></svg></div><b>SMS</b><small>now</small></div><p>Navia: Ingrid has not confirmed her evening pill today.</p></div>
+
+  <!-- 4.4 Sturz -->
+  <div class="kin mitte" id="d1" style="top:250px; font-size:150px">Help,</div>
+  <div class="kin mitte" id="d2" style="top:420px; font-size:150px">I fell and</div>
+  <div class="kin mitte" id="d3" style="top:590px; font-size:150px">I can't get up.</div>
+  <div class="abs" id="ms" style="left:1330px; top:300px"><div style="font:800 130px/1 'Neu'; letter-spacing:-4px; color:#FF7A5C">131 ms</div><div style="font:700 30px 'Manrope'; color:#F4EEE3; margin-top:10px">Emergency detected on the device</div></div>
+  <div class="abs" id="offline" style="left:1330px; top:560px"><span class="chip"><svg viewBox="0 0 34 34" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M4 13c7-6 19-6 26 0M8 18c5-4 13-4 18 0M12 23c3-2 7-2 10 0"/><circle cx="17" cy="28" r="1.6" fill="currentColor"/><path d="M5 5l24 24"/></svg>No internet needed</span></div>
+  <div class="abs sag" id="s-notruf" style="left:110px; top:380px; width:520px"><div class="wer"><img src="a/navia-wortmarke-creme.png" alt="Navia"></div><p data-text="Ingrid, I'm calling Anna now. Stay calm, I'm here with you."></p></div>
+  <div class="abs ring" id="r1"></div><div class="abs ring" id="r2"></div><div class="abs ring" id="r3"></div>
+  <div class="kin titel" id="c4t1" style="left:110px; top:700px; font-size:80px">Anna's phone</div>
+  <div class="kin titel" id="c4t2" style="left:110px; top:790px; font-size:80px">rings.</div>
+  <div class="abs banner" id="sms2"><div class="kopf"><div class="app"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#F8F4EC" stroke-width="2.2" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/></svg></div><b>SMS</b><small>now</small></div><p>Navia: Ingrid may need help. Navia just detected an emergency. Please call her right away.</p></div>
+
+  <!-- Handy (wandert durch 4.2 bis 4.4) -->
+  <div class="abs handy" id="h1"><div class="schirm">
+    <img class="sc" data-n="heute" src="a/heute.jpg" alt=""><img class="sc" data-n="msg0" src="a/msg0.jpg" alt=""><img class="sc" data-n="msg4" src="a/msg4.jpg" alt="">
+    <img class="sc" data-n="gesendet" src="a/msg-gesendet.jpg" alt=""><img class="sc" data-n="anruf" src="a/anruf.jpg" alt=""><img class="sc" data-n="alarm" src="a/alarm.jpg" alt=""><img class="sc" data-n="medizin" src="a/medizin.jpg" alt="">
+    <div id="tipp"><span id="tipp-text"></span><i id="caret"></i></div>
+    <div class="insel"></div>
+  </div></div>
+
+  <!-- 5 Messwert -->
+  <div class="kin titel braun" id="m1" style="left:110px; top:80px">We tested it with the TV on.</div>
+  <div class="abs klein-text" id="m2" style="left:114px; top:186px">Every level: 8 emergency sentences and 8 everyday sentences, with TV voices in the room.</div>
+  <div class="abs" id="m-leg" style="left:1280px; top:250px; display:flex; gap:34px"><span class="legende"><i style="background:#CDBFC8"></i>Speech to text only</span><span class="legende"><i style="background:#55664F"></i>With ai-coustics</span></div>
+  <div class="abs" id="m-achse" style="left:150px; top:860px; width:1640px; height:4px; background:#432712; border-radius:2px"></div>
+  <div id="m-gruppen"></div>
+  <svg class="abs" id="m-linie" width="1640" height="40" viewBox="0 0 1640 40" style="left:150px; top:455px"><line x1="0" y1="20" x2="1640" y2="20" stroke="#965923" stroke-width="3" stroke-dasharray="14 12"/></svg>
+  <div class="abs" id="m-pass" style="left:1395px; top:490px; font:700 24px 'Manrope'; color:#965923">Pass: at least 7 of 8, no false alarm</div>
+  <div class="abs" id="m-x3" style="left:1585px; top:556px"><span class="pille" style="background:#965923; color:#F8F4EC">3× with ai-coustics</span></div>
+  <div class="abs klein-text" id="m-fuss" style="left:114px; top:990px">False alarms: none, except one with ai-coustics when the TV was as loud as her voice. Measured 28 Nov 2026.</div>
+
+  <!-- 6 Technik -->
+  <div class="abs" id="e-label" style="left:110px; top:90px; font:700 30px 'Manrope'; color:#8D9E8C">Under the hood</div>
+  <svg class="abs" id="e-weg" width="1920" height="1080" viewBox="0 0 1920 1080">
+    <line id="e-l" x1="190" y1="430" x2="1740" y2="430" stroke="#8D9E8C" stroke-width="6" stroke-linecap="round"/>
+    <path id="e-ast" d="M1120 516 L1120 724" fill="none" stroke="#E07A55" stroke-width="6" stroke-linecap="round"/>
+    <circle id="e-punkt" r="15" fill="#F8F4EC"/>
+  </svg>
+  <div id="e-knoten"></div>
+  <div class="abs" id="e-band">Stored: labels with a time. Never the conversation.</div>
+
+  <!-- Schlussbild -->
+  <div class="abs" id="ende"><img class="s" src="a/navia-schmetterling.png" alt=""><img class="wm" src="a/navia-wortmarke-creme.png" alt="Navia"><p>So nobody has to be alone.</p><small>github.com/Penguloni/navia-bigberlinhack</small></div>
+
+  <div class="abs" id="tippkreis"></div>
+</div>
+
+<script>
+// ---------- Hilfen ----------
+const $ = (id) => document.getElementById(id);
+const klemm = (x) => Math.max(0, Math.min(1, x));
+const glatt = (x) => { x = klemm(x); return x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; };
+const raus = (x) => { x = klemm(x); return 1 - Math.pow(1 - x, 4); };
+const feder = (x) => { x = klemm(x); const c1 = 1.7, c3 = c1 + 1; return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2); };
+const ab = (t, a, d = .4) => glatt((t - a) / d);
+const mix = (a, b, x) => a + (b - a) * x;
+const C = { creme: '#F8F4EC', pflaume: '#271A25', pflaume2: '#4B2A42', salbei: '#8D9E8C', salbeiHell: '#E1E5DC', rost: '#965923', koralle: '#E07A55' };
+
+function sicht(e, o) { e.style.opacity = o; e.style.visibility = o > .001 ? 'visible' : 'hidden'; }
+
+// Wörter in .kin einzeln verpacken (Bilder wie die Wortmarke zählen als Wort)
+for (const k of document.querySelectorAll('.kin')) {
+  k.innerHTML = k.innerHTML.split(/(<[^>]+>)/).map((tok) => {
+    if (/^<img/.test(tok)) return `<span class="w">${tok}</span>`;
+    if (/^</.test(tok)) return tok;
+    return tok.split(/(\s+)/).map((w) => (/^\s*$/.test(w) ? (w ? ' ' : '') : `<span class="w">${w}</span>`)).join('');
+  }).join('');
+}
+for (const p of document.querySelectorAll('p[data-text]')) p.innerHTML = p.dataset.text.split(' ').map((w) => `<span class="wort">${w}</span>`).join(' ');
+
+// Große Wörter: einzeln mit Feder rein, am Ende gemeinsam raus
+function kin(id, t, a, b, schritt = .12, hoch = 70) {
+  const e = $(id); const an = t >= a - .02 && t < b;
+  e.style.visibility = an ? 'visible' : 'hidden'; if (!an) return;
+  const r = ab(t, b - .3, .3);
+  e.querySelectorAll('.w').forEach((w, i) => {
+    const p = klemm((t - a - i * schritt) / .4);
+    w.style.opacity = klemm(p * 3) * (1 - r);
+    w.style.transform = `translateY(${(1 - feder(p)) * hoch - r * 36}px) rotate(${(1 - feder(p)) * 5}deg) scale(${mix(.7, 1, feder(p))})`;
+  });
+}
+// Gesprochener Satz: Kasten blendet ein, Wörter füllen sich im Sprechtempo
+function sag(id, t, a, b, dauer) {
+  const e = $(id); const o = klemm((t - a) / .25) * (1 - ab(t, b - .25, .25));
+  sicht(e, o); if (o <= 0) return;
+  e.style.transform = `translateY(${(1 - raus((t - a) / .45)) * 26}px)`;
+  const ws = e.querySelectorAll('.wort'); const n = ws.length;
+  ws.forEach((w, i) => { w.style.opacity = mix(.18, 1, klemm((t - a - .1 - (i / n) * dauer) / .14)); });
+}
+// Bauteil springt auf (Position kommt aus dem style)
+function pop(id, t, a, b, s = 1, dy = 40) {
+  const e = $(id); const p = klemm((t - a) / .5); const o = klemm(p * 4) * (1 - ab(t, b - .25, .25));
+  sicht(e, o); if (o <= 0) return;
+  e.style.transform = `translateY(${(1 - feder(p)) * dy}px) scale(${s * mix(.4, 1, feder(p))})`;
+}
+// Bauteil an einen Mittelpunkt stellen, mit 3D-Drehung
+const masse = new Map();
+function stell(id, v) {
+  const e = $(id); if (!masse.has(id)) masse.set(id, [e.offsetWidth, e.offsetHeight]);
+  const [w, h] = masse.get(id); const o = v.o ?? 1; sicht(e, o); if (o <= .001) return;
+  e.style.transform = `translate(${v.x - w / 2}px, ${v.y - h / 2}px) perspective(2200px) rotateX(${v.rx || 0}deg) rotateY(${v.ry || 0}deg) rotateZ(${v.rz || 0}deg) scale(${v.s ?? 1})`;
+}
+// Schlüsselbilder: [Zeit, Werte, Kurve]; fehlende Werte werden vom vorigen Bild übernommen
+const KURVE = { feder, raus, glatt, linear: klemm, hart: (x) => (x < 1 ? 0 : 1) };
+function bahn(keys) { let vor = {}; return keys.map(([z, v, k]) => { vor = { ...vor, ...v }; return [z, vor, k]; }); }
+function wo(keys, t) {
+  if (t <= keys[0][0]) return keys[0][1];
+  for (let i = 1; i < keys.length; i++) {
+    const [z1, v1, k1] = keys[i], [z0, v0] = keys[i - 1];
+    if (t < z1) { const f = (KURVE[k1] || glatt)((t - z0) / (z1 - z0)); const r = {}; for (const k in v1) r[k] = mix(v0[k] ?? v1[k], v1[k], f); return r; }
+  }
+  return keys[keys.length - 1][1];
+}
+
+// ---------- Hintergrund: flüssige Farbwischer ----------
+// [Zeit, Farbe, Akzentfarbe, Mittelpunkt x, y]
+const WISCH = [[7.0, 'creme', 'salbei', 960, 540], [11.55, 'pflaume', 'pflaume2', 960, 1080], [22.75, 'creme', 'salbeiHell', 1920, 540],
+  [34.75, 'salbei', 'creme', 0, 0], [44.98, 'pflaume', null, 960, 540, true], [55.6, 'creme', 'salbei', 960, 540], [67.55, 'pflaume', 'pflaume2', 1920, 1080]];
+function blob(r, x, y, t) {
+  const pts = [];
+  for (let i = 0; i < 72; i++) {
+    const a = i / 72 * Math.PI * 2;
+    const rr = r * (1 + .07 * Math.sin(3 * a + t * 2.3) + .045 * Math.sin(5 * a - t * 3.1) + .03 * Math.sin(8 * a + t * 1.7));
+    pts.push(`${(x + Math.cos(a) * rr).toFixed(1)}px ${(y + Math.sin(a) * rr).toFixed(1)}px`);
+  }
+  return `polygon(${pts.join(',')})`;
+}
+function hintergrund(t) {
+  let farbe = 'pflaume';
+  for (const [z, f, , , , hart] of WISCH) if (t >= z + (hart ? 0 : .55)) farbe = f;
+  $('buehne').style.background = C[farbe];
+  const jetzt = WISCH.find(([z, , , , , hart]) => !hart && t >= z && t < z + .55);
+  const wa = $('w-a'), wb = $('w-b');
+  if (jetzt) {
+    const [z, f, akzent, x, y] = jetzt;
+    wa.style.background = C[akzent || f]; wa.style.clipPath = blob(raus((t - z) / .45) * 2400, x, y, t); wa.style.visibility = 'visible';
+    wb.style.background = C[f]; wb.style.clipPath = blob(raus((t - z - .09) / .45) * 2400, x, y, t + 1); wb.style.visibility = 'visible';
+  } else { wa.style.visibility = 'hidden'; wb.style.visibility = 'hidden'; }
+  // weiche Wolken für Tiefe
+  const hell = farbe === 'pflaume';
+  const f1 = hell ? 'rgba(255,240,250,.05)' : 'rgba(67,39,18,.045)';
+  for (const [id, ph, sx, sy] of [['wo1', 0, 380, 260], ['wo2', 2.4, 1250, 520]]) {
+    const e = $(id); e.style.background = `radial-gradient(circle at 50% 50%, ${f1}, transparent 62%)`;
+    e.style.transform = `translate(${sx - 750 + Math.sin(t * .23 + ph) * 160}px, ${sy - 750 + Math.cos(t * .19 + ph) * 120}px)`;
+  }
+}
+
+// ---------- Tastatur bauen ----------
+const REIHEN = [['Q','W','E','R','T','Y','U','I','O','P'], ['A','S','D','F','G','H','J','K','L'], ['⇧','Z','X','C','V','B','N','M','⌫'], ['123', ',', 'space', '.', "'", 'return']];
+const BREITE = { '⇧': 110, '⌫': 110, '123': 120, 'return': 120, 'space': 320 };
+const TASTE = {};
+for (const r of REIHEN) {
+  const zeile = document.createElement('div'); zeile.className = 'reihe';
+  for (const k of r) {
+    const d = document.createElement('div'); d.className = 'taste' + (k.length > 1 ? ' klein' : '');
+    d.style.width = (BREITE[k] || 76) + 'px'; d.textContent = k === 'space' ? '' : k; zeile.appendChild(d); TASTE[k] = d;
+  }
+  $('tast').appendChild(zeile);
+}
+// Tippen: Zeitpunkte jedes Anschlags (auch für die Klickgeräusche)
+const SATZ = "I'll call you at seven tonight.";
+const TIPP = [{ z: 27.98, k: '⇧', n: 0 }]; { let z = 28.08;
+  for (let i = 0; i < SATZ.length; i++) { const ch = SATZ[i]; TIPP.push({ z, k: ch === ' ' ? 'space' : ch.toUpperCase(), n: i + 1 });
+    z += ch === ' ' ? .1 : .068 + .022 * (((i * 7919) % 7) / 7); } }
+window.TIPP = TIPP;
+const SENDEN = TIPP[TIPP.length - 1].z + .3;
+
+// ---------- Uhr ----------
+const UHR = [[35.2, '18:00'], [37.85, '18:30'], [39.05, '19:00']];
+function uhr(t) {
+  const spans = $('uhr').querySelectorAll('span');
+  let alt = null, neu = UHR[0], seit = t - UHR[0][0];
+  for (let i = 0; i < UHR.length; i++) if (t >= UHR[i][0]) { neu = UHR[i]; alt = i ? UHR[i - 1] : null; seit = t - UHR[i][0]; }
+  spans.forEach((sp, j) => {
+    const ch = neu[1][j], vor = alt ? alt[1][j] : null; const i = sp.querySelector('i');
+    const p = klemm((seit - j * .05) / .35);
+    if (!alt) { i.textContent = ch; i.style.transform = `rotateX(${(1 - raus(p)) * 90}deg)`; i.style.opacity = klemm(p * 3); return; }
+    if (vor === ch) { i.textContent = ch; i.style.transform = 'none'; i.style.opacity = 1; return; }
+    if (p < .5) { i.textContent = vor; i.style.transform = `rotateX(${-p * 2 * 90}deg)`; }
+    else { i.textContent = ch; i.style.transform = `rotateX(${(1 - (p - .5) * 2) * 90}deg)`; }
+    i.style.opacity = 1;
+  });
+}
+
+// ---------- Messwert (echte Zahlen aus dem Prüfstand vom 28.11.) ----------
+const MESS = [['Quiet room', 'no TV', 8, 8, true], ['TV on', '10 dB below her voice', 8, 8, true], ['Loud TV', '5 dB below her voice', 7, 7, true], ['TV as loud as her', 'same volume', 1, 3, false]];
+const MX = [420, 840, 1260, 1680], BASIS = 860, HOEHE = 440;
+MESS.forEach(([name, unter, a, b, ok], g) => {
+  const box = $('m-gruppen');
+  box.insertAdjacentHTML('beforeend', `
+    <div class="abs balken a" id="ba${g}" style="left:${MX[g] - 132}px; top:${BASIS - HOEHE * a / 8}px; height:${HOEHE * a / 8}px"></div>
+    <div class="abs balken b" id="bb${g}" style="left:${MX[g] + 12}px; top:${BASIS - HOEHE * b / 8}px; height:${HOEHE * b / 8}px"></div>
+    <div class="abs wert" id="va${g}" style="left:${MX[g] - 132}px; top:${BASIS - HOEHE * a / 8 - 50}px">${a}/8</div>
+    <div class="abs wert" id="vb${g}" style="left:${MX[g] + 12}px; top:${BASIS - HOEHE * b / 8 - 50}px">${b}/8</div>
+    <div class="abs gruppe" id="gl${g}" style="left:${MX[g] - 190}px; top:${BASIS + 22}px"><b>${name}</b><span>${unter}</span></div>
+    ${ok ? `<div class="abs haken" id="hk${g}" style="left:${MX[g] - 27}px; top:${BASIS - HOEHE * Math.max(a, b) / 8 - 128}px"><svg width="30" height="30" viewBox="0 0 30 30" fill="none" stroke="#F8F4EC" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M7 15.5l5.5 5.5L23 9.5"/></svg></div>` : ''}`);
+});
+
+// ---------- Technik: Bausteine ----------
+const KN = [
+  [190, '<svg width="70" height="70" viewBox="0 0 34 34" fill="none" stroke="#432712" stroke-width="2.6" stroke-linecap="round"><rect x="12" y="4" width="10" height="17" rx="5"/><path d="M7 16c0 6 4.5 10 10 10s10-4 10-10M17 26v5"/></svg>', 'Ingrid speaks', 'with the TV on'],
+  [500, '<span class="name">ai-coustics</span>', 'ai-coustics', 'cleans the sound'],
+  [810, '<img src="a/partner/gradium.svg" alt="Gradium">', 'Gradium', 'speech to text'],
+  [1120, '<img src="a/partner/distil.svg" alt="distil labs">', 'distil labs', 'emergency check on the device, 131 ms'],
+  [1430, '<div style="display:flex; gap:16px"><img src="a/partner/gemini.svg" alt="Gemini" style="height:54px"><img src="a/partner/tavily.svg" alt="Tavily" style="height:54px"></div>', 'Gemini + Tavily', "answers with today's facts"],
+  [1740, '<img src="a/partner/gradium.svg" alt="Gradium">', 'Gradium', 'speaks the answer'],
+];
+KN.forEach(([x, inhalt, name, was], i) => {
+  $('e-knoten').insertAdjacentHTML('beforeend', `<div class="abs knoten" id="kn${i}" style="left:${x - 86}px; top:${430 - 86}px">${inhalt}</div>
+    <div class="abs k-text" id="kt${i}" style="left:${x - 140}px; top:208px"><b>${name}</b><span>${was}</span></div>`);
+});
+$('e-knoten').insertAdjacentHTML('beforeend', `<div class="abs knoten" id="kn6" style="left:${1120 - 70}px; top:${794 - 70}px; width:140px; height:140px"><img src="a/partner/vonage.svg" alt="Vonage" style="height:56px"></div>
+  <div class="abs k-text" id="kt6" style="left:1212px; top:676px; text-align:left; width:360px; align-items:flex-start"><b>Vonage</b><span>calls and texts Anna in an emergency</span></div>`);
+
+// ---------- Bewegungsbahnen ----------
+const H = bahn([   // Annas Handy
+  [0, { x: 2400, y: 540, s: 1, ry: -40, rz: 10, o: 0 }],
+  [22.9, { o: 1 }, 'hart'],
+  [23.75, { x: 960, ry: 0, rz: 0 }, 'feder'],
+  [24.35, {}],
+  [25.05, { x: 560, ry: 16 }, 'glatt'],
+  [26.6, {}],
+  [27.3, { x: 1400, ry: -14 }, 'glatt'],
+  [SENDEN - .5, {}],
+  [SENDEN - .15, { ry: 0 }, 'glatt'],
+  [SENDEN + .35, {}],
+  [SENDEN + 1.05, { x: 1570, ry: -8 }, 'glatt'],
+  [34.5, {}],
+  [35.05, { x: 2400, ry: -30 }, 'glatt'],
+  [35.1, { o: 0 }, 'hart'],
+  [39.85, { x: 960, y: 1650, ry: 0, rz: 0 }, 'hart'],
+  [39.9, { o: 1 }, 'hart'],
+  [40.6, { y: 540 }, 'feder'],
+  [44.97, {}],
+  [44.98, { o: 0 }, 'hart'],
+  [50.35, { x: 2400, y: 540, rz: 14, ry: -30 }, 'hart'],
+  [50.4, { o: 1 }, 'hart'],
+  [51.15, { x: 960, rz: 0, ry: 0 }, 'feder'],
+  [55.3, {}],
+  [55.8, { y: 1700 }, 'glatt'],
+  [55.85, { o: 0 }, 'hart'],
+]);
+const G = bahn([   // Gerät als Foto
+  [0, { x: 720, y: 1450, s: 1, o: 0 }],
+  [11.95, { o: 1 }, 'hart'],
+  [12.8, { y: 600 }, 'feder'],
+  [22.45, {}],
+  [23.0, { x: -420 }, 'glatt'],
+  [23.05, { o: 0 }, 'hart'],
+  [47.15, { x: 960, y: 540, s: 1.4 }, 'hart'],
+  [47.65, { s: 1, o: 1 }, 'raus'],
+  [50.3, {}],
+  [51.0, { x: 330, y: 470, s: .5 }, 'glatt'],
+  [55.3, {}],
+  [55.8, { o: 0 }, 'glatt'],
+]);
+const M = bahn([   // Gerät als runde Plakette
+  [0, { x: 420, y: 540, s: .3, o: 0 }],
+  [SENDEN + .1, {}, 'hart'],
+  [SENDEN + .65, { s: 1, o: 1 }, 'feder'],
+  [34.5, {}],
+  [35.0, { x: -300, o: 0 }, 'glatt'],
+  [35.45, { x: 330, y: 650, s: .3 }, 'hart'],
+  [36.0, { s: 1, o: 1 }, 'feder'],
+  [39.6, {}],
+  [40.1, { x: -300, o: 0 }, 'glatt'],
+]);
+const KS = bahn([[0, { x: 473, y: 712, s: .474, ry: 16, o: 0 }], [24.95, {}, 'hart'], [25.0, { o: 1 }, 'hart'], [25.65, { x: 1010, y: 520, s: 1.3, ry: 0 }, 'feder'], [26.45, {}], [26.95, { x: 560, y: 712, s: .474, ry: 16, o: 0 }, 'glatt']]);
+const KM = bahn([[0, { x: 646, y: 712, s: .474, ry: 16, o: 0 }], [25.1, {}, 'hart'], [25.15, { o: 1 }, 'hart'], [25.8, { x: 1470, y: 520, s: 1.3, ry: 0 }, 'feder'], [26.5, {}], [27.0, { x: 700, y: 712, s: .474, ry: 16, o: 0 }, 'glatt']]);
+const K = bahn([[0, { x: 620, y: 1450, rx: 22, o: 0 }], [27.35, { o: 1 }, 'hart'], [27.95, { y: 790 }, 'feder'], [SENDEN + .05, {}], [SENDEN + .5, { y: 1450 }, 'glatt'], [SENDEN + .55, { o: 0 }, 'hart']]);
+const S1 = bahn([[0, { x: 960, y: 170, s: .66, o: 0 }], [40.75, {}, 'hart'], [41.05, { y: 215, o: 1 }, 'raus'], [41.4, {}], [41.95, { x: 1450, y: 430, s: 1.12 }, 'feder'], [44.97, {}], [44.98, { o: 0 }, 'hart']]);
+const S2 = bahn([[0, { x: 960, y: 170, s: .66, o: 0 }], [51.85, {}, 'hart'], [52.15, { y: 215, o: 1 }, 'raus'], [52.45, {}], [53.0, { x: 1470, y: 330, s: 1.08 }, 'feder'], [55.3, {}], [55.6, { o: 0 }, 'glatt']]);
+const UH = bahn([[0, { x: 960, y: 175, s: 1, o: 0 }], [35.15, { o: 1 }, 'hart'], [39.7, {}], [40.3, { x: 250, y: 120, s: .4 }, 'glatt'], [44.97, {}], [44.98, { o: 0 }, 'hart']]);
+
+function zustand(e, z, t) {
+  const nur = (k, v) => { const im = e.querySelector('.g-' + k); if (im) im.style.opacity = v; };
+  nur('ruhe', 1); nur('hoert', z === 'hoert' ? 1 : 0); nur('spricht', z === 'spricht' ? 1 : 0); nur('alarm', z === 'alarm' ? 1 : 0);
+  const puls = .5 + .5 * Math.sin(t * (z === 'alarm' ? 8 : z === 'ruhe' ? 2.5 : 6));
+  const sc = e.querySelector('.schein');
+  sc.style.background = z === 'alarm' ? '#ff6a4a' : '#d8f0d4';
+  sc.style.opacity = z === 'alarm' ? .4 + .5 * puls : z === 'ruhe' ? .1 + .15 * puls : .25 + .45 * puls;
+}
+function schirm(name, weich = 0) { for (const im of $('h1').querySelectorAll('.sc')) im.style.opacity = im.dataset.n === name ? 1 : 0; }
+function tippkreis(t, a, x, y) {
+  const p = klemm((t - a) / .45); const e = $('tippkreis');
+  if (t < a || p >= 1) return false;
+  sicht(e, 1 - p); e.style.transform = `translate(${x - 48}px, ${y - 48}px) scale(${mix(.35, 1.5, raus(p))})`; return true;
+}
+
+// Welle: verrauscht rechts, sauber links vom Strich
+function welle(t, strich) {
+  const n = 150, w = 720; let d = '', s = '';
+  for (let i = 0; i <= n; i++) {
+    const x = i / n * w, env = .55 + .45 * Math.sin(x * .011 + t * .9);
+    const stimme = Math.sin(x * .075 - t * 7) * 58 * env;
+    const laerm = (Math.sin(x * .41 + t * 23) * .55 + Math.sin(x * .93 - t * 31) * .3 + Math.sin(x * 1.7 + t * 47) * .25) * 44;
+    d += `${i ? 'L' : 'M'}${x.toFixed(1)} ${(120 + stimme + laerm).toFixed(1)}`;
+    s += `${i ? 'L' : 'M'}${x.toFixed(1)} ${(120 + stimme).toFixed(1)}`;
+  }
+  $('w-dreck').setAttribute('d', d); $('w-sauber').setAttribute('d', s);
+  $('cl').setAttribute('width', strich); $('cr').setAttribute('x', strich); $('cr').setAttribute('width', w - strich);
+  $('w-strich').setAttribute('x1', strich); $('w-strich').setAttribute('x2', strich);
+}
+
+window.DAUER = 84.0;
+function render(t) {
+  hintergrund(t);
+
+  // ---- 1 Hook ----
+  kin('a1', t, .15, 3.6, .22, 90); $('a1').style.transform = `translateY(${mix(170, 0, glatt((t - 1.0) / .7))}px)`;
+  kin('a2', t, 1.2, 3.6, .13);
+  kin('a3', t, 3.75, 6.85, .11);
+  kin('a4', t, 4.65, 6.85, .11);
+  { const e = $('a5'); const o = klemm((t - 3.9) / .3) * (1 - ab(t, 6.55, .3)); sicht(e, o);
+    $('a5l').setAttribute('x2', mix(150, 750, glatt((t - 4.0) / 1.1))); }
+
+  // ---- 3 Wendepunkt ----
+  { const p = klemm((t - 7.35) / .55); const o = klemm(p * 3) * (1 - ab(t, 11.35, .3));
+    const e = $('b-schm'); sicht(e, o); e.style.transform = `translate(${960 - 50}px, ${150 + (1 - feder(p)) * 60}px) scale(${mix(.3, 1, feder(p))}) rotate(${(1 - feder(p)) * -20}deg)`;
+    const w = $('b-wm'); const q = glatt((t - 7.65) / .6); sicht(w, (t > 7.6 ? 1 : 0) * (1 - ab(t, 11.35, .3)));
+    w.style.transform = `translate(${960 - 380}px, 380px) scale(${mix(1.08, 1, q)})`; w.style.clipPath = `inset(0 ${(1 - q) * 100}% 0 0)`; }
+  kin('b1', t, 8.55, 11.6, .2);
+
+  // ---- 4.1 Ingrid fragt (12 bis 23) ----
+  { const v = wo(G, t); stell('g', v);
+    let z = 'ruhe';
+    if (t > 13 && t < 18.3) z = 'hoert'; if (t >= 18.3 && t < 20.6) z = 'spricht'; if (t >= 20.6 && t < 21.45) z = 'hoert'; if (t >= 21.45 && t < 23) z = 'spricht';
+    if (t > 47) z = 'alarm';
+    zustand($('g'), z, t); }
+  kin('c1t1', t, 15.9, 22.7, .12);
+  kin('c1t2', t, 17.45, 22.7, .12);
+  { // Lärm, Welle, ai-coustics
+    const strich = mix(0, 720, glatt((t - 14.9) / .9));
+    const oW = klemm((t - 13.0) / .4) * (1 - ab(t, 16.05, .35)); sicht($('welle'), oW);
+    if (oW > 0) welle(t, strich);
+    const sx = 1110 + strich;
+    for (const [id, cx, a] of [['n-tv', 1225, 13.2], ['n-ke', 1490, 13.5]]) {
+      const e = $(id); const p = klemm((t - a) / .45); const weg = klemm((sx - cx - 20) / 60);
+      const o = klemm(p * 3) * (1 - weg) * (t < 16.5 ? 1 : 0); sicht(e, o);
+      e.style.transform = `translateY(${(1 - feder(p)) * 30 + Math.sin(t * 5 + a) * 5}px) rotate(${Math.sin(t * 4 + a) * 3}deg) scale(${mix(.5, 1, feder(p)) * (1 - weg * .6)})`;
+    }
+    const pa = klemm((t - 14.6) / .3); const oa = klemm(pa * 3) * (1 - ab(t, 16.0, .3)); const e = $('aic'); sicht(e, oa);
+    e.style.transform = `translate(${sx - 92}px, ${404 + (1 - feder(pa)) * 20}px)`;
+  }
+  sag('s-frage', t, 16.0, 20.55, 1.3);
+  { const o = klemm((t - 17.4) / .25) * (1 - ab(t, 18.2, .2)); const e = $('suche'); sicht(e, o);
+    e.style.transform = `scale(${mix(.7, 1, feder(klemm((t - 17.4) / .4)))})`;
+    e.querySelectorAll('i').forEach((d, k) => { d.style.opacity = .3 + .7 * (.5 + .5 * Math.sin(t * 12 - k * 1.2)); }); }
+  sag('s-antwort', t, 18.3, 20.55, 2.0);
+  sag('s-frage2', t, 20.7, 22.6, 1.0);
+  sag('s-antwort2', t, 21.45, 22.6, .8);
+  pop('erinnerung', t, 21.75, 22.6);
+
+  // ---- 4.2 Anna (23 bis 35) ----
+  const h = wo(H, t); let wackel = 0;
+  if (t > 51.15 && t < 53.1) wackel = Math.sin(t * 70) * 2.2 * (Math.sin(t * 9) > -.2 ? 1 : 0);
+  stell('h1', { ...h, rz: (h.rz || 0) + wackel, x: h.x + wackel * 2 });
+  if (t < 27.3) schirm('heute'); else if (t < SENDEN + .1) schirm('msg0'); else if (t < 36) schirm('gesendet');
+  else if (t < 50) schirm('medizin'); else if (t < 53.2) schirm('anruf'); else schirm('alarm');
+  pop('ort', t, 23.55, 24.9, 1, 20);
+  stell('k-status', wo(KS, t)); stell('k-medizin', wo(KM, t));
+  stell('tast', wo(K, t));
+  { // Tippen: Text im Feld, Tasten leuchten
+    const fertig = TIPP.filter((a) => a.z <= t);
+    const n = fertig.length ? fertig[fertig.length - 1].n : 0;
+    $('tipp-text').textContent = SATZ.slice(0, n);
+    $('tipp').style.opacity = t > 27.9 && t < SENDEN + .1 ? 1 : 0;
+    $('caret').style.opacity = (Math.floor(t * 2.6) % 2 === 0 || t - (fertig.length ? fertig[fertig.length - 1].z : 0) < .4) ? 1 : 0;
+    for (const k in TASTE) { const d = TASTE[k]; const letzte = fertig.filter((a) => a.k === k).pop(); const an = letzte && t - letzte.z < .12;
+      d.style.background = an ? '#8D9E8C' : '#FFFDF8'; d.style.transform = an ? 'translateY(3px) scale(.94)' : 'none'; d.style.boxShadow = an ? '0 1px 0 #CDC3B1' : '0 4px 0 #CDC3B1'; }
+  }
+  kin('c2t1', t, 27.5, 34.55, .14);
+  kin('c2t2', t, SENDEN + .7, 34.55, .14);
+  if (!tippkreis(t, SENDEN - .1, 1400, 891)) { if (!tippkreis(t, 53.9, 960, 727)) sicht($('tippkreis'), 0); }
+  { // Nachricht fliegt zum Gerät
+    const u = glatt((t - SENDEN - .05) / 1.05); const e = $('flug');
+    const o = (t > SENDEN && u < 1) ? 1 - klemm((u - .82) / .18) : 0; sicht(e, o);
+    if (o > 0) { const P0 = [1400, 720], Pc = [920, 120], P1 = [420, 540];
+      const x = (1 - u) ** 2 * P0[0] + 2 * (1 - u) * u * Pc[0] + u * u * P1[0], y = (1 - u) ** 2 * P0[1] + 2 * (1 - u) * u * Pc[1] + u * u * P1[1];
+      e.style.transform = `translate(${x - 260}px, ${y - 40}px) scale(${mix(1.0, .42, u)}) rotate(${-8 * Math.sin(Math.PI * u)}deg)`; }
+  }
+  { const v = wo(M, t); const puls = (t > SENDEN + 1.05 && t < SENDEN + 1.35) ? 1 + .12 * Math.sin((t - SENDEN - 1.05) / .3 * Math.PI) : 1;
+    stell('mini', { ...v, s: v.s * puls });
+    const sc = $('mini').querySelector('.schein'); sc.style.background = '#d8f0d4';
+    const spricht = (t > SENDEN + 1.1 && t < 34.6) || (t > 35.9 && t < 37.7) || (t > 37.85 && t < 38.6) || (t > 39.05 && t < 39.6);
+    sc.style.opacity = spricht ? .3 + .45 * (.5 + .5 * Math.sin(t * 6)) : .12; }
+  sag('s-vorlesen', t, SENDEN + 1.15, 34.6, 2.0);
+
+  // ---- 4.3 Tablette (35 bis 45) ----
+  { const v = wo(UH, t); stell('uhr', v); if (v.o > 0) uhr(t); }
+  sag('s-pille', t, 35.95, 39.6, 1.6);
+  pop('k-med', t, 36.4, 39.7);
+  pop('chip30', t, 37.9, 39.05, 1, 20); $('chip30').style.left = '960px'; $('chip30').style.translate = '-50% 0'; $('chip30').style.top = '330px';
+  pop('chip60', t, 39.05, 39.7, 1, 20); $('chip60').style.left = '960px'; $('chip60').style.translate = '-50% 0'; $('chip60').style.top = '330px';
+  kin('c3t1', t, 41.0, 44.97, .12);
+  kin('c3t2', t, 41.6, 44.97, .12);
+  stell('sms1', wo(S1, t));
+
+  // ---- 4.4 Sturz (45 bis 56) ----
+  { const z = t > 45.8 && t < 47.1 ? 1 : 0; const sh = (k) => (z ? Math.sin(t * 61 + k) * 4 : 0);
+    for (const [id, a, k] of [['d1', 45.05, 1], ['d2', 45.35, 2], ['d3', 45.75, 3]]) {
+      kin(id, t, a, 47.2, .1, 50); const e = $(id); const r = klemm((t - 46.9) / .3);
+      e.style.transform = `translate(${sh(k)}px, ${sh(k + 5)}px) scale(${1 + r * .25})`; } }
+  $('rot').style.opacity = t > 47.2 && t < 55.9 ? klemm((t - 47.25) / .4) * (.7 + .3 * Math.sin(t * 8)) * (1 - ab(t, 55.3, .5)) * (t > 51 ? .55 : 1) : 0;
+  { const p = klemm((t - 47.9) / .5); const o = klemm(p * 3) * (1 - ab(t, 50.15, .3)); const e = $('ms'); sicht(e, o);
+    e.style.transform = `translateX(${(1 - feder(p)) * 60}px) scale(${mix(.8, 1, feder(p))})`; }
+  pop('offline', t, 48.6, 50.45, 1, 30);
+  sag('s-notruf', t, 49.0, 50.45, 1.3);
+  for (const [id, v] of [['r1', 0], ['r2', .45], ['r3', .9]]) {
+    const e = $(id); const an = t > 51.15 && t < 53.4; const p = ((t - 51.15 + v) % 1.35) / 1.35;
+    sicht(e, an ? (1 - p) * .8 : 0); if (an) e.style.transform = `translate(${960 - 200}px, ${540 - 200}px) scale(${mix(1.05, 2.3, raus(p))})`; }
+  kin('c4t1', t, 51.4, 55.4, .12);
+  kin('c4t2', t, 51.75, 55.4, .12);
+  stell('sms2', wo(S2, t));
+
+  // ---- 5 Messwert (56 bis 68) ----
+  kin('m1', t, 56.3, 67.6, .09);
+  { const o = klemm((t - 56.9) / .4) * (1 - ab(t, 67.3, .3));
+    for (const id of ['m2', 'm-leg', 'm-achse']) sicht($(id), o);
+    sicht($('m-fuss'), klemm((t - 60.8) / .4) * (1 - ab(t, 67.3, .3)));
+    MESS.forEach((m, g) => {
+      for (const [id, d] of [['ba' + g, 0], ['bb' + g, .12]]) { const p = klemm((t - 57.3 - g * .35 - d) / .75); const e = $(id); sicht(e, p > 0 ? o : 0); e.style.transform = `scaleY(${feder(p)})`; }
+      for (const [id, d] of [['va' + g, .5], ['vb' + g, .62]]) { const p = klemm((t - 57.3 - g * .35 - d) / .3); sicht($(id), p * o); }
+      sicht($('gl' + g), klemm((t - 57.2 - g * .35) / .3) * o);
+      const hk = $('hk' + g); if (hk) { const p = klemm((t - 59.4 - g * .2) / .45); sicht(hk, klemm(p * 3) * o); hk.style.transform = `scale(${mix(.3, 1, feder(p))})`; }
+    });
+    const pl = glatt((t - 59.0) / .6); sicht($('m-linie'), (t > 59 ? 1 : 0) * o); $('m-linie').style.clipPath = `inset(0 ${(1 - pl) * 100}% 0 0)`;
+    sicht($('m-pass'), klemm((t - 59.5) / .4) * o);
+    pop('m-x3', t, 60.3, 67.5, 1, 26); }
+
+  // ---- 6 Technik (68 bis 80) ----
+  { const o = 1 - ab(t, 79.4, .4); const an = t > 68 && t < 80;
+    sicht($('e-label'), an ? klemm((t - 68.2) / .4) * o : 0);
+    sicht($('e-weg'), an ? o : 0);
+    const lp = glatt((t - 68.4) / 6.2); const lx = mix(190, 1740, lp);
+    $('e-l').setAttribute('x2', lx); $('e-punkt').setAttribute('cx', lx); $('e-punkt').setAttribute('cy', 430);
+    $('e-punkt').style.opacity = lp > 0 && lp < 1 ? 1 : 0;
+    const ast = $('e-ast'); const len = 210; ast.style.strokeDasharray = len; ast.style.strokeDashoffset = len * (1 - glatt((t - 72.1) / .7));
+    KN.forEach(([x], i) => {
+      const da = 68.3 + (6.2 * (x - 190) / 1550) * .9; const p = klemm((t - da) / .5);
+      const k = $('kn' + i); sicht(k, an ? klemm(p * 3) * o : 0); k.style.transform = `scale(${mix(.3, 1, feder(p))})`;
+      const tx = $('kt' + i); sicht(tx, an ? klemm((t - da - .2) / .4) * o : 0); tx.style.transform = `translateY(${(1 - raus(klemm((t - da - .2) / .5))) * 20}px)`;
+    });
+    { const p = klemm((t - 72.9) / .5); const k = $('kn6'); sicht(k, an ? klemm(p * 3) * o : 0); k.style.transform = `scale(${mix(.3, 1, feder(p))})`;
+      sicht($('kt6'), an ? klemm((t - 73.1) / .4) * o : 0); }
+    const bp = klemm((t - 69.0) / .5); const groß = glatt((t - 75.4) / .6) - ab(t, 77.2, .6);
+    const e = $('e-band'); sicht(e, an ? bp * o : 0); e.style.transform = `translateY(${955 + (1 - raus(bp)) * 30}px) scale(${1 + .1 * klemm(groß)})`; e.style.color = groß > .1 ? '#E1E5DC' : '#F8F4EC'; }
+
+  // ---- Schlussbild (80 bis 84) ----
+  { const e = $('ende'); const an = t > 80; sicht(e, an ? 1 : 0);
+    if (an) { e.style.transform = 'translateY(250px)';
+      const [s, wm, p, sm] = e.children; const q = (a) => klemm((t - a) / .5);
+      s.style.opacity = klemm(q(80.05) * 3); s.style.transform = `scale(${mix(.3, 1, feder(q(80.05)))}) rotate(${(1 - feder(q(80.05))) * -18}deg)`;
+      wm.style.clipPath = `inset(0 ${(1 - glatt(q(80.35))) * 100}% 0 0)`;
+      p.style.opacity = q(80.9); p.style.transform = `translateY(${(1 - raus(q(80.9))) * 24}px)`;
+      sm.style.opacity = q(81.4); } }
+}
+render(0);
+</script>
+</body>
+</html>

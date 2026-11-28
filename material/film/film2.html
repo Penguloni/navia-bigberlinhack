@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Navia Live-Demo, schnelle Fassung</title>
+<style>
+  /* Schnelle Fassung nach Leans Referenz: große Wörter im Takt, Farbwischer, Bauteile der App springen heraus.
+     Alles hängt an der Zeit t (render(t)), 120 Schläge pro Minute, ein Schlag = 0,5 s. */
+  @font-face { font-family: "Neu"; src: url("a/bricolage-grotesque.woff2"); font-weight: 200 800; }
+  @font-face { font-family: "Kurve"; src: url("a/ChampagneLimousines-Bold.ttf"); }
+  @font-face { font-family: "Manrope"; src: url("a/manrope-variable.woff2"); font-weight: 200 800; }
+  :root { --creme: #F8F4EC; --salbei: #8D9E8C; --salbei-tief: #55664F; --braun: #432712; --rost: #965923; --alarm: #C2452D; --pflaume: #271A25; }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { width: 1920px; height: 1080px; overflow: hidden; }
+  #buehne { position: absolute; inset: 0; overflow: hidden; background: var(--creme); }
+  .abs { position: absolute; }
+  .wisch { position: absolute; inset: 0; clip-path: circle(0px at 50% 50%); }
+  #rot { position: absolute; inset: 0; background: radial-gradient(ellipse 60% 65% at 50% 50%, rgba(194, 69, 45, .6), transparent 72%); opacity: 0; }
+  /* Große Wörter */
+  .kin { position: absolute; left: 0; right: 0; text-align: center; font: 800 190px/1.02 "Neu"; letter-spacing: -4px; color: var(--braun); white-space: nowrap; }
+  .kin .w { display: inline-block; opacity: 0; transform-origin: 50% 80%; }
+  .kin.hell { color: var(--creme); }
+  .kin.klein { font-size: 120px; letter-spacing: -2px; }
+  .kin.zitat { font: 600 italic 92px/1.15 "Manrope"; letter-spacing: -1px; white-space: normal; padding: 0 160px; }
+  .kin .gruen { color: var(--salbei); }
+  .kin .rost { color: #E07A55; }
+  /* Gerät */
+  .geraet { width: 640px; height: 640px; transform-origin: 50% 50%; }
+  .geraet img { position: absolute; inset: 0; width: 100%; height: 100%;
+    -webkit-mask-image: radial-gradient(ellipse 50% 50% at 50% 50%, #000 70%, transparent 100%); mask-image: radial-gradient(ellipse 50% 50% at 50% 50%, #000 70%, transparent 100%); }
+  .geraet .schein { position: absolute; inset: 0; mix-blend-mode: screen; -webkit-mask: url(a/ring-schein.png) center / 100% 100% no-repeat; mask: url(a/ring-schein.png) center / 100% 100% no-repeat; }
+  /* Gesprochenes */
+  .sag { width: 860px; }
+  .sag .wer { font: 700 22px "Manrope"; color: var(--salbei); margin-bottom: 14px; letter-spacing: .3px; }
+  .sag .wer img { height: 24px; vertical-align: middle; }
+  .sag p { font: 600 46px/1.3 "Manrope"; color: var(--creme); letter-spacing: -.3px; }
+  .sag.ingrid p { font-style: italic; font-weight: 500; color: #EADFE7; }
+  .sag.dunkel p { color: var(--braun); font-size: 38px; }
+  .sag.dunkel .wer { color: var(--salbei-tief); }
+  .wort { opacity: 0; }
+  .pille { display: inline-flex; align-items: center; gap: 12px; padding: 12px 22px; border-radius: 14px; font: 800 26px "Manrope"; background: var(--salbei); color: var(--pflaume); }
+  .pille.rost { background: #E07A55; color: #2a120a; }
+  .pille i { width: 12px; height: 12px; border-radius: 50%; background: currentColor; display: inline-block; }
+  /* Handys */
+  .handy { width: 388px; height: 836px; border-radius: 58px; background: #1c130b; padding: 14px; box-shadow: 0 50px 90px -30px rgba(30, 15, 5, .55), 0 0 0 2px #5a4535 inset; transform-origin: 50% 50%; }
+  .schirm { position: relative; width: 360px; height: 808px; border-radius: 46px; overflow: hidden; background: var(--creme); }
+  .schirm img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: top; opacity: 0; }
+  .insel { position: absolute; left: 50%; top: 13px; width: 112px; height: 30px; translate: -50% 0; border-radius: 16px; background: #0b0703; z-index: 5; }
+  .bauteil { transform-origin: 0 50%; filter: drop-shadow(0 30px 40px rgba(67, 39, 18, .25)); }
+  #zeiger { width: 64px; height: 64px; z-index: 50; }
+  #tippkreis { width: 90px; height: 90px; margin: -45px 0 0 -45px; border-radius: 50%; border: 5px solid var(--rost); opacity: 0; z-index: 49; }
+  #mini { width: 300px; height: 300px; border-radius: 50%; overflow: hidden; background: var(--pflaume); box-shadow: 0 30px 60px -20px rgba(39, 26, 37, .6); }
+  #mini img { position: absolute; inset: -6%; width: 112%; height: 112%; }
+  .reihe-h { width: 300px; height: 646px; border-radius: 46px; padding: 10px; background: #1c130b; box-shadow: 0 40px 70px -30px rgba(30, 15, 5, .6); }
+  .reihe-h img { width: 100%; height: 100%; object-fit: cover; object-position: top; border-radius: 37px; display: block; }
+  #ende { inset: 0; display: grid; place-items: center; align-content: center; gap: 34px; }
+  #ende .s { height: 130px; }
+  #ende .wm { width: 600px; }
+  #ende p { font: 50px "Kurve"; color: var(--creme); }
+  #ende small { font: 700 24px "Manrope"; color: var(--salbei); }
+  #wort-gross { width: 980px; left: 470px; top: 370px; }
+</style>
+</head>
+<body>
+<div id="buehne">
+  <div class="wisch" id="w-a"></div><div class="wisch" id="w-b"></div>
+  <div id="rot"></div>
+
+  <!-- A: Einstieg -->
+  <div class="kin" id="a1" style="top:420px">Mum lives alone.</div>
+  <div class="kin hell" id="a2" style="top:330px">Her daughter<br>lives far away.</div>
+  <img class="abs" id="wort-gross" src="a/navia-wortmarke-creme.png" alt="Navia">
+  <img class="abs" id="schm" src="a/navia-schmetterling.png" alt="" style="height:150px; left:893px; top:190px">
+
+  <!-- B: Ingrid redet -->
+  <div class="kin hell klein" id="b0" style="top:90px; text-align:left; left:120px">Just <span class="gruen">talk.</span></div>
+  <div class="abs geraet" id="g1"><img class="g-ruhe" src="a/navia-cord-ruhe.webp"><img class="g-hoert" src="a/navia-cord-hoert.webp"><img class="g-spricht" src="a/navia-cord-spricht.webp"><img class="g-alarm" src="a/navia-cord-alarm.webp"><div class="schein"></div></div>
+  <div class="abs sag ingrid" id="s1"><div class="wer">Ingrid</div><p data-text="I'm feeling a bit lonely today."></p></div>
+  <div class="abs sag" id="s2"><div class="wer"><img src="a/navia-wortmarke-creme.png" alt="Navia"></div><p data-text="That heavy feeling is hard to shake when the evening gets quiet. I am right here with you."></p></div>
+  <div class="abs" id="p1"><span class="pille"><i></i>Answer in 0.7 s</span></div>
+  <div class="abs sag ingrid" id="s3"><div class="wer">Ingrid</div><p data-text="What's the weather in Berlin tomorrow?"></p></div>
+  <div class="abs" id="p2"><span class="pille" id="p2t">Searching the web</span></div>
+  <div class="abs sag" id="s4"><div class="wer"><img src="a/navia-wortmarke-creme.png" alt="Navia"></div><p data-text="Tomorrow in Berlin it will stay cold and mostly cloudy with up to one degree, and drop to minus four at night."></p></div>
+
+  <!-- C: Anna sieht -->
+  <div class="kin" id="c0" style="top:420px">One glance.</div>
+  <div class="abs handy" id="h1"><div class="schirm">
+    <img class="sc" data-n="heute" src="a/heute.jpg"><img class="sc" data-n="msg0" src="a/msg0.jpg"><img class="sc" data-n="msg1" src="a/msg1.jpg"><img class="sc" data-n="msg2" src="a/msg2.jpg"><img class="sc" data-n="msg3" src="a/msg3.jpg"><img class="sc" data-n="msg4" src="a/msg4.jpg"><img class="sc" data-n="gesendet" src="a/msg-gesendet.jpg"><img class="sc" data-n="medizin" src="a/medizin.jpg"><img class="sc" data-n="anruf" src="a/anruf.jpg"><img class="sc" data-n="alarm" src="a/alarm.jpg">
+    <div class="insel"></div>
+  </div></div>
+  <img class="abs bauteil" id="b-status" src="a/k-status.png" style="width:338px">
+  <img class="abs bauteil" id="b-medizin" src="a/k-medizin.png" style="width:338px">
+  <img class="abs bauteil" id="b-med" src="a/k-med.png" style="width:700px">
+  <img class="abs bauteil" id="b-anrufen" src="a/k-anrufen.png" style="width:700px">
+  <div class="abs" id="mini"><img class="m-spricht" src="a/navia-cord-spricht.webp"></div>
+  <div class="abs sag dunkel" id="s5"><div class="wer"><img src="a/navia-wortmarke-braun.png" alt="Navia"></div><p data-text="Ingrid, a message from Anna: I'll call you at seven tonight."></p></div>
+  <div class="abs sag dunkel" id="s6"><div class="wer"><img src="a/navia-wortmarke-braun.png" alt="Navia"></div><p data-text="Ingrid, it's time for your evening pill. Have you taken it yet?"></p></div>
+  <div class="kin klein" id="c5" style="top:775px; left:900px; text-align:left">No answer?<br><span class="gruen">Anna knows.</span></div>
+
+  <!-- D: Notfall -->
+  <div class="kin hell zitat" id="d0" style="top:360px">Help, I fell.</div>
+  <div class="abs geraet" id="g2"><img class="g-ruhe" src="a/navia-cord-ruhe.webp"><img class="g-hoert" src="a/navia-cord-hoert.webp"><img class="g-spricht" src="a/navia-cord-spricht.webp"><img class="g-alarm" src="a/navia-cord-alarm.webp"><div class="schein"></div></div>
+  <div class="abs" id="p3"><span class="pille rost"><i></i>Detected on the device. Works offline.</span></div>
+  <div class="abs sag" id="s7"><div class="wer"><img src="a/navia-wortmarke-creme.png" alt="Navia"></div><p data-text="Ingrid, I'm calling Anna now. Stay calm, I'm here with you."></p></div>
+
+  <!-- E: Technik im Takt -->
+  <div class="kin hell" id="e1" style="top:300px">ai-coustics<br><span class="klein-z">cleans the sound.</span></div>
+  <div class="kin hell" id="e2" style="top:300px">Gradium<br><span class="klein-z">listens and speaks.</span></div>
+  <div class="kin hell" id="e3" style="top:300px">Gemini + Tavily<br><span class="klein-z">know what's new.</span></div>
+  <div class="kin hell" id="e4" style="top:300px">distil labs<br><span class="klein-z">spots emergencies offline.</span></div>
+  <div class="kin hell" id="e5" style="top:300px">Vonage<br><span class="klein-z">calls Anna.</span></div>
+  <div class="kin klein" id="e6" style="top:400px">Stored: labels with a time.<br><span class="gruen">Never the conversation.</span></div>
+
+  <!-- F: Reihe und Schluss -->
+  <div class="abs reihe-h" id="r1"><img src="a/v-entdecken.jpg"></div>
+  <div class="abs reihe-h" id="r2"><img src="a/v-medizin-offen.jpg"></div>
+  <div class="abs reihe-h" id="r3"><img src="a/heute.jpg"></div>
+  <div class="abs reihe-h" id="r4"><img src="a/alarm.jpg"></div>
+  <div class="abs reihe-h" id="r5"><img src="a/v-einrichten.jpg"></div>
+  <div class="abs" id="ende"><img class="s" src="a/navia-schmetterling.png" alt=""><img class="wm" src="a/navia-wortmarke-creme.png" alt="Navia"><p>So nobody has to be alone.</p><small>github.com/Penguloni/navia-bigberlinhack</small></div>
+
+  <div class="abs" id="tippkreis"></div>
+  <svg class="abs" id="zeiger" viewBox="0 0 32 32"><path d="M7 3 L7 25 L12.5 19.5 L16.5 28.5 L20 27 L16 18.2 L23.5 18.2 Z" fill="#fff" stroke="#271A25" stroke-width="2" stroke-linejoin="round"/></svg>
+</div>
+<style>.klein-z { font-size: 96px; letter-spacing: -1.5px; color: var(--salbei); }</style>
+<script>
+// ---------- Hilfen ----------
+const $ = (id) => document.getElementById(id);
+const klemm = (x) => Math.max(0, Math.min(1, x));
+const glatt = (x) => { x = klemm(x); return x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; };
+const raus = (x) => { x = klemm(x); return 1 - Math.pow(1 - x, 4); };
+const feder = (x) => { x = klemm(x); const c1 = 1.9, c3 = c1 + 1; return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2); };
+const ab = (t, a, d = .4) => glatt((t - a) / d);
+const mix = (a, b, x) => a + (b - a) * x;
+const an = (t, a, b) => t >= a && t < b;
+function setz(e, o, x = 0, y = 0, s = 1, r = 0, extra = '') {
+  if (typeof e === 'string') e = $(e);
+  e.style.opacity = o; e.style.visibility = o > .001 ? 'visible' : 'hidden';
+  e.style.transform = `translate(${x}px, ${y}px) ${extra} scale(${s}) rotate(${r}deg)`;
+}
+// Wörter vorbereiten
+for (const k of document.querySelectorAll('.kin')) {
+  const teile = k.innerHTML.split(/(<br>|<span[^>]*>|<\/span>)/);
+  k.innerHTML = teile.map((p) => (/^</.test(p) ? p : p.split(/(\s+)/).map((w) => (/^\s*$/.test(w) ? w : `<span class="w">${w}</span>`)).join(''))).join('');
+}
+for (const p of document.querySelectorAll('p[data-text]')) p.innerHTML = p.dataset.text.split(' ').map((w) => `<span class="wort">${w}</span>`).join(' ');
+// Große Wörter: einzeln mit Federn rein (Abstand je Wort), am Ende alles schnell raus
+function kin(id, t, a, b, schritt = .5) {
+  const e = $(id); const ws = e.querySelectorAll('.w');
+  const raus_ = ab(t, b - .22, .22);
+  e.style.visibility = t >= a - .05 && t < b + .05 ? 'visible' : 'hidden';
+  ws.forEach((w, i) => {
+    const p = klemm((t - a - i * schritt) / .32);
+    w.style.opacity = klemm(p * 3) * (1 - raus_);
+    w.style.transform = `translateY(${(1 - feder(p)) * 60}px) scale(${mix(.6, 1, feder(p)) * (1 + raus_ * .15)})`;
+  });
+}
+function sag(id, t, a, b, dauer, x, y) {
+  const e = $(id); const o = klemm((t - a) / .25) * (1 - ab(t, b - .25, .25));
+  setz(e, o, x, y + (1 - raus((t - a) / .4)) * 30);
+  const ws = e.querySelectorAll('.wort'); const n = ws.length;
+  ws.forEach((w, i) => { w.style.opacity = klemm((t - a - .15 - (i / n) * dauer) / .12); });
+}
+function pop(id, t, a, b, x, y, s = 1, r = 0) {
+  const p = klemm((t - a) / .45); const o = klemm(p * 4) * (1 - ab(t, b - .2, .2));
+  setz(id, o, x, y + (1 - feder(p)) * 40, s * mix(.3, 1, feder(p)), r * (1 - feder(p)));
+}
+function geraet(id, t, z, x, y, s, o) {
+  const e = $(id); setz(e, o, x, y, s);
+  const nur = (k, v) => { e.querySelector('.g-' + k).style.opacity = v; };
+  nur('ruhe', 1); nur('hoert', z === 'hoert' ? 1 : 0); nur('spricht', z === 'spricht' ? 1 : 0); nur('alarm', z === 'alarm' ? 1 : 0);
+  const puls = .5 + .5 * Math.sin(t * (z === 'alarm' ? 8 : z === 'ruhe' ? 2.5 : 6));
+  const sc = e.querySelector('.schein');
+  sc.style.background = z === 'alarm' ? '#ff6a4a' : '#d8f0d4';
+  sc.style.opacity = z === 'alarm' ? .4 + .5 * puls : z === 'ruhe' ? .1 + .15 * puls : .2 + .4 * puls;
+}
+function schirm(id, name) { for (const im of $(id).querySelectorAll('.sc')) im.style.opacity = im.dataset.n === name ? 1 : 0; }
+
+// ---------- Hintergründe und Farbwischer ----------
+// [Zeit, neue Farbe, Mittelpunkt x, y]. Zwei Kreise kurz nacheinander: erst Akzent, dann neue Farbe
+const C = { creme: '#F8F4EC', pflaume: '#271A25', salbei: '#8D9E8C', rost: '#965923' };
+const WISCH = [[1.75, 'pflaume', 'salbei', 1700, 900], [3.25, 'salbei', 'creme', 200, 150], [5.25, 'pflaume', 'salbei', 960, 540], [16.75, 'creme', 'salbei', 1800, 200],
+  [33.0, 'pflaume', null, 960, 540], [40.75, 'salbei', 'creme', 300, 900], [46.75, 'creme', 'salbei', 1600, 300], [50.25, 'pflaume', 'salbei', 960, 540]];
+function hintergrund(t) {
+  let farbe = 'creme';
+  for (const [z, f] of WISCH) if (t >= z + .5) farbe = f;
+  $('buehne').style.background = C[farbe];
+  const jetzt = WISCH.find(([z]) => t >= z && t < z + .5);
+  const wa = $('w-a'), wb = $('w-b');
+  if (jetzt) {
+    const [z, f, akzent, x, y] = jetzt;
+    const r1 = raus((t - z) / .42) * 2300, r2 = raus((t - z - .08) / .42) * 2300;
+    wa.style.background = C[akzent || f]; wa.style.clipPath = `circle(${r1}px at ${x}px ${y}px)`; wa.style.visibility = 'visible';
+    wb.style.background = C[f]; wb.style.clipPath = `circle(${r2}px at ${x}px ${y}px)`; wb.style.visibility = 'visible';
+  } else { wa.style.visibility = 'hidden'; wb.style.visibility = 'hidden'; }
+}
+
+window.DAUER = 55.0;
+function render(t) {
+  hintergrund(t);
+  // ---------- A ----------
+  kin('a1', t, 0.05, 1.8, .45);
+  kin('a2', t, 2.0, 3.3, .3);
+  const wm = klemm((t - 3.55) / .4);
+  setz('wort-gross', klemm(wm * 3) * (1 - ab(t, 5.05, .25)), 0, 0, mix(1.8, 1, feder(wm)) * (1 + ab(t, 5.05, .25) * .2));
+  setz('schm', klemm((t - 3.9) / .3) * (1 - ab(t, 5.05, .25)), 0, (1 - feder((t - 3.9) / .45)) * -40, 1, (1 - feder((t - 3.9) / .5)) * -30);
+
+  // ---------- B ----------
+  kin('b0', t, 5.6, 16.75, .35);
+  const zB = an(t, 6.6, 8.3) || an(t, 11.4, 12.6) ? 'hoert' : an(t, 8.6, 11.0) || an(t, 13.9, 16.6) ? 'spricht' : 'ruhe';
+  const gIn = raus((t - 5.5) / .7);
+  geraet('g1', t, zB, 120, 300 + (1 - gIn) * 200, mix(.85, 1, gIn) + .02 * Math.sin(t * 2), (t < 16.75 ? 1 : 0) * gIn);
+  sag('s1', t, 6.6, 11.2, 1.1, 880, 300);
+  sag('s2', t, 8.6, 11.2, 2.3, 880, 470);
+  pop('p1', t, 8.45, 11.2, 880, 395);
+  sag('s3', t, 11.4, 16.7, 1.0, 880, 300);
+  $('p2t').textContent = t < 13.85 ? 'Searching the web' + '.'.repeat(1 + Math.floor((t * 3) % 3)) : 'Live from the web';
+  pop('p2', t, 12.5, 16.7, 880, 395);
+  sag('s4', t, 13.9, 16.7, 2.2, 880, 470);
+
+  // ---------- C ----------
+  kin('c0', t, 17.15, 18.45, .4);
+  const hIn = klemm((t - 18.4) / .7);
+  const hAus = ab(t, 32.6, .4);
+  let hx = mix(1500, 300, raus(hIn)), hy = 122, hs = 1, hry = mix(-55, -10, raus(hIn)), hrz = mix(18, 0, raus(hIn));
+  if (t >= 33) { hx = 300; }
+  const handyC = t >= 18.4 && t < 33.0;
+  // Seite mit Bauteilen: Status und Medizin springen heraus
+  let szene = 'heute';
+  if (t >= 22.05) szene = 'msg0';
+  if (t >= 22.6) szene = 'msg1'; if (t >= 22.95) szene = 'msg2'; if (t >= 23.3) szene = 'msg3'; if (t >= 23.65) szene = 'msg4';
+  if (t >= 24.35) szene = 'gesendet';
+  if (t >= 27.0) szene = 'medizin';
+  if (handyC) {
+    schirm('h1', szene);
+    setz('h1', klemm(hIn * 3) * (1 - hAus), hx, hy, hs, hrz, `perspective(1800px) rotateY(${hry + 4 * Math.sin(t * .9)}deg)`);
+  }
+  pop('b-status', t, 19.3, 21.5, 780, 330, 1.25, -6);
+  pop('b-medizin', t, 19.8, 21.5, 1240, 330, 1.25, 6);
+  pop("b-med", t, 29.3, 32.5, 760, 200, 1.25, -4);
+  // Zeiger: zum Nachrichten-Knopf, tippen, dann zum Senden
+  const f = 360 / 390, ox = 300 + 14, oy = 122 + 14;
+  const ziele = [[21.0, 1500, 1100], [21.7, ox + 150 * f, oy + 723 * f], [22.0, ox + 150 * f, oy + 723 * f], [23.9, ox + 195 * f, oy + 793 * f], [24.6, ox + 195 * f, oy + 793 * f], [25.2, 1400, 1150]];
+  let zx = 1500, zy = 1100;
+  for (let i = 0; i < ziele.length - 1; i++) {
+    const [a, x1, y1] = ziele[i], [b, x2, y2] = ziele[i + 1];
+    if (t >= a && t < b) { const p = glatt((t - a) / (b - a)); zx = mix(x1, x2, p); zy = mix(y1, y2, p) - Math.sin(p * Math.PI) * 60; }
+  }
+  // Notfall: Zeiger zu "Call Mum"
+  const z2 = [[39.6, 900, 1150], [40.2, 560, 912], [40.6, 560, 912], [41.0, 900, 1150]];
+  for (let i = 0; i < z2.length - 1; i++) {
+    const [a, x1, y1] = z2[i], [b, x2, y2] = z2[i + 1];
+    if (t >= a && t < b) { const p = glatt((t - a) / (b - a)); zx = mix(x1, x2, p); zy = mix(y1, y2, p) - Math.sin(p * Math.PI) * 50; }
+  }
+  const zeigerSicht = an(t, 21.0, 25.2) || an(t, 39.6, 41.0);
+  const druck = [21.85, 24.4, 40.35].some((a) => an(t, a, a + .12));
+  setz('zeiger', zeigerSicht ? 1 : 0, zx - 8, zy - 6, druck ? .85 : 1);
+  const tipp = [21.85, 24.4, 40.35].find((a) => an(t, a, a + .5));
+  if (tipp !== undefined) { const p = (t - tipp) / .5; setz('tippkreis', 1 - p, zx, zy, .4 + p); } else setz('tippkreis', 0);
+  // Kleine Navia rechts: liest Annas Nachricht vor, erinnert an die Tablette
+  const miniO = (an(t, 24.6, 29.5) ? 1 : 0) * klemm((t - 24.6) / .3) * (1 - ab(t, 29.2, .3));
+  const pulsM = 1 + .03 * Math.sin(t * 7);
+  setz('mini', miniO, 1380, 150, feder((t - 24.6) / .45) * pulsM);
+  sag('s5', t, 24.9, 26.9, 2.1, 880, 520);
+  sag('s6', t, 27.1, 31.0, 2.2, 880, 520);
+  // "No answer? Anna knows." unten
+  kin('c5', t, 30.0, 32.9, .3);
+  $('s6').style.visibility = an(t, 27.1, 29.6) ? 'visible' : 'hidden';
+  if (t > 29.4) setz('s6', 0);
+
+  // ---------- D ----------
+  const rot = an(t, 33.0, 40.9) ? .35 + .3 * Math.sin(t * 8) : 0;
+  $('rot').style.opacity = rot * klemm((t - 33.2) / .3);
+  kin('d0', t, 33.15, 34.6, .4);
+  const zD = an(t, 33.1, 34.6) ? 'hoert' : t >= 34.6 ? 'alarm' : 'ruhe';
+  const g2 = klemm((t - 34.5) / .5);
+  geraet('g2', t, zD, mix(640, 100, raus((t - 36.4) / .7)), 230, mix(1.25, 1, raus((t - 36.4) / .7)) * mix(.7, 1, feder(g2)), klemm(g2 * 3) * (1 - ab(t, 40.75, .3)));
+  pop('p3', t, 35.0, 40.7, 120, 110);
+  sag('s7', t, 35.4, 36.4, 2.2, 600, 840);
+  if (t > 36.2) setz('s7', 0);
+  // Handy kommt rein: Anruf, dann Alarm mit "Call Mum"
+  const hd = klemm((t - 36.6) / .6);
+  if (t >= 36.6 && t < 40.9) {
+    schirm('h1', t < 39.1 ? 'anruf' : 'alarm');
+    const wackel = t < 39.0 ? Math.sin(t * 60) * 7 * (Math.sin(t * 7) > 0 ? 1 : 0) : 0;
+    setz('h1', klemm(hd * 3) * (1 - ab(t, 40.6, .25)), mix(1700, 1000, raus(hd)) + wackel, 122, 1, wackel * .4, `perspective(1800px) rotateY(${mix(40, -6, raus(hd))}deg)`);
+  } else if (!handyC) setz('h1', 0);
+  pop('b-anrufen', t, 39.5, 40.8, 160, 880, 1.15);
+
+  // ---------- E ----------
+  [['e1', 41.25], ['e2', 42.25], ['e3', 43.25], ['e4', 44.25], ['e5', 45.25]].forEach(([id, a]) => kin(id, t, a, a + 1.0, .12));
+  kin('e6', t, 47.25, 48.55, .15);
+
+  // ---------- F ----------
+  const reihe = [['r1', -110, 0], ['r2', 230, 1], ['r3', 570, 2], ['r4', 910, 3], ['r5', 1250, 4]];
+  for (const [id, x, i] of reihe) {
+    const p = klemm((t - 48.6 - i * .1) / .6);
+    const o = (t < 50.25 ? 1 : 0) * klemm(p * 3);
+    setz(id, o * (t < 47.25 ? 0 : 1), x + 250 + (1 - raus(p)) * 400, 210 + (i % 2 ? 90 : -10) + (1 - raus(p)) * 300, 1, 0, `perspective(2200px) rotateY(-24deg) rotateX(6deg) rotateZ(-3deg)`);
+  }
+  if (t < 48.6) for (const [id] of reihe) setz(id, 0);
+  const e = klemm((t - 50.6) / .6);
+  setz('ende', klemm(e * 2), 0, 0, mix(1.15, 1, raus(e)));
+  document.querySelector('#ende p').style.opacity = klemm((t - 51.4) / .5);
+  document.querySelector('#ende small').style.opacity = klemm((t - 52.0) / .5);
+}
+window.render = render;
+render(0);
+</script>
+</body>
+</html>
