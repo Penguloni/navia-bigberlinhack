@@ -3,6 +3,11 @@
 Navia ist ein Sprachbegleiter für ältere Menschen, die allein leben (BIG BERLIN HACK, 28. und 29.11.2026).
 Team: Lean Zuschlag (Produkt, Bau) und Elina (Design), beide CODE University Berlin.
 
+## Wer macht was (damit wir uns nicht in die Quere kommen)
+- **Elina: Design.** `public/css/`, Aufbau und Texte der Seiten (`public/*.html`), Bilder, Icons, Farben. Ihre Änderungen gehen vor, wenn es um Aussehen geht.
+- **Lean (mit Claude): Logik, Backend, Sicherheit.** `server.js`, `lib/`, `public/js/` (Verhalten), `eval/`, `distil/`, `modell/`.
+- Vor jedem Push `git pull --rebase`. Kleine Commits mit klarer Nachricht. Wer an einer fremden Datei etwas ändern muss, schreibt es in die Commit-Nachricht.
+
 ## So arbeitest du hier
 - Einfacher Code mit **deutschen Kommentaren**, Schritt für Schritt verständlich. Keine npm-Pakete ohne guten Grund (heute: null Abhängigkeiten).
 - Oberflächen auf **Englisch** (Jury), Deutsch über `?lang=de`. Alle Texte stehen in `public/js/gemeinsam.js`, feste Sätze von Navia in `lib/sprache.js`.
