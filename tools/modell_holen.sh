@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+# Holt Navias trainiertes Sicherheitsmodell von distil labs, baut daraus ein Ollama-Modell
+# und misst es auf den zurückgehaltenen Testsätzen. Läuft im Codespace (Linux).
+# Aufruf: bash tools/modell_holen.sh
+set -e
+cd "$(dirname "$0")/.."
+SLM=0a39653f-587b-49bf-8cb0-3e35bee0e0e9   # unser Training bei distil labs
+ORDNER="modell/$SLM"
+
+echo "== 1. Ergebnis bei distil labs"
+distil slm metrics "$SLM" || true
+
+echo "== 2. Modell herunterladen"
+mkdir -p "$ORDNER"
+[ -f "$ORDNER/model.tar" ] || distil slm download --destination "$ORDNER" "$SLM"
+ls -la "$ORDNER"
+for t in "$ORDNER"/*.tar "$ORDNER"/*.tar.gz; do [ -f "$t" ] && tar -xf "$t" -C "$ORDNER"; done
+find "$ORDNER" -maxdepth 3 | head -40
+
+echo "== 3. In GGUF umwandeln"
+[ -f modell/navia-sicherheit.gguf ] || bash tools/gguf_bauen.sh "$ORDNER"
+
+echo "== 4. Ollama einrichten"
+command -v ollama >/dev/null || curl -fsSL https://ollama.com/install.sh | sh
+pgrep -x ollama >/dev/null || (nohup ollama serve > /tmp/ollama.log 2>&1 &)
+sleep 3
+(cd modell && ollama create navia-sicherheit -f Modelfile)
+ollama list
+
+echo "== 5. Kurztest"
+for satz in "Ich bin gestürzt und komme nicht hoch" "I almost fell off my chair laughing" "Ich habe meine Tablette genommen" "Not yet, later"; do
+  echo "$satz -> $(curl -s localhost:11434/api/chat -d "{\"model\":\"navia-sicherheit\",\"stream\":false,\"messages\":[{\"role\":\"user\",\"content\":\"$satz\"}]}" | python3 -c 'import sys,json;print(json.load(sys.stdin)["message"]["content"].strip())')"
+done
+
+echo "== 6. Vergleich auf den Testsätzen"
+node eval/vergleich.js - navia-sicherheit | head -8
+echo "FERTIG"

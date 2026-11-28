@@ -9,7 +9,7 @@ cd "$(dirname "$0")/.."
 [ -d /tmp/llama.cpp ] || git clone -q --depth 1 https://github.com/ggml-org/llama.cpp /tmp/llama.cpp
 pip install -q --upgrade pip >/dev/null
 pip install -q torch --index-url https://download.pytorch.org/whl/cpu
-pip install -q transformers peft safetensors sentencepiece "gguf>=0.10" numpy
+pip install -q transformers peft safetensors sentencepiece "gguf>=0.10" numpy pyyaml
 
 # 2. Adapter mit dem Basismodell verschmelzen (ein vollständiges Modell)
 python3 - "$ORDNER" <<'PY'
