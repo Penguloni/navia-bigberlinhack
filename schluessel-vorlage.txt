@@ -50,3 +50,6 @@ PORT=3333
 
 # ai-coustics (saeubert den Ton gegen Fernseher und Laerm). Schluessel: developers.ai-coustics.com
 AIC_SDK_LICENSE=
+
+# Weitere erlaubte Adressen (Komma getrennt), nur nötig für einen Tunnel oder eigenen Namen, z.B. navia.example.com
+ERLAUBTE_HOSTS=
