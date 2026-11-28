@@ -32,11 +32,20 @@ function sende(gruppe, typ, daten) {
   for (const antwort of zuhoerer[gruppe]) antwort.write(nachricht);
 }
 
-// Familie und Demo bekommen nur den Status (Labels), nie Gesprächsinhalte
+// Familie und Demo bekommen nur den Status (Labels), nie Gesprächsinhalte.
+// Ohne Internet kommt bei Anna nichts an: sie sieht den letzten Stand von vor dem Ausfall.
+let familienStand = null;
+
+function familienStatus() {
+  if (netz.istOffline() && familienStand) return familienStand;
+  familienStand = oeffentlicherStatus();
+  return familienStand;
+}
+
 function statusVerteilen() {
-  const daten = oeffentlicherStatus();
-  sende('familie', 'status', daten);
-  sende('demo', 'status', daten);
+  sende('demo', 'status', oeffentlicherStatus());
+  if (netz.istOffline()) return; // Status verlässt die Wohnung erst, wenn das Netz zurück ist
+  sende('familie', 'status', familienStatus());
 }
 
 function oeffentlicherStatus() {
@@ -431,10 +440,10 @@ async function route(anfrage, antwort) {
   if (weg.startsWith('/api/familie/')) {
     if (!hatSitzung(anfrage)) return json(antwort, 401, { fehler: 'Bitte anmelden' });
 
-    if (methode === 'GET' && weg === '/api/familie/status') return json(antwort, 200, oeffentlicherStatus());
+    if (methode === 'GET' && weg === '/api/familie/status') return json(antwort, 200, familienStatus());
     if (methode === 'GET' && weg === '/api/familie/live') {
       sseStart(anfrage, antwort, 'familie');
-      antwort.write(`event: status\ndata: ${JSON.stringify(oeffentlicherStatus())}\n\n`);
+      antwort.write(`event: status\ndata: ${JSON.stringify(familienStatus())}\n\n`);
       return;
     }
     if (methode === 'GET' && weg === '/api/familie/profil') return json(antwort, 200, speicher.holeProfil());

@@ -84,7 +84,7 @@
     $('erledigt').hidden = s.ampel !== 'notfall';
 
     if (s.ampel === 'notfall') {
-      $('lageZeit').textContent = `Erkannt um ${uhr(s.notfall.zeit)} Uhr. ${s.notfall.gemeldet ? 'SMS ist raus. Ruf sie bitte an.' : 'Lotte meldet sich, sobald das Internet wieder da ist.'}`;
+      $('lageZeit').textContent = `Erkannt um ${uhr(s.notfall.zeit)} Uhr. ${s.notfall.gemeldet ? 'Die SMS ist raus. Ruf sie bitte an.' : 'Ruf sie bitte an.'}`;
     } else if (s.zuletztGesprochen) {
       $('lageZeit').textContent = `Zuletzt mit Lotte geredet um ${uhr(s.zuletztGesprochen)} Uhr`;
     } else {
