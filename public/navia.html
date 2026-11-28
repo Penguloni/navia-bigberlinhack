@@ -20,15 +20,15 @@
   </header>
 
   <main class="g-mitte">
-    <!-- Navia in 3D, leicht von der Seite (geraet3d.js). Ohne WebGL bleibt die Draufsicht: Stoffzylinder mit Lichtring und Knopf -->
+    <!-- Navia von der Seite im Cordstoff (KI-Bild). Je Zustand ein Bild mit passender Ringfarbe, weich überblendet. -->
     <section class="g-zylinder-buehne">
-      <div class="g-zylinder" id="zylinder">
-        <div class="g-3d" id="buehne3d" aria-hidden="true"></div>
-        <div class="g-stoff"></div>
-        <div class="g-ring" id="ring"></div>
-        <button class="g-knopf" id="knopf" type="button" aria-label="Press to talk">
-          <img src="/img/zeichen.png" alt="">
-        </button>
+      <div class="g-zylinder mit-bild" id="zylinder">
+        <img class="g-foto f-ruhe" src="/img/geraet/navia-cord-ruhe.webp" alt="" width="1024" height="1024">
+        <img class="g-foto f-hoert" src="/img/geraet/navia-cord-hoert.webp" alt="" width="1024" height="1024">
+        <img class="g-foto f-spricht" src="/img/geraet/navia-cord-spricht.webp" alt="" width="1024" height="1024">
+        <img class="g-foto f-alarm" src="/img/geraet/navia-cord-alarm.webp" alt="" width="1024" height="1024">
+        <div class="g-ringschein" aria-hidden="true"></div>
+        <button class="g-knopf" id="knopf" type="button" aria-label="Press to talk"></button>
       </div>
       <p class="g-zustand" id="zustandText">Press to talk</p>
     </section>
@@ -58,6 +58,5 @@
   <script src="/js/gemeinsam.js"></script>
   <script src="/js/aufnahme.js"></script>
   <script src="/js/navia.js"></script>
-  <script type="module" src="/js/geraet3d.js"></script>
 </body>
 </html>

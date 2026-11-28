@@ -11,12 +11,7 @@ const LICHT = {
   tablette: 0xffa21f, // Bernstein
   notfall: 0xff2a14,  // Rot
   aktiv: 0xfff0d2,    // Mama redet gerade mit Navia: helles, warmes Weiß
-  // Nur fürs Gerät auf der Bühne (navia.html)
-  denkt: 0xffc98f,    // Navia überlegt: weiches Bernstein, pulsiert schneller
-  spricht: 0x9fc29a,  // Navia spricht: Salbei wie im Design
 };
-// Diese Zustände pulsieren lebhaft (Gespräch läuft)
-const LEBHAFT = ['aktiv', 'denkt', 'spricht'];
 
 // Feines Stoffgewebe als Textur (zwei Linienraster mit etwas Rauschen)
 function stoffTextur() {
@@ -51,10 +46,7 @@ function schattenTextur() {
   return new THREE.CanvasTexture(c);
 }
 
-// Optionen fürs Gerät auf der Bühne (navia.html): dunkel = Abendszene mit Kantenlicht,
-// ziehen = false (Tippen ist dort "Sprechen", nicht "Drehen"), drehen = Geschwindigkeit der Eigendrehung,
-// blick = { hoehe, abstand, ziel }: Kamera tiefer setzen für die Seitenansicht
-export function erstelleAusstellung(behaelter, { farbe = '#4B2A42', status = 'gut', dunkel = false, ziehen: ziehenErlaubt = true, drehen = 0.0035, blick = null } = {}) {
+export function erstelleAusstellung(behaelter, { farbe = '#4B2A42', status = 'gut' } = {}) {
   const weniger = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -64,28 +56,17 @@ export function erstelleAusstellung(behaelter, { farbe = '#4B2A42', status = 'gu
 
   const szene = new THREE.Scene();
   const kamera = new THREE.PerspectiveCamera(30, 1, 0.1, 50);
-  if (blick) {
-    kamera.position.set(0, blick.hoehe, blick.abstand);
-    kamera.lookAt(0, blick.ziel, 0);
-  } else {
-    kamera.position.set(0, 2.7, 6.1);
-    kamera.lookAt(0, 0.66, 0);
-  }
+  kamera.position.set(0, 2.7, 6.1);
+  kamera.lookAt(0, 0.66, 0);
 
   // Studiolicht
   szene.add(new THREE.HemisphereLight(0xfff4e6, 0x8a7a6a, 1.5));
   const haupt = new THREE.DirectionalLight(0xffffff, 2.8);
   haupt.position.set(2.5, 4, 3.5);
   szene.add(haupt);
-  const kante = new THREE.DirectionalLight(0xffe2c0, dunkel ? 3.2 : 1.4);
+  const kante = new THREE.DirectionalLight(0xffe2c0, 1.4);
   kante.position.set(-3, 2, -2.5);
   szene.add(kante);
-  if (dunkel) {
-    // Abendszene: zweites Kantenlicht von rechts hinten, damit die dunkle Säule sich vom Raum abhebt
-    const kante2 = new THREE.DirectionalLight(0xf0b482, 2.2);
-    kante2.position.set(3.2, 1.6, -2.8);
-    szene.add(kante2);
-  }
 
   const navia = new THREE.Group();
   szene.add(navia);
@@ -129,14 +110,6 @@ export function erstelleAusstellung(behaelter, { farbe = '#4B2A42', status = 'gu
   knopf.position.y = h + 0.012;
   navia.add(knopf);
 
-  // Abendszene: der Ring wirft farbiges Licht auf den oberen Stoffrand (wie in einem dunklen Wohnzimmer)
-  let glut = null;
-  if (dunkel) {
-    glut = new THREE.PointLight(LICHT[status] || LICHT.gut, 2.4, 3.2, 2);
-    glut.position.set(0, h + 0.32, 0);
-    navia.add(glut);
-  }
-
   // Schatten am Boden
   const boden = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 2.6), new THREE.MeshBasicMaterial({ map: schattenTextur(), transparent: true, depthWrite: false }));
   boden.rotation.x = -Math.PI / 2;
@@ -162,7 +135,7 @@ export function erstelleAusstellung(behaelter, { farbe = '#4B2A42', status = 'gu
   let drehung = 0.4;
   let ziehen = null;
   let schwung = 0;
-  if (ziehenErlaubt) leinwand.addEventListener('pointerdown', (e) => { ziehen = e.clientX; leinwand.setPointerCapture(e.pointerId); });
+  leinwand.addEventListener('pointerdown', (e) => { ziehen = e.clientX; leinwand.setPointerCapture(e.pointerId); });
   leinwand.addEventListener('pointermove', (e) => {
     if (ziehen === null) return;
     schwung = (e.clientX - ziehen) * 0.01;
@@ -178,8 +151,7 @@ export function erstelleAusstellung(behaelter, { farbe = '#4B2A42', status = 'gu
   let zielFarbe = new THREE.Color(farbe);
   let zielLicht = new THREE.Color(LICHT[status] || LICHT.gut);
   let pulsStark = status === 'notfall';
-  let pulsAktiv = LEBHAFT.includes(status);
-  let druck = 0; // Knopf kurz eindrücken (Rückmeldung beim Antippen)
+  let pulsAktiv = false;
   let zielGroesse = new THREE.Vector3(1, 1, 1); // Navia oder Navia Mini
   const uhr = new THREE.Clock();
 
@@ -192,7 +164,7 @@ export function erstelleAusstellung(behaelter, { farbe = '#4B2A42', status = 'gu
 
     if (ziehen === null) {
       schwung *= 0.94;
-      drehung += weniger ? 0 : drehen + schwung;
+      drehung += weniger ? 0 : 0.0035 + schwung;
     }
     navia.rotation.y = drehung;
 
@@ -208,13 +180,6 @@ export function erstelleAusstellung(behaelter, { farbe = '#4B2A42', status = 'gu
     const takt = pulsStark ? 5 : pulsAktiv ? 3.4 : 1.6;
     const atem = weniger ? 0.8 : 0.5 + 0.5 * Math.sin(t * takt);
     scheinMat.opacity = pulsStark ? 0.4 + atem * 0.5 : 0.3 + atem * 0.3;
-    if (glut) {
-      glut.color.lerp(zielLicht, 0.08);
-      glut.intensity = pulsStark ? 2.2 + atem * 2.4 : 1.6 + atem * 1.4;
-    }
-    // Knopf federt nach dem Drücken zurück
-    druck *= 0.82;
-    knopf.position.y = h + 0.012 - druck * 0.018;
 
     renderer.render(szene, kamera);
     requestAnimationFrame(bild);
@@ -233,8 +198,7 @@ export function erstelleAusstellung(behaelter, { farbe = '#4B2A42', status = 'gu
       if (!weniger) auftritt = 0.35; // kurz neu aufsteigen
     },
     setzeFarbe(hex) { zielFarbe = new THREE.Color(hex); },
-    setzeStatus(s) { zielLicht = new THREE.Color(LICHT[s] || LICHT.gut); pulsStark = s === 'notfall'; pulsAktiv = LEBHAFT.includes(s); },
-    drueck() { druck = 1; },
+    setzeStatus(s) { zielLicht = new THREE.Color(LICHT[s] || LICHT.gut); pulsStark = s === 'notfall'; pulsAktiv = s === 'aktiv'; },
     setzeModell(m) { zielGroesse = m === 'mini' ? new THREE.Vector3(0.8, 0.62, 0.8) : new THREE.Vector3(1, 1, 1); },
   };
 }
