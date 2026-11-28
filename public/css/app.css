@@ -51,6 +51,11 @@ button { cursor: pointer; }
 [hidden] { display: none !important; }
 svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
 
+/* ---------- Startseite: eine ruhige Fläche in der Creme-Farbe des Logos, ohne Verlauf ---------- */
+:root { --logo-creme: #F4F2E3; }
+body[data-bereich="login"] { background: var(--logo-creme); }
+body[data-bereich="login"] .himmel { display: none; }
+
 /* ---------- Leuchtender Himmel im Hintergrund ---------- */
 .himmel { position: fixed; inset: 0; z-index: -1; overflow: hidden; background: var(--h3); }
 .himmel::before, .himmel::after {
@@ -81,9 +86,44 @@ svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width:
 .login-buehne::after { content: ""; position: absolute; bottom: 20px; width: 190px; height: 26px; border-radius: 50%; background: radial-gradient(closest-side, rgba(67, 39, 18, .28), transparent); }
 .login-geraet { position: relative; z-index: 1; height: 250px; width: auto; animation: schweben 6s ease-in-out infinite; filter: drop-shadow(0 18px 24px rgba(46, 26, 40, .18)); }
 @keyframes schweben { 50% { transform: translateY(-8px); } }
-.login-wort { height: 26px; width: auto; align-self: flex-start; margin: 6px 0 14px; }
-.login-titel { font-family: var(--zier); font-weight: 400; font-size: 38px; line-height: 1.08; margin: 0 0 26px; }
-.login-titel em, .titel em { font-style: normal; color: var(--salbei-tief); }
+.login-wort { height: 22px; width: auto; align-self: center; margin: 14px 0 0; }
+.titel em { font-style: normal; color: var(--salbei-tief); }
+
+/* Willkommen wie im Vorbild: große Zeile mittig, mittlere Zeile kursiv in Serif */
+.willkommen { margin-top: 13vh; text-align: center; }
+.login-titel {
+  /* Wie im Vorbild ("Hello, Olivia"): die Systemschrift von iPhone und Mac (SF Pro), sonst Manrope */
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", var(--sans);
+  font-weight: 600; font-size: 44px; line-height: 1; letter-spacing: -.03em; margin: 0; color: var(--pflaume);
+}
+.login-titel em { display: block; font-family: var(--serif); font-style: italic; font-weight: 400; letter-spacing: -.02em; color: var(--salbei-tief); }
+.login-unter { margin: 16px 0 0; font-size: 15px; font-weight: 600; color: var(--weich); }
+
+/* Laufende Kapseln: drei Bänder, die abwechselnd nach links und rechts gleiten */
+.kapseln {
+  display: grid; gap: 10px; margin: 40px -24px 0; overflow: hidden;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
+}
+.kapsel-band { display: flex; gap: 8px; width: max-content; animation: gleiten 38s linear infinite; }
+.kapsel-band:nth-child(2) { animation-direction: reverse; animation-duration: 44s; }
+.kapsel-band:nth-child(3) { animation-duration: 50s; }
+@keyframes gleiten { to { transform: translateX(calc(-50% - 4px)); } }
+.kapsel {
+  display: grid; place-items: center; height: 40px; padding: 0 16px; border-radius: 999px; white-space: nowrap;
+  border: 1.5px dashed rgba(67, 39, 18, .35); font-family: var(--serif); font-size: 14px; color: var(--braun);
+}
+.kapsel.hell { background: #DCE6D6; border-color: rgba(85, 102, 79, .55); }
+.kapsel.rund { width: 40px; padding: 0; color: var(--braun); }
+.kapsel.rund svg { width: 19px; height: 19px; stroke-width: 1.6; }
+
+/* Knöpfe unten, wie "Get Started" und "I Already Have an Account" */
+.start-knoepfe { margin-top: auto; padding-top: 32px; display: grid; gap: 6px; }
+.start-knoepfe .leise { text-decoration: none; color: var(--braun); }
+
+/* Nach "Get started": Titel kleiner, Nummer-Feld darunter */
+.login.formular .willkommen { margin: 8vh 0 32px; }
+.login.formular .login-titel { font-size: 34px; }
 
 .feld { display: grid; gap: 10px; }
 .feld label { font-size: 14px; font-weight: 600; color: var(--weich); }
@@ -119,10 +159,9 @@ svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width:
 
 /* ---------- Startbild (Schmetterling) ---------- */
 .vorhang {
-  position: fixed; inset: 0; z-index: 30; display: grid; place-items: center; background: var(--h3);
+  position: fixed; inset: 0; z-index: 30; display: grid; place-items: center; background: var(--logo-creme);
   transition: opacity .6s ease, visibility 0s linear .6s;
 }
-.vorhang::before { content: ""; position: absolute; inset: 0; background: radial-gradient(60% 45% at 50% 42%, var(--h1), transparent); opacity: .7; }
 .falter { position: relative; width: min(78vw, 360px); height: min(78vw, 360px); color: var(--braun); transform: translate(-4.2%, -2.9%); transition: transform .7s var(--weg); }
 .vorhang.weg { opacity: 0; visibility: hidden; }
 .vorhang.weg .falter { transform: translate(-4.2%, -12%) scale(.7); }

@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Navia · Connect</title>
+  <link rel="icon" href="/img/favicon.png">
+  <link rel="stylesheet" href="/css/app.css">
+  <link rel="stylesheet" href="/css/verbinden.css">
+</head>
+<!-- Entwurf: Pop-up zum Verbinden, wie bei AirPods. Öffnen mit /verbinden.html, Farbe mit ?farbe=waldsamt -->
+<body>
+  <!-- Hinten liegt die App, unscharf und abgedunkelt -->
+  <iframe class="hintergrund" id="hinten" tabindex="-1" aria-hidden="true"></iframe>
+  <div class="schleier" aria-hidden="true"></div>
+
+  <section class="blatt-pop" id="pop" role="dialog" aria-modal="true" aria-labelledby="popTitel">
+    <button type="button" class="schliessen" id="schliessen" aria-label="Close">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
+
+    <h1 class="pop-titel" id="popTitel">Navia</h1>
+    <p class="pop-unter" id="popUnter"></p>
+
+    <!-- Das Gerät in seiner Farbe, mit Lichtschein dahinter -->
+    <div class="pop-geraet">
+      <span class="schein" aria-hidden="true"></span>
+      <svg class="fortschritt" viewBox="0 0 220 220" aria-hidden="true"><circle cx="110" cy="110" r="100"/></svg>
+      <img id="geraetBild" src="/img/geraet/abendpflaume.webp" alt="">
+      <span class="haken-kreis" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
+    </div>
+
+    <p class="farb-schild"><i id="farbPunkt"></i><span id="farbName"></span></p>
+
+    <button type="button" class="haupt pop-knopf" id="verbinden"></button>
+    <button type="button" class="leise pop-leise" id="spaeter"></button>
+  </section>
+
+  <script src="/js/gemeinsam.js"></script>
+  <script src="/js/verbinden.js"></script>
+</body>
+</html>

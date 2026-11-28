@@ -46,6 +46,7 @@ function haken() {
 
 // ---------- Texte (Englisch oder Deutsch) ----------
 satzMitKursiv($('tLoginTitel'), t.loginTitel);
+setze('tLoginUnter', t.loginUnter); setze('losGehts', t.losGehts); setze('schonKonto', t.schonKonto);
 setze('tNummer', t.deineNummer); setze('tSenden', t.codeSenden); setze('tCode', t.codeAusSms);
 setze('tAnmelden', t.anmelden); setze('nochmal', t.andereNummer); setze('tZweiSchritte', t.zweiSchritte);
 setze('smsApp', t.nachrichten); setze('smsJetzt', t.jetzt);
@@ -123,6 +124,7 @@ function schritte(ziel, liste) {
 
 // ---------- Bereiche ----------
 function zeige(bereich) {
+  document.body.dataset.bereich = bereich; // für die einfarbige Startseite
   $('login').hidden = bereich !== 'login';
   $('app').hidden = bereich !== 'app';
 }
@@ -151,6 +153,54 @@ $('serviceZurueck').addEventListener('click', () => zeigeAnsicht('einrichten'));
 $('bannerFarben').addEventListener('click', () => { zeigeAnsicht('entdecken'); setTimeout(() => $('farbTitel').scrollIntoView({ behavior: 'smooth', block: 'center' }), 250); });
 $('aNachricht').addEventListener('click', oeffneNachricht);
 $('aErinnern').addEventListener('click', () => erinnereJetzt(null));
+
+// ---------- Willkommen: laufende Themen-Kapseln ----------
+// Kleine Symbole als Linien, alle in einer Farbe (Dunkelbraun, siehe app.css)
+const SYMBOLE = {
+  kamera: '<path d="M4 8h3l2-2.5h6L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
+  zeitung: '<path d="M4 5h13v14H6a2 2 0 0 1-2-2z"/><path d="M17 9h3v8a2 2 0 0 1-2 2"/><path d="M7.5 9h6M7.5 12.5h6M7.5 16h4"/>',
+  blume: '<circle cx="12" cy="9" r="2.2"/><path d="M12 6.8c0-2 1.5-3 2.6-2 1 1-.3 2.8-2.6 3.1M12 6.8c0-2-1.5-3-2.6-2-1 1 .3 2.8 2.6 3.1M14.2 9c2 0 3 1.5 2 2.6-1 1-2.8-.3-3.1-2.6M9.8 9c-2 0-3 1.5-2 2.6 1 1 2.8-.3 3.1-2.6"/><path d="M12 11.2V20M12 16c-1.6-1.8-3.4-2-4.5-1.6M12 17.5c1.4-1.5 3-1.7 4-1.3"/>',
+  tasse: '<path d="M5 10h11v5a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4z"/><path d="M16 11.5h1.5a2 2 0 0 1 0 4H16"/><path d="M8.5 4.5c-.6.8.6 1.6 0 2.5M12 4.5c-.6.8.6 1.6 0 2.5"/>',
+  radio: '<rect x="3.5" y="8" width="17" height="11" rx="2"/><path d="M7 8l9-4"/><circle cx="15.5" cy="13.5" r="2.5"/><path d="M6.5 12h4M6.5 15h4"/>',
+  herz: '<path d="M12 19s-7-4.3-7-9.2A3.8 3.8 0 0 1 12 7.6a3.8 3.8 0 0 1 7 2.2C19 14.7 12 19 12 19z"/>',
+};
+
+// Jede Reihe wird doppelt eingefügt, damit das Band ohne Lücke endlos läuft.
+function baueKapseln() {
+  const ziel = $('kapseln');
+  ziel.replaceChildren();
+  for (const reihe of t.kapseln) {
+    const band = document.createElement('div');
+    band.className = 'kapsel-band';
+    for (let runde = 0; runde < 2; runde++) {
+      for (const eintrag of reihe) {
+        const teil = document.createElement('span');
+        // "bild" ist ein kleines Symbol im Kreis, sonst ein Thema
+        if (eintrag.bild) { teil.className = 'kapsel rund'; teil.innerHTML = `<svg viewBox="0 0 24 24">${SYMBOLE[eintrag.bild]}</svg>`; }
+        else { teil.className = eintrag.hell ? 'kapsel hell' : 'kapsel'; teil.textContent = eintrag.text; }
+        band.append(teil);
+      }
+    }
+    ziel.append(band);
+  }
+}
+baueKapseln();
+
+// Willkommen zeigen oder zum Nummer-Feld wechseln
+function zeigeWillkommen() {
+  $('login').classList.remove('formular');
+  $('kapseln').hidden = false; $('startKnoepfe').hidden = false;
+  $('nummerForm').hidden = true; $('codeForm').hidden = true; $('fuss').hidden = true;
+  $('meldung').textContent = '';
+}
+function zeigeNummerFeld() {
+  $('login').classList.add('formular');
+  $('kapseln').hidden = true; $('startKnoepfe').hidden = true;
+  $('nummerForm').hidden = false; $('fuss').hidden = false;
+  $('nummer').focus();
+}
+$('losGehts').addEventListener('click', zeigeNummerFeld);
+$('schonKonto').addEventListener('click', zeigeNummerFeld);
 
 // ---------- Anmelden ----------
 $('nummerForm').addEventListener('submit', async (e) => {
@@ -198,6 +248,7 @@ $('nochmal').addEventListener('click', () => {
 $('abmelden').addEventListener('click', async () => {
   await post('/api/familie/abmelden').catch(() => {});
   if (quelle) quelle.close();
+  zeigeWillkommen();
   zeige('login');
 });
 

@@ -439,6 +439,7 @@ async function route(anfrage, antwort) {
   if (methode === 'GET' && (weg === '/' || weg === '/demo' || weg === '/demo/')) return dateiSenden(antwort, 'demo.html'); // /demo/ ruft das Pitch-Deck auf
   if (methode === 'GET' && weg === '/navia') return dateiSenden(antwort, 'navia.html');
   if (methode === 'GET' && weg === '/app') return dateiSenden(antwort, 'app.html');
+  if (methode === 'GET' && weg === '/verbinden') return dateiSenden(antwort, 'verbinden.html'); // Entwurf: Pop-up zum Verbinden
   if (methode === 'GET' && !weg.startsWith('/api/')) return dateiSenden(antwort, weg.slice(1));
 
   if (methode === 'POST' && !gleicheHerkunft(anfrage)) return json(antwort, 403, { fehler: 'Fremde Herkunft' });

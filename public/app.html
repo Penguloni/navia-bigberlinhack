@@ -31,13 +31,21 @@
 
   <!-- ================= Anmelden ================= -->
   <main class="login" id="login" hidden>
-    <div class="login-buehne">
-      <img class="login-geraet" src="/img/geraet/abendpflaume.webp" alt="">
-    </div>
     <img class="login-wort" src="/img/navia-wortmarke-salbei.png" alt="Navia">
-    <h1 class="login-titel" id="tLoginTitel">Know <em>Mum is fine</em>, at a glance.</h1>
 
-    <form id="nummerForm" class="feld">
+    <!-- Willkommen: große Zeile, Unterzeile, laufende Themen-Kapseln (wie im Vorbild) -->
+    <div class="willkommen">
+      <h1 class="login-titel" id="tLoginTitel">Good company, <em>just a word</em> away.</h1>
+      <p class="login-unter" id="tLoginUnter">Share old memories. Just speak.</p>
+    </div>
+    <div class="kapseln" id="kapseln" aria-hidden="true"></div>
+
+    <div class="start-knoepfe" id="startKnoepfe">
+      <button type="button" class="haupt" id="losGehts">Get started</button>
+      <button type="button" class="leise" id="schonKonto">I already have an account</button>
+    </div>
+
+    <form id="nummerForm" class="feld" hidden>
       <label for="nummer" id="tNummer">Your mobile number</label>
       <input id="nummer" type="tel" inputmode="tel" autocomplete="tel" placeholder="+49 176 12345678" required>
       <button type="submit" class="haupt" id="tSenden">Send code by SMS</button>
@@ -51,7 +59,7 @@
     </form>
 
     <p class="meldung" id="meldung" role="alert"></p>
-    <p class="fuss"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg><span id="tZweiSchritte">Two-step sign-in with Vonage Verify</span></p>
+    <p class="fuss" id="fuss" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg><span id="tZweiSchritte">Two-step sign-in with Vonage Verify</span></p>
   </main>
 
   <!-- ================= App ================= -->

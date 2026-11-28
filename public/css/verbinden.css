@@ -1,0 +1,75 @@
+/* Pop-up zum Verbinden (wie AirPods): Blatt von unten, Gerät in seiner Farbe in der Mitte.
+   --f ist die Farbe der Navia und wird per Skript gesetzt. */
+
+body { background: #F4F2E3; min-height: 100vh; overflow: hidden; }
+
+/* Hintergrund: die App, unscharf, mit dunklem Schleier */
+.hintergrund { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; pointer-events: none; filter: blur(6px); transform: scale(1.04); }
+.schleier { position: fixed; inset: 0; background: rgba(46, 26, 40, .38); animation: schleierRein .5s ease both; }
+@keyframes schleierRein { from { opacity: 0; } }
+
+/* Das Blatt schwebt unten mit etwas Rand, leicht in der Gerätefarbe getönt */
+.blatt-pop {
+  --f: #4B2A42;
+  position: fixed; left: 10px; right: 10px; bottom: 10px; max-width: 420px; margin: 0 auto;
+  padding: 26px 24px 18px; border-radius: 40px; text-align: center;
+  background: color-mix(in srgb, var(--f) 7%, #FFFDF8);
+  box-shadow: 0 30px 80px rgba(46, 26, 40, .35);
+  animation: popRein .7s var(--weg) both;
+}
+@keyframes popRein { from { transform: translateY(110%); } }
+
+.schliessen {
+  position: absolute; top: 18px; right: 18px; width: 32px; height: 32px; border-radius: 50%; border: 0;
+  display: grid; place-items: center; background: color-mix(in srgb, var(--f) 10%, #EFEAE0); color: var(--weich);
+}
+.schliessen svg { width: 16px; height: 16px; stroke-width: 2.4; }
+
+.pop-titel { margin: 0; font-family: var(--sans); font-weight: 800; font-size: 24px; letter-spacing: -.02em; color: var(--pflaume); }
+.pop-unter { margin: 4px 0 0; font-size: 14px; font-weight: 600; color: var(--weich); min-height: 1.4em; }
+
+/* Gerät mit Schein und Ring */
+.pop-geraet { position: relative; width: 220px; height: 220px; margin: 14px auto 6px; display: grid; place-items: center; }
+.schein {
+  position: absolute; inset: -10px; border-radius: 50%;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--f) 32%, transparent), transparent);
+  animation: atmen 3.2s ease-in-out infinite;
+}
+@keyframes atmen { 50% { transform: scale(1.08); opacity: .75; } }
+.pop-geraet img {
+  position: relative; height: 180px; width: auto;
+  filter: drop-shadow(0 18px 22px rgba(46, 26, 40, .25));
+  animation: einschweben .9s var(--weg) .25s both, schweben 6s ease-in-out 1.2s infinite;
+}
+@keyframes einschweben { from { opacity: 0; transform: translateY(24px) scale(.92); } }
+
+/* Fortschrittsring während des Verbindens */
+.fortschritt { position: absolute; inset: 0; width: 220px; height: 220px; transform: rotate(-90deg); opacity: 0; transition: opacity .3s; }
+.fortschritt circle { fill: none; stroke: var(--f); stroke-width: 4; stroke-linecap: round; stroke-dasharray: 0 629; }
+.blatt-pop.verbindet .fortschritt { opacity: 1; }
+.blatt-pop.verbindet .fortschritt circle { animation: laden 2.4s var(--weg) forwards; }
+@keyframes laden { to { stroke-dasharray: 629 629; } }
+
+/* Haken, wenn verbunden */
+.haken-kreis {
+  position: absolute; right: 30px; bottom: 26px; width: 44px; height: 44px; border-radius: 50%;
+  display: grid; place-items: center; background: var(--salbei-tief); color: #fff;
+  box-shadow: 0 0 0 5px color-mix(in srgb, var(--f) 7%, #FFFDF8);
+  opacity: 0; transform: scale(.4); transition: opacity .3s, transform .5s var(--weg);
+}
+.haken-kreis svg { width: 22px; height: 22px; stroke-width: 3; }
+.blatt-pop.fertig .haken-kreis { opacity: 1; transform: none; }
+.blatt-pop.fertig .fortschritt { opacity: 0; }
+
+.farb-schild {
+  display: inline-flex; align-items: center; gap: 8px; margin: 0 0 18px; padding: 6px 14px 6px 8px; border-radius: 999px;
+  background: color-mix(in srgb, var(--f) 9%, #FFFDF8); font-family: var(--serif); font-size: 14px; color: var(--braun);
+}
+.farb-schild i { width: 16px; height: 16px; border-radius: 50%; background: var(--f); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .1); }
+
+/* Der Knopf trägt die Farbe der Navia (bei Creme bleibt er Pflaume, sonst wäre er zu hell) */
+.pop-knopf { width: 100%; background: var(--knopf, var(--f)); }
+.pop-knopf:hover { background: var(--knopf, var(--f)); filter: brightness(1.12); }
+.blatt-pop.verbindet .pop-knopf { opacity: .6; pointer-events: none; }
+.pop-leise { display: block; margin: 4px auto 0; text-decoration: none; }
+.blatt-pop.fertig .pop-leise { visibility: hidden; }
