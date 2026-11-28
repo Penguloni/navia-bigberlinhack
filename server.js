@@ -127,8 +127,16 @@ let verlauf = [];
 let letzteAktivitaet = 0;
 let letztesGeredetEreignis = 0;
 
+// Sprechtempo auf Wunsch: "Kannst du langsamer reden?" macht Navia wirklich langsamer.
+// Fest begrenzt (höchstens 2 Stufen langsamer, eine halbe schneller), damit sich das Gerät nicht verstellen lässt.
+let tempoVersatz = 0;
+function tempoWunsch(text) {
+  if (/langsamer|nicht so schnell|zu schnell|slower|too fast/i.test(text)) tempoVersatz = Math.min(2, tempoVersatz + 1);
+  else if (/schneller|zu langsam|faster|too slow/i.test(text)) tempoVersatz = Math.max(-0.5, tempoVersatz - 0.5);
+}
+
 function merke(role, text) {
-  if (Date.now() - letzteAktivitaet > 30 * 60 * 1000) verlauf = [];
+  if (Date.now() - letzteAktivitaet > 30 * 60 * 1000) { verlauf = []; tempoVersatz = 0; }
   letzteAktivitaet = Date.now();
   verlauf.push({ role, text });
   verlauf = verlauf.slice(-12);
@@ -319,6 +327,7 @@ async function verarbeiteSatz(text) {
     statusVerteilen();
     antwort = sprache.satz('nochNicht', lang, n);
   } else {
+    tempoWunsch(text);
     // 2. Normales Gespräch: Gemini in der Cloud (mit Tavily-Suche)
     try {
       const ergebnis = await gemini.antworte({
@@ -517,7 +526,7 @@ async function route(anfrage, antwort) {
     // Text -> Sprache (Gradium). 204 = Gerät nimmt die eingebaute Browser-Stimme.
     const { text, lang } = await leseJson(anfrage);
     try {
-      const wav = await gradium.sprechen(String(text || '').slice(0, 600), lang === 'de' ? 'de' : 'en', speicher.holeProfil().stimme);
+      const wav = await gradium.sprechen(String(text || '').slice(0, 600), lang === 'de' ? 'de' : 'en', speicher.holeProfil().stimme, tempoVersatz);
       antwort.writeHead(200, { 'Content-Type': 'audio/wav', 'Cache-Control': 'no-store' });
       return antwort.end(wav);
     } catch (fehler) {
@@ -705,7 +714,7 @@ async function route(anfrage, antwort) {
       return json(antwort, 200, { versatz: zeitVersatzMinuten });
     }
     if (methode === 'POST' && weg === '/api/demo/neu') {
-      zeitVersatzMinuten = 0; verlauf = []; letztesGeredetEreignis = 0;
+      zeitVersatzMinuten = 0; verlauf = []; letztesGeredetEreignis = 0; tempoVersatz = 0;
       speicher.zuruecksetzen();
       statusVerteilen();
       return json(antwort, 200, { ok: true });
