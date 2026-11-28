@@ -14,7 +14,13 @@ if not exist "schluessel.txt" if not exist ".env" (
   echo schluessel.txt wurde angelegt. Bitte die Schluessel eintragen und speichern.
   notepad "schluessel.txt"
 )
-REM Offline-Sicherheitsmodell (distil labs) in Ollama anlegen, falls es noch fehlt
+REM Offline-Sicherheitsmodell (distil labs): liegt es noch im Download-Ordner, hierher holen
+if not exist "modell" mkdir "modell"
+if not exist "modell\navia-sicherheit.gguf" if exist "%USERPROFILE%\Downloads\navia-sicherheit.gguf" (
+  echo Hole navia-sicherheit.gguf aus dem Download-Ordner...
+  move "%USERPROFILE%\Downloads\navia-sicherheit.gguf" "modell\navia-sicherheit.gguf" >nul
+)
+REM ...und in Ollama anlegen, falls es dort noch fehlt
 where ollama >nul 2>nul
 if errorlevel 1 (
   echo Ollama fehlt: Navia nutzt dann die Stichwortliste. Installieren: https://ollama.com/download/windows
