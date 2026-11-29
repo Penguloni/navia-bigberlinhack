@@ -2,6 +2,10 @@
 import json, numpy as np
 from scipy.signal import butter, lfilter
 from scipy.io import wavfile
+import os as _os_arbeit
+# Privater Arbeitsordner im eigenen Home (nicht das gemeinsame /tmp, in das andere Nutzer schreiben könnten)
+ARBEIT = _os_arbeit.path.join(_os_arbeit.path.expanduser('~'), '.navia-film')
+_os_arbeit.makedirs(ARBEIT, mode=0o700, exist_ok=True)
 SR = 48000; DAUER = 84.0; N = int(SR * DAUER)
 rng = np.random.default_rng(11)
 note = lambda m: 440.0 * 2 ** ((m - 69) / 12)
@@ -90,7 +94,7 @@ for g in range(4):
 for i in range(3): lege(sfx, 59.4 + i * .2, pop(1300), .16)
 for z in (35.2, 37.85, 39.05):
     for d in (0, .17): lege(sfx, z + d, tipp(), .25)
-tipp_z = json.load(open('/tmp/film/tipp4.json'))[-1]['z'] + .3   # Senden
+tipp_z = json.load(open(f'{ARBEIT}/film/tipp4.json'))[-1]['z'] + .3   # Senden
 lege(sfx, tipp_z - .1, tipp(), .45); lege(sfx, 53.9, tipp(), .45)
 lege(sfx, tipp_z + .05, wusch(1.0, 500, 6000), .3)                 # Nachricht fliegt zum Gerät
 # Fernseher und Wasserkocher rauschen, ai-coustics zieht es weg
@@ -103,8 +107,8 @@ lege(sfx, 51.15, tief(summen, 600), .2)
 lege(sfx, 80.05, glocke(), .14); lege(sfx, 7.35, glocke(), .08)
 
 # ---------- Mischen ----------
-_, klicks = wavfile.read('/tmp/ton/klicks4.wav'); klicks = klicks.astype(float) / 32767
+_, klicks = wavfile.read(f'{ARBEIT}/ton/klicks4.wav'); klicks = klicks.astype(float) / 32767
 mix = musik / np.abs(musik).max() * .42 + sfx / np.abs(sfx).max() * .5 + klicks[:N] * .55
 mix = np.tanh(mix * 1.1) / np.tanh(1.1)
-wavfile.write('/tmp/ton/ton4.wav', SR, (mix / np.abs(mix).max() * .89 * 32767).astype(np.int16))
+wavfile.write(f'{ARBEIT}/ton/ton4.wav', SR, (mix / np.abs(mix).max() * .89 * 32767).astype(np.int16))
 print('ok', round(float(np.sqrt(np.mean(mix ** 2))), 3))

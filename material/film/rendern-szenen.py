@@ -2,6 +2,10 @@
 # Aufruf: python3 rendern-szenen.py plan.json   (Liste von {name, html, stuecke: [[a,b,tempo],...], halten, vorher})
 import asyncio, subprocess, sys, json, os
 from playwright.async_api import async_playwright
+import os as _os_arbeit
+# Privater Arbeitsordner im eigenen Home (nicht das gemeinsame /tmp, in das andere Nutzer schreiben könnten)
+ARBEIT = _os_arbeit.path.join(_os_arbeit.path.expanduser('~'), '.navia-film')
+_os_arbeit.makedirs(ARBEIT, mode=0o700, exist_ok=True)
 FPS = 30
 async def szene(pg, s):
     if s.get('vorher'): await pg.evaluate(s['vorher'])
@@ -11,7 +15,7 @@ async def szene(pg, s):
         d = (b - a) / r; n = int(round(d * FPS))
         zeiten += [a + (i / FPS) * r for i in range(n)]
     zeiten += [zeiten[-1]] * int(round(s.get('halten', 0) * FPS))
-    ziel = f"/tmp/v5/szenen/{s['name']}.mp4"; tmp = ziel.replace('.mp4', '.tmp.mp4')
+    ziel = f"{ARBEIT}/v5/szenen/{s['name']}.mp4"; tmp = ziel.replace('.mp4', '.tmp.mp4')
     ff = subprocess.Popen(['ffmpeg', '-v', 'error', '-y', '-f', 'image2pipe', '-framerate', str(FPS), '-c:v', 'mjpeg', '-i', '-',
                            '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '18', '-pix_fmt', 'yuv420p', '-r', str(FPS), tmp], stdin=subprocess.PIPE)
     for i, t in enumerate(zeiten):

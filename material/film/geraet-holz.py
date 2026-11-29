@@ -1,8 +1,12 @@
 # Gerät wie der echte Prototyp: große dunkle Holzplatte oben (Knopf bleibt), Lichtring am Rand, goldenes NAVIA unten im Stoff
 import numpy as np
 from PIL import Image, ImageFilter
+import os as _os_arbeit
+# Privater Arbeitsordner im eigenen Home (nicht das gemeinsame /tmp, in das andere Nutzer schreiben könnten)
+ARBEIT = _os_arbeit.path.join(_os_arbeit.path.expanduser('~'), '.navia-film')
+_os_arbeit.makedirs(ARBEIT, mode=0o700, exist_ok=True)
 rng = np.random.default_rng(3)
-im = np.array(Image.open('/tmp/film/a/geraet-creme.png').convert('RGBA')).astype(float)
+im = np.array(Image.open(f'{ARBEIT}/film/a/geraet-creme.png').convert('RGBA')).astype(float)
 H, W = im.shape[:2]; yy, xx = np.mgrid[0:H, 0:W].astype(float)
 
 # --- Holzplatte: Ellipse innerhalb des Lichtrings ---
@@ -32,7 +36,7 @@ mask = platte * (1 - knopf)
 im[..., :3] = im[..., :3] * (1 - mask[..., None]) + holz * mask[..., None]
 
 # --- Goldenes NAVIA im unteren Viertel des Stoffs, leicht um den Zylinder gebogen ---
-wm = Image.open('/tmp/film/a/navia-wortmarke-creme.png').convert('RGBA')
+wm = Image.open(f'{ARBEIT}/film/a/navia-wortmarke-creme.png').convert('RGBA')
 bw = 214; bh = round(wm.size[1] * bw / wm.size[0]); wm = np.array(wm.resize((bw, bh), Image.LANCZOS)).astype(float)
 alpha = wm[..., 3] / 255.0
 R = 300.0; mx, my = 289.0, 640.0
@@ -50,5 +54,5 @@ lum = im[..., :3].mean(axis=2, keepdims=True) / 255.0
 gold = gold * np.clip(0.78 + 0.45 * (lum - 0.72), 0.6, 1.1)        # Strickmuster scheint durch
 a = (out_a * 0.96)[..., None]
 im[..., :3] = im[..., :3] * (1 - a) + gold * a
-Image.fromarray(np.clip(im, 0, 255).astype(np.uint8)).save('/tmp/film/a/geraet-holz.png')
+Image.fromarray(np.clip(im, 0, 255).astype(np.uint8)).save(f'{ARBEIT}/film/a/geraet-holz.png')
 print('ok')

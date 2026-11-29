@@ -5,6 +5,10 @@
 import json, numpy as np
 from scipy.signal import butter, lfilter
 from scipy.io import wavfile
+import os as _os_arbeit
+# Privater Arbeitsordner im eigenen Home (nicht das gemeinsame /tmp, in das andere Nutzer schreiben könnten)
+ARBEIT = _os_arbeit.path.join(_os_arbeit.path.expanduser('~'), '.navia-film')
+_os_arbeit.makedirs(ARBEIT, mode=0o700, exist_ok=True)
 SR = 48000; DAUER = 84.0; N = int(SR * DAUER)
 rng = np.random.default_rng(21)
 note = lambda m: 440.0 * 2 ** ((m - 69) / 12)
@@ -134,7 +138,7 @@ for i, x in enumerate([190, 500, 810, 1120, 1430, 1740]): lege(sfx, 68.3 + (6.2 
 for g in range(4):
     for d, m in ((0, 62 + g * 2), (.12, 66 + g * 2)): lege(sfx, 57.3 + g * .35 + d, kalimba(m, 1.0), .11)
 # Tippen auf echte Knöpfe: Holz
-senden = json.load(open('/tmp/film/tipp4.json'))[-1]['z'] + .3
+senden = json.load(open(f'{ARBEIT}/film/tipp4.json'))[-1]['z'] + .3
 for z in (senden - .1, 53.9): lege(sfx, z, holz(), .3)
 lege(sfx, senden + .05, flattern(1.05), .14)                       # Nachricht flattert zum Gerät
 for z in (35.2, 37.85, 39.05): lege(sfx, z, uhr(), .2)               # echte Uhr beim Umspringen
@@ -150,8 +154,8 @@ lege(sfx, 7.35, kalimba(86), .1)
 for i, m in enumerate((74, 78, 81, 86)): lege(sfx, 80.05 + i * .12, kalimba(m, 2.2), .12)
 
 # ---------- Mischen ----------
-_, klicks = wavfile.read('/tmp/ton/klicks4.wav'); klicks = klicks.astype(float) / 32767
+_, klicks = wavfile.read(f'{ARBEIT}/ton/klicks4.wav'); klicks = klicks.astype(float) / 32767
 mix = musik / np.abs(musik).max() * .45 + sfx / np.abs(sfx).max() * .42 + klicks[:N] * .5
 mix = np.tanh(mix * 1.1) / np.tanh(1.1)
-wavfile.write('/tmp/ton/ton5.wav', SR, (mix / np.abs(mix).max() * .89 * 32767).astype(np.int16))
+wavfile.write(f'{ARBEIT}/ton/ton5.wav', SR, (mix / np.abs(mix).max() * .89 * 32767).astype(np.int16))
 print('ok')

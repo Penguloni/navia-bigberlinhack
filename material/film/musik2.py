@@ -1,6 +1,10 @@
 # Musik und Geräusche für die schnelle Fassung (120 Schläge pro Minute), komplett selbst erzeugt
 import numpy as np, wave
 from scipy.signal import lfilter, butter
+import os as _os_arbeit
+# Privater Arbeitsordner im eigenen Home (nicht das gemeinsame /tmp, in das andere Nutzer schreiben könnten)
+ARBEIT = _os_arbeit.path.join(_os_arbeit.path.expanduser('~'), '.navia-film')
+_os_arbeit.makedirs(ARBEIT, mode=0o700, exist_ok=True)
 SR = 48000; DAUER = 55.0; N = int(SR * DAUER)
 rng = np.random.default_rng(11)
 note = lambda m: 440.0 * 2 ** ((m - 69) / 12)
@@ -126,6 +130,6 @@ mix = musik * .6 + sfx * .85
 mix *= huelle(N, .05, 1.8)
 mix /= np.max(np.abs(mix)) / .9
 pcm = (np.clip(mix, -1, 1) * 32767).astype(np.int16)
-with wave.open('/tmp/ton/demo2-ton.wav', 'wb') as w:
+with wave.open(f'{ARBEIT}/ton/demo2-ton.wav', 'wb') as w:
     w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR); w.writeframes(pcm.tobytes())
 print('ok')

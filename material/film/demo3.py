@@ -1,14 +1,19 @@
 # Echte Produkt-Bildschirme (localhost:3333/demo) Schritt für Schritt aufnehmen, doppelt scharf (3840 x 2160)
 import asyncio, json, subprocess, time, os
 from playwright.async_api import async_playwright
+import os as _os_arbeit
+# Privater Arbeitsordner im eigenen Home (nicht das gemeinsame /tmp, in das andere Nutzer schreiben könnten)
+ARBEIT = _os_arbeit.path.join(_os_arbeit.path.expanduser('~'), '.navia-film')
+_os_arbeit.makedirs(ARBEIT, mode=0o700, exist_ok=True)
 REPO = '/home/claude/navia-bigberlinhack'
-exec(open('/tmp/screens/mach.py').read().split('async def bilder')[0])
+exec(open(f'{ARBEIT}/screens/mach.py').read().split('async def bilder')[0])
 profil['farbe'] = 'abendpflaume'; json.dump(profil, open(f'{REPO}/daten/profil.json', 'w'))
-OUT = '/tmp/film/d3'; os.makedirs(OUT, exist_ok=True)
+OUT = f'{ARBEIT}/film/d3'; os.makedirs(OUT, exist_ok=True)
 async def main():
     subprocess.run("pkill -f 'node server.js'", shell=True)
     json.dump(status('gut'), open(f'{REPO}/daten/status.json', 'w'))
-    srv = subprocess.Popen(['node', 'server.js'], cwd=REPO, env={**os.environ, 'LOKAL_OHNE_LOGIN': 'ja'}, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    # Server ohne Schlüssel starten: keine echten Dienste, keine echten Anrufe
+    srv = subprocess.Popen(['node', 'server.js'], cwd=REPO, env={'PATH': os.environ.get('PATH', ''), 'HOME': os.environ.get('HOME', ''), 'LOKAL_OHNE_LOGIN': 'ja', 'OHNE_SCHLUESSEL': 'ja'}, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     time.sleep(4)
     punkte = {}
     try:

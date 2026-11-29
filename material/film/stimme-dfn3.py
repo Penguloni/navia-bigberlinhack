@@ -3,7 +3,11 @@
 import numpy as np, onnxruntime as ort
 from libdf import DF, erb, erb_norm, unit_norm
 
-ORDNER = '/tmp/stimme/dfn3/tmp/export/'
+import os as _os_arbeit
+# Privater Arbeitsordner im eigenen Home (nicht das gemeinsame /tmp, in das andere Nutzer schreiben könnten)
+ARBEIT = _os_arbeit.path.join(_os_arbeit.path.expanduser('~'), '.navia-film')
+_os_arbeit.makedirs(ARBEIT, mode=0o700, exist_ok=True)
+ORDNER = f'{ARBEIT}/stimme/dfn3/tmp/export/'
 FFT, HOP, NB_ERB, NB_DF, ORDER, LOOK = 960, 480, 32, 96, 5, 2
 ALPHA = 0.99
 _s = {n: ort.InferenceSession(ORDNER + n + '.onnx', providers=['CPUExecutionProvider']) for n in ('enc', 'erb_dec', 'df_dec')}

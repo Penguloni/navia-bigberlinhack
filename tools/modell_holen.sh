@@ -2,8 +2,9 @@
 # Holt Navias trainiertes Sicherheitsmodell von distil labs, baut daraus ein Ollama-Modell
 # und misst es auf den zurückgehaltenen Testsätzen. Läuft im Codespace (Linux).
 # Aufruf: bash tools/modell_holen.sh
-set -e
+set -euo pipefail
 cd "$(dirname "$0")/.."
+ARBEIT="$(mktemp -d)"; chmod 700 "$ARBEIT"; trap 'rm -rf "$ARBEIT"' EXIT
 SLM=0a39653f-587b-49bf-8cb0-3e35bee0e0e9   # unser Training bei distil labs
 ORDNER="modell/$SLM"
 
@@ -14,15 +15,19 @@ echo "== 2. Modell herunterladen"
 mkdir -p "$ORDNER"
 [ -f "$ORDNER/model.tar" ] || distil slm download --destination "$ORDNER" "$SLM"
 ls -la "$ORDNER"
-for t in "$ORDNER"/*.tar "$ORDNER"/*.tar.gz; do [ -f "$t" ] && tar -xf "$t" -C "$ORDNER"; done
+# Entpacken ohne absolute Pfade und ohne "../" (tar entfernt sie), nichts außerhalb des Modellordners
+for t in "$ORDNER"/*.tar "$ORDNER"/*.tar.gz; do [ -f "$t" ] && tar --no-same-owner -xf "$t" -C "$ORDNER"; done
 find "$ORDNER" -maxdepth 3 | head -40
 
 echo "== 3. In GGUF umwandeln"
 [ -f modell/navia-sicherheit.gguf ] || bash tools/gguf_bauen.sh "$ORDNER"
+# Echtheit: Das Modell muss genau die Datei sein, deren Prüfsumme beim Bauen festgehalten wurde
+if [ -f modell/navia-sicherheit.gguf.sha256 ]; then sha256sum -c modell/navia-sicherheit.gguf.sha256 || { echo "Abbruch: Prüfsumme des Modells stimmt nicht"; exit 1; }; fi
 
 echo "== 4. Ollama einrichten"
-command -v ollama >/dev/null || curl -fsSL https://ollama.com/install.sh | sh
-pgrep -x ollama >/dev/null || (nohup ollama serve > /tmp/ollama.log 2>&1 &)
+# Ollama selbst installieren (ollama.com/download); wir führen kein Skript aus dem Netz direkt aus
+command -v ollama >/dev/null || { echo "Bitte zuerst Ollama installieren: https://ollama.com/download"; exit 1; }
+pgrep -x ollama >/dev/null || (nohup ollama serve > "$ARBEIT/ollama.log" 2>&1 &)
 sleep 3
 (cd modell && ollama create navia-sicherheit -f Modelfile)
 ollama list

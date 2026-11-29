@@ -5,13 +5,17 @@ from scipy.signal import butter, lfilter, fftconvolve
 from scipy.io import wavfile
 import pyloudnorm as pyln
 
+import os as _os_arbeit
+# Privater Arbeitsordner im eigenen Home (nicht das gemeinsame /tmp, in das andere Nutzer schreiben könnten)
+ARBEIT = _os_arbeit.path.join(_os_arbeit.path.expanduser('~'), '.navia-film')
+_os_arbeit.makedirs(ARBEIT, mode=0o700, exist_ok=True)
 SR = 48000
 rng = np.random.default_rng(5)
 REIHE = ['l01-kalt', 'l02-problem', 'm03-reveal', 'm04-fragt', 'm05-anna', 'l06-pille', 'm07-pille', 'l08-sturzA',
          'm09-hilfe', 'l10-sturzB', 'm11-anruf', 'm12-test', 'm13-technik', 'l14-montage', 'm15-ende']
 def bilder(n):
     out = subprocess.run(['ffprobe', '-v', 'error', '-select_streams', 'v', '-count_packets', '-show_entries', 'stream=nb_read_packets',
-                          '-of', 'csv=p=0', f'/tmp/v5/szenen/{n}.mp4'], capture_output=True, text=True).stdout
+                          '-of', 'csv=p=0', f'{ARBEIT}/v5/szenen/{n}.mp4'], capture_output=True, text=True).stdout
     return int(out.strip().split(',')[0])
 START, t = {}, 0.0
 for n in REIHE: START[n] = t; t += bilder(n) / 30
@@ -61,16 +65,16 @@ TEILE = [
     {'k': 1, 'von': 0.3, 'bis': 5.5}, {'k': 2, 'von': 0.75, 'bis': 3.06}, {'k': 3, 'von': 2.75, 'bis': 6.27}, {'k': 6, 'von': 0.2, 'bis': 3.97}]
 lokal = 0.0
 for teil in TEILE:
-    x = lies(f"/tmp/stimme/sauber{teil['k']}n.wav"); x = np.concatenate([x[234:], np.zeros(234)])
+    x = lies(f"{ARBEIT}/stimme/sauber{teil['k']}n.wav"); x = np.concatenate([x[234:], np.zeros(234)])
     st = rampe(x[int(teil['von'] * SR):int(teil['bis'] * SR)])
     lege(stimme, START['l02-problem'] + lokal, st); lokal += teil['bis'] - teil['von']
-x = lies('/tmp/stimme/sauber5n.wav'); x = np.concatenate([x[234:], np.zeros(234)])
+x = lies(f'{ARBEIT}/stimme/sauber5n.wav'); x = np.concatenate([x[234:], np.zeros(234)])
 lege(stimme, START['l06-pille'], rampe(x[int(2.0 * SR):int(5.55 * SR)]))
 
 # ---------- 2. Navias echte Stimme (Gradium, aus dem Tonvorrat) ----------
 messer = pyln.Meter(SR)
 def navia_satz(name, bis):
-    x = lies(f'/tmp/v5/navia/{name}.wav')[:int(bis * SR)]
+    x = lies(f'{ARBEIT}/v5/navia/{name}.wav')[:int(bis * SR)]
     x = pyln.normalize.loudness(x, messer.integrated_loudness(x), -18.5)
     return rampe(x, .005, .06)
 NAV = [('hallo', 1.85, START['m03-reveal'] + 0.5),
@@ -81,8 +85,9 @@ for name, bis, t0 in NAV: lege(navia, t0, navia_satz(name, bis), .95)
 
 # ---------- 3. Echtes Klavier aus Samples ----------
 SAMP = {}
-for p in glob.glob('/tmp/klang/npy/*.npy'):
-    m, v = os.path.basename(p)[:-4].split('_'); SAMP[(int(m), int(v))] = np.load(p)
+for p in glob.glob(f'{ARBEIT}/klang/npy/*.npy'):
+    if os.path.getsize(p) > 50 * 1024 * 1024: continue  # Schutz: keine riesigen Dateien laden
+    m, v = os.path.basename(p)[:-4].split('_'); SAMP[(int(m), int(v))] = np.load(p, allow_pickle=False)
 TOENE = sorted(set(m for m, v in SAMP))
 def klavier(m, vel=.5, dauer=2.0, los=.45):
     s = min(TOENE, key=lambda x: abs(x - m)); d = m - s
@@ -224,7 +229,7 @@ klein2 = saal(1.4)
 musik += spaet * .8 + np.stack([fftconvolve(spaet[:, c], klein2[:, c])[:N] for c in (0, 1)], 1) * .45
 
 # ---------- 5. Effekte (aus der Motion-Grafik übernommen, Zeiten umgerechnet) plus neue ----------
-exec(open('/tmp/ton/ton5.py').read().split('# Wischer')[0].split('# ---------- Effekte, bewusst nicht von der Stange ----------')[1]
+exec(open(_os_arbeit.path.join(_os_arbeit.path.dirname(_os_arbeit.path.abspath(__file__)), 'ton5.py')).read().split('# Wischer')[0].split('# ---------- Effekte, bewusst nicht von der Stange ----------')[1]
      , {**globals(), 'klavier': lambda m, dauer=2.4, hart=1.0: klavier(m - 12, .4, dauer * .4, dauer * .6).mean(1), 'note': note}, globals())
 HELLm = [[38, 57, 62, 66], [37, 57, 61, 64], [35, 54, 59, 62], [31, 55, 59, 62]]
 for z, ak in ((11.55, HELLm[3]), (22.75, HELLm[1]), (55.6, HELLm[0]), (67.55, HELLm[3])):
@@ -239,7 +244,7 @@ for z in (41.4, 52.15): lege(sfx, abbild(z), kalimba(81), .16); lege(sfx, abbild
 for i, x in enumerate([190, 500, 810, 1120, 1430, 1740]): lege(sfx, abbild(68.3 + (6.2 * (x - 190) / 1550) * .9), kalimba([74, 76, 78, 81, 83, 86][i]), .15)
 for g in range(4):
     for d, m in ((0, 62 + g * 2), (.12, 66 + g * 2)): lege(sfx, abbild(57.3 + g * .35 + d), kalimba(m, 1.0), .11)
-senden = json.load(open('/tmp/film/tipp4.json'))[-1]['z'] + .3
+senden = json.load(open(f'{ARBEIT}/film/tipp4.json'))[-1]['z'] + .3
 for z in (senden - .1, 53.9): lege(sfx, abbild(z), holz(), .3)
 lege(sfx, abbild(senden + .05), flattern(1.05), .14)
 for z in (35.2, 37.85, 39.05): lege(sfx, abbild(z), uhr(), .2)
@@ -249,7 +254,7 @@ lege(sfx, abbild(51.15), vibrieren(1.95, 51.15), .16)
 lege(sfx, abbild(7.5), kalimba(86), .1)
 for i, m in enumerate((74, 78, 81, 86)): lege(sfx, abbild(80.05 + i * .12), kalimba(m, 2.2), .12)
 # Tippgeräusche der App (klicks4) Stück für Stück umgerechnet
-_, kl = wavfile.read('/tmp/ton/klicks4.wav'); kl = kl.astype(float) / 32767
+_, kl = wavfile.read(f'{ARBEIT}/ton/klicks4.wav'); kl = kl.astype(float) / 32767
 if kl.ndim == 2: kl = kl.mean(1)
 for name, teile in MOTION.items():
     lokal = 0.0
@@ -285,7 +290,7 @@ def stoppuhr():
     s = np.zeros(int(.4 * SR)); c = klick(); s[:len(c)] += c; i = int(.131 * SR); s[i:i + len(c)] += c * .8; return s
 
 # Kalter Einstieg: echter Ton aus dem Clip (Schritte, Sturz), die Zeitlupe tief und langsam
-roh = lies('/tmp/v5/k4roh.wav'); roh = hoch(roh, 70)
+roh = lies(f'{ARBEIT}/v5/k4roh.wav'); roh = hoch(roh, 70)
 teil1 = roh[int(2.9 * SR):int(3.85 * SR)]
 teil2 = roh[int(3.85 * SR):int(4.35 * SR)]; teil2 = np.interp(np.arange(int(len(teil2) / .4)) * .4, np.arange(len(teil2)), teil2)
 lege(sfx, k0 + .3, rampe(teil1, .2, .01), 1.4); lege(sfx, k0 + 1.25, rampe(tief(teil2, 3000), .01, .05), 1.8)
@@ -307,7 +312,7 @@ lege(sfx, START['l10-sturzB'] + 1.74, stoppuhr(), .35, .2)
 for i in range(6): lege(sfx, m0 + i * .4, holz(), .14, (i % 2 - .5) * .6)
 
 # ---------- 6. Fernseher im Nebenraum (aus rückwärts gespielter Sprache) ----------
-quellen = [lies(f'/tmp/stimme/roh{k}.wav') for k in (2, 3, 5)] + [lies(f'/tmp/v5/navia/{n}.wav') for n in ('notruf', 'erinnerung')]
+quellen = [lies(f'{ARBEIT}/stimme/roh{k}.wav') for k in (2, 3, 5)] + [lies(f'{ARBEIT}/v5/navia/{n}.wav') for n in ('notruf', 'erinnerung')]
 tv = np.concatenate([q[::-1] for q in quellen] * 2)
 tv = band(tv, 280, 3400); tv = tv / (np.abs(tv).max() + 1e-9)
 klein = saal(.6, .01); tv = np.stack([fftconvolve(tv, klein[:, c])[:len(tv)] for c in (0, 1)], 1) * .7 + np.stack([tv, tv], 1) * .3
@@ -331,11 +336,11 @@ musik_n = musik / (np.abs(musik).max() + 1e-9); sfx_n = sfx / (np.abs(sfx).max()
 import os as _os
 G = dict(stimme=float(_os.environ.get('G_STIMME', .6)), navia=float(_os.environ.get('G_NAVIA', .72)), musik=float(_os.environ.get('G_MUSIK', .8)), sfx=float(_os.environ.get('G_SFX', .75)), atmo=float(_os.environ.get('G_ATMO', 1.4)))
 spuren = dict(stimme=stimme * G['stimme'] + navia * G['navia'], musik=musik_n * G['musik'] * (1 - .7 * duck)[:, None], sfx=sfx_n * G['sfx'] * (1 - .25 * duck)[:, None], atmo=atmo * G['atmo'])
-if _os.environ.get('STEMS'): np.savez('/tmp/v5/stems.npz', **{k: v[:int(DAUER * SR)].astype(np.float32) for k, v in spuren.items()})
+if _os.environ.get('STEMS'): np.savez(f'{ARBEIT}/v5/stems.npz', **{k: v[:int(DAUER * SR)].astype(np.float32) for k, v in spuren.items()})
 mix = sum(spuren.values())
 mix = mix[:int(DAUER * SR)]
 # Ausblenden am Ende
 n = int(1.2 * SR); mix[-n:] *= np.linspace(1, 0, n)[:, None] ** 1.5
 mix = np.tanh(mix * 1.05) / np.tanh(1.05)
-wavfile.write('/tmp/v5/ton-v5.wav', SR, (mix / np.abs(mix).max() * .9 * 32767).astype(np.int16))
+wavfile.write(f'{ARBEIT}/v5/ton-v5.wav', SR, (mix / np.abs(mix).max() * .9 * 32767).astype(np.int16))
 print('ok', round(len(mix) / SR, 2))

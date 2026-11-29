@@ -135,7 +135,7 @@ const liveSitzungen = new Map(); // id -> laufende Live-Erkennung bei Gradium
 const tonSitzungen = new Map(); // id -> Stimme als Strom (Gradium), wartet aufs Abholen durch das Gerät
 
 // Eigene Stimme aus der Stimmen-Probe (/stimmen): bleibt auch nach "Demo neu" erhalten
-const STIMME_DATEI = path.join(__dirname, 'daten', 'stimme-wahl.json');
+const STIMME_DATEI = path.join(__dirname, S.datenOrdner, 'stimme-wahl.json');
 let stimmeEigen = {};
 try { stimmeEigen = JSON.parse(fs.readFileSync(STIMME_DATEI, 'utf8')) || {}; } catch { stimmeEigen = {}; }
 function stimmeFuerGeraet(lang) {
@@ -456,7 +456,7 @@ setInterval(() => { tablettePruefen(); }, 30000);
 // Gemini ruft dafür das Werkzeug "erinnerung" auf. Gespeichert wird nur auf dem Gerät (daten/termine.json),
 // nie bei der Familie, und gelöscht, sobald Navia die Erinnerung gesagt hat.
 // ---------------------------------------------------------------
-const TERMINE_DATEI = path.join(S.wurzel, 'daten', 'termine.json');
+const TERMINE_DATEI = path.join(S.wurzel, S.datenOrdner, 'termine.json'); // Oma-Test: eigener Ordner, nie die Daten des normalen Profils
 function ladeTermine() { try { return JSON.parse(fs.readFileSync(TERMINE_DATEI, 'utf8')); } catch { return []; } }
 function speichereTermine(liste) {
   try { fs.mkdirSync(path.dirname(TERMINE_DATEI), { recursive: true }); fs.writeFileSync(TERMINE_DATEI, JSON.stringify(liste, null, 1)); } catch { /* egal */ }
@@ -528,12 +528,12 @@ async function verarbeiteSatz(text, geraetSprache = null) {
   const n = namen();
   tempoWunsch(text);
 
-  // Schneller: Die Stimme wird schon jetzt verbunden, und Gemini fängt schon an,
-  // während das lokale Sicherheitsmodell noch prüft. Ist es ein Notfall oder geht es um die Tablette,
-  // wird die Gemini-Antwort einfach nicht benutzt.
+  // Schneller: Die Stimme wird schon jetzt verbunden. Gemini bekommt den Satz aber erst, wenn das lokale
+  // Sicherheitsmodell (etwa 130 ms) sagt, dass es kein Notfall ist: Notfälle und Verdachtsfälle gehen nie in die Cloud.
   const stimme = oeffneStimme(lang);
   let sicherheitFertig = null;
-  const geminiLauf = (async () => {
+  let geminiLauf = null;
+  const starteGemini = () => geminiLauf || (geminiLauf = (async () => {
     try {
       const ergebnis = await gemini.antworte({
         verlauf, text, profil: speicher.holeProfil(), status: speicher.holeStatus(), sprache: lang,
@@ -545,7 +545,7 @@ async function verarbeiteSatz(text, geraetSprache = null) {
     } catch (fehler) {
       return { fehler };
     }
-  })();
+  })());
 
   // 1. Sicherheitsmodell, lokal auf dem Gerät (kein Internet nötig)
   const erkannt = await absicht.erkenneAbsicht(text);
@@ -555,6 +555,12 @@ async function verarbeiteSatz(text, geraetSprache = null) {
   if (erkannt.label !== 'NOTFALL' && (wunsch === 'notfall' || wunsch === 'notfall112')) {
     erkannt.label = 'NOTFALL';
     erkannt.quelle = 'Bitte um Hilfe';
+  }
+  // Symptome ohne ausdrücklichen Hilferuf ("mir ist schwindlig, ich sehe doppelt"): als Verdacht behandeln.
+  // Mit zweiter Sicherung fragt Navia dann einmal nach, statt einfach weiterzuplaudern.
+  if (erkannt.label !== 'NOTFALL' && !rueckfrage && sprache.symptomVerdacht(text)) {
+    erkannt.label = 'NOTFALL';
+    erkannt.quelle = 'Symptom';
   }
   sicherheitFertig = erkannt.label;
   sende('demo', 'absicht', { label: erkannt.label, quelle: erkannt.quelle, ms: erkannt.ms });
@@ -614,7 +620,7 @@ async function verarbeiteSatz(text, geraetSprache = null) {
     });
     statusVerteilen();
     // Einfühlsam nachfragen (Gemini, läuft schon seit oben). Offline oder bei Fehler: fester Satz.
-    const { ergebnis } = await geminiLauf;
+    const { ergebnis } = await starteGemini();
     if (ergebnis && ergebnis.text && !/\d\s*(mg|milligram|tablets?|pills?|Tabletten?)/i.test(ergebnis.text)) {
       antwort = ergebnis.text;
       herkunft = 'gemini';
@@ -623,7 +629,7 @@ async function verarbeiteSatz(text, geraetSprache = null) {
     }
   } else {
     // 2. Normales Gespräch: Gemini in der Cloud (mit Tavily-Suche), läuft schon seit oben
-    const { ergebnis, fehler } = await geminiLauf;
+    const { ergebnis, fehler } = await starteGemini();
     if (ergebnis) {
       antwort = ergebnis.text || sprache.satz('fehler', lang, n);
       herkunft = 'gemini';
@@ -664,10 +670,15 @@ function neueSitzung() {
   return token;
 }
 
+// Wert eines Kekses aus der Anfrage ('' wenn nicht da)
+function keksWert(anfrage, name) {
+  const keks = String(anfrage.headers.cookie || '').split(';').map((k) => k.trim()).find((k) => k.startsWith(name + '='));
+  return keks ? keks.slice(name.length + 1) : '';
+}
+
 function hatSitzung(anfrage) {
-  const keks = String(anfrage.headers.cookie || '').split(';').map((k) => k.trim()).find((k) => k.startsWith('navia_sitzung='));
-  if (!keks) return false;
-  const token = keks.slice('navia_sitzung='.length);
+  const token = keksWert(anfrage, 'navia_sitzung');
+  if (!token) return false;
   const ablauf = sitzungen.get(token);
   if (!ablauf || ablauf < Date.now()) { sitzungen.delete(token); return false; }
   return true;
@@ -704,6 +715,16 @@ function hatGast(anfrage) {
   if (!keks) return false;
   const a = Buffer.from(keks.slice('navia_gast='.length)), b = Buffer.from(GAST.token);
   return a.length === b.length && crypto.timingSafeEqual(a, b);
+}
+
+// Andere Geräte im WLAN (HOST=0.0.0.0, kein Tunnel): nur die Familien-App mit Login.
+// Gerät, Demo, Prüfstand, Live-Daten und Test-Routen gibt es nur auf diesem Rechner.
+const LAN_GET = new Set(['/app', '/app.webmanifest', '/api/status', '/api/info', '/api/login/ich']);
+const LAN_POST = new Set(['/api/login/start', '/api/login/pruefen', '/api/login/lokal']);
+function lanDarf(methode, weg) {
+  if (weg.startsWith('/api/familie/')) return true; // dort prüft der Server die Sitzung
+  if (methode === 'GET') return LAN_GET.has(weg) || /^\/(css|js|img|fonts)\/[\w./-]+$/.test(weg) || weg === '/favicon.ico';
+  return methode === 'POST' && LAN_POST.has(weg);
 }
 
 // Was darf jemand von außen? Nur die Navia-Seite selbst, nie die Familien-App, die Demo oder den Prüfstand.
@@ -888,6 +909,8 @@ async function route(anfrage, antwort) {
       return antwort.end();
     }
     if (!hatGast(anfrage) || !gastDarf(methode, weg)) return gastSeite(antwort, 403, 'Bitte öffne den Link, den du von Lean bekommen hast.');
+  } else if (!vonDiesemRechner(anfrage) && !lanDarf(methode, weg)) {
+    return json(antwort, 403, { fehler: 'Only available on the Navia device itself.' });
   }
 
   // Seiten
@@ -1118,25 +1141,28 @@ async function route(anfrage, antwort) {
   if (methode === 'POST' && weg === '/api/login/start') {
     const { telefon } = await leseJson(anfrage);
     if (!S.familieTelefon) return json(antwort, 400, { fehler: 'ANNA_TELEFON is not set in schluessel.txt' });
-    // Nur die hinterlegte Nummer bekommt einen Code
-    if (vonage.normalisiereNummer(telefon) !== vonage.normalisiereNummer(S.familieTelefon)) {
-      return json(antwort, 403, { fehler: 'This number is not registered with Navia.' });
-    }
+    // Zuerst die Bremse, für jede Nummer: höchstens 3 Versuche in 10 Minuten (gegen SMS-Pumping und Raten)
     const jetzt = Date.now();
     while (loginVersuche.length && loginVersuche[0] < jetzt - 10 * 60000) loginVersuche.shift();
     if (loginVersuche.length >= 3) return json(antwort, 429, { fehler: 'Too many attempts. Please try again in 10 minutes.' });
     loginVersuche.push(jetzt);
+    // Immer dieselbe Antwort, egal ob die Nummer stimmt: so verrät die Seite nicht, welche Nummer hinterlegt ist
+    const kennung = crypto.randomBytes(18).toString('base64url');
+    const keks = { 'Set-Cookie': `navia_anmeldung=${kennung}; HttpOnly; SameSite=Strict; Path=/api/login; Max-Age=300` };
+    const gleich = { ok: true, an: verdeckt(telefon) };
+    if (vonage.normalisiereNummer(telefon) !== vonage.normalisiereNummer(S.familieTelefon)) return json(antwort, 200, gleich, keks);
 
     if (!vonage.eingerichtet()) {
-      // Demo ohne Vonage: Code wird als simulierte SMS im Handy angezeigt
+      // Demo ohne Vonage: simulierte SMS, aber nur auf diesem Rechner (sonst könnte sich jeder im WLAN anmelden)
+      if (!vonDiesemRechner(anfrage)) return json(antwort, 503, { fehler: 'SMS login is not set up on this Navia.' });
       const code = String(crypto.randomInt(100000, 1000000));
-      offeneAnfrage = { code, ablauf: jetzt + 5 * 60000, fehlversuche: 0 };
-      return json(antwort, 200, { ok: true, an: verdeckt(S.familieTelefon), demoSms: code });
+      offeneAnfrage = { code, kennung, ablauf: jetzt + 5 * 60000, fehlversuche: 0 };
+      return json(antwort, 200, { ...gleich, demoSms: code }, keks);
     }
     try {
       const id = await vonage.starteVerifizierung(S.familieTelefon);
-      offeneAnfrage = { id, ablauf: jetzt + 5 * 60000, fehlversuche: 0 };
-      return json(antwort, 200, { ok: true, an: verdeckt(S.familieTelefon) });
+      offeneAnfrage = { id, kennung, ablauf: jetzt + 5 * 60000, fehlversuche: 0 };
+      return json(antwort, 200, gleich, keks);
     } catch (fehler) {
       console.log('Login:', fehler.message);
       return json(antwort, 502, { fehler: 'The SMS could not be sent.' });
@@ -1147,6 +1173,9 @@ async function route(anfrage, antwort) {
     const { code } = await leseJson(anfrage);
     const c = String(code || '').trim();
     if (!offeneAnfrage || offeneAnfrage.ablauf < Date.now()) return json(antwort, 400, { fehler: 'The code has expired. Please request a new one.' });
+    // Nur wer den Code angefordert hat (Keks aus /api/login/start), darf raten. Fremde können die Anfrage so nicht verbrauchen.
+    const mitgebracht = Buffer.from(keksWert(anfrage, 'navia_anmeldung')), erwartet = Buffer.from(offeneAnfrage.kennung || '');
+    if (mitgebracht.length !== erwartet.length || !crypto.timingSafeEqual(mitgebracht, erwartet)) return json(antwort, 400, { fehler: 'Please request a new code on this phone.' });
     if (!/^\d{4,10}$/.test(c)) return json(antwort, 400, { fehler: 'Please enter the digits only.' });
     try {
       const richtig = offeneAnfrage.code
@@ -1158,7 +1187,7 @@ async function route(anfrage, antwort) {
         return json(antwort, 401, { fehler: 'That code is not right.' });
       }
       offeneAnfrage = null;
-      return json(antwort, 200, { ok: true }, { 'Set-Cookie': sitzungsKeks(neueSitzung()) });
+      return json(antwort, 200, { ok: true }, { 'Set-Cookie': [sitzungsKeks(neueSitzung()), 'navia_anmeldung=; HttpOnly; SameSite=Strict; Path=/api/login; Max-Age=0'] });
     } catch (fehler) {
       console.log('Login prüfen:', fehler.message);
       return json(antwort, 502, { fehler: 'Cannot check the code right now.' });
@@ -1267,6 +1296,7 @@ async function route(anfrage, antwort) {
       return json(antwort, 200, { ok: true });
     }
     if (methode === 'POST' && weg === '/api/familie/abmelden') {
+      sitzungen.delete(keksWert(anfrage, 'navia_sitzung'));
       return json(antwort, 200, { ok: true }, { 'Set-Cookie': 'navia_sitzung=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0' });
     }
   }

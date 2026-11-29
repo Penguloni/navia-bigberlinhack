@@ -3,6 +3,10 @@
 import json
 
 # Neuer Sprechertext (Englisch, für die Jury). Startzeit in Sekunden im fertigen Film.
+import os as _os_arbeit
+# Privater Arbeitsordner im eigenen Home (nicht das gemeinsame /tmp, in das andere Nutzer schreiben könnten)
+ARBEIT = _os_arbeit.path.join(_os_arbeit.path.expanduser('~'), '.navia-film')
+_os_arbeit.makedirs(ARBEIT, mode=0o700, exist_ok=True)
 TEXT = [
     (24.70, "Not another check-in call. Navia doesn't hang up."),
     (27.53, "Six colours, knitted to feel at home in any living room."),
@@ -59,5 +63,5 @@ for nr, (start, text) in enumerate(TEXT, 1):
     zeilen.append(f'Dialogue: 0,{ass_zeit(start - vorlauf)},{ass_zeit(ende + .5)},Zeile,,0,0,0,,{{\\fad(120,150)}}{nr}  ' + ''.join(teile).rstrip())
     print(nr, ass_zeit(start), ass_zeit(ende), text)
 zeilen.append(f'Dialogue: 0,{ass_zeit(.3)},{ass_zeit(22.0)},Info,,0,0,0,,{{\\fad(200,300)}}Sprechhilfe für Elina: Kopfhörer auf, Sprachmemo starten, Video starten.\\NSprich jede Zeile, sobald die Wörter hell werden. Ab 0:24 geht es los.')
-open('/tmp/v7/sprechhilfe.ass', 'w').write(kopf + '\n'.join(zeilen) + '\n')
-json.dump(plan, open('/tmp/v7/plan-elina.json', 'w'), indent=1)
+open(f'{ARBEIT}/v7/sprechhilfe.ass', 'w').write(kopf + '\n'.join(zeilen) + '\n')
+json.dump(plan, open(f'{ARBEIT}/v7/plan-elina.json', 'w'), indent=1)

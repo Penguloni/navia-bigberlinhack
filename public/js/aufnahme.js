@@ -22,15 +22,21 @@ window.Aufnahme = (function () {
 
   const zuhoerer = new Set(); // bekommen jedes 20-ms-Stück (Aufnahme, Unterbrechen)
 
+  // Zwei Aufrufe gleichzeitig dürfen nicht zwei Mikrofone öffnen (das erste bliebe sonst unbemerkt an)
+  let oeffnet = null;
   async function oeffne() {
     if (strom) return;
-    strom = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
-    ctx = new AudioContext();
-    await ctx.audioWorklet.addModule('/js/pcm-worklet.js');
-    quelle = ctx.createMediaStreamSource(strom);
-    knoten = new AudioWorkletNode(ctx, 'pcm-sammler');
-    knoten.port.onmessage = (e) => stueck(e.data.pcm, e.data.pegel);
-    quelle.connect(knoten);
+    if (oeffnet) return oeffnet;
+    oeffnet = (async () => {
+      strom = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+      ctx = new AudioContext();
+      await ctx.audioWorklet.addModule('/js/pcm-worklet.js');
+      quelle = ctx.createMediaStreamSource(strom);
+      knoten = new AudioWorkletNode(ctx, 'pcm-sammler');
+      knoten.port.onmessage = (e) => stueck(e.data.pcm, e.data.pegel);
+      quelle.connect(knoten);
+    })();
+    try { await oeffnet; } finally { oeffnet = null; }
   }
 
   function schliesse() {

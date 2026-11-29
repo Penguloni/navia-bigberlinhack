@@ -2,7 +2,11 @@
 # Zeiten kommen aus vo-zeiten.json (Beginn, Ende und Atempausen jeder Zeile, gemessen im fertigen Ton)
 import json
 
-ZEITEN = {int(k): v for k, v in json.load(open('/tmp/v5/vo-zeiten.json')).items()}
+import os as _os_arbeit
+# Privater Arbeitsordner im eigenen Home (nicht das gemeinsame /tmp, in das andere Nutzer schreiben könnten)
+ARBEIT = _os_arbeit.path.join(_os_arbeit.path.expanduser('~'), '.navia-film')
+_os_arbeit.makedirs(ARBEIT, mode=0o700, exist_ok=True)
+ZEITEN = {int(k): v for k, v in json.load(open(f'{ARBEIT}/v5/vo-zeiten.json')).items()}
 
 # Zeilen: "|" = Atempause (muss zur gemessenen Pause passen), "/" = neuer Untertitel-Block.
 # Wort "131=a hundred and thirty-one" heißt: angezeigt wird 131, gesprochen (Gewicht) der lange Text.
@@ -42,7 +46,7 @@ REIHE = ['l-echt', 'n02-reveal', 'n03-farben', 'n04-einrichten', 'n05-sprechen',
          'n10-notfall', 'n11-alarm', 'n115-modell', 'n12-test', 'n13-technik', 'n14-outro', 'n15-ende']
 def bilder(n):
     out = subprocess.run(['ffprobe', '-v', 'error', '-select_streams', 'v', '-count_packets', '-show_entries', 'stream=nb_read_packets',
-                          '-of', 'csv=p=0', f'/tmp/v5/szenen/{n}.mp4'], capture_output=True, text=True).stdout
+                          '-of', 'csv=p=0', f'{ARBEIT}/v5/szenen/{n}.mp4'], capture_output=True, text=True).stdout
     return int(out.strip().split(',')[0])
 START, _t = {}, 0.0
 for _n in REIHE: START[_n] = _t; _t += bilder(_n) / 30
@@ -127,4 +131,4 @@ for n, text in ZEILEN.items():
         zeilen_out.append(f'Dialogue: 0,{ass_zeit(anfang)},{ass_zeit(ende)},{stil},,0,0,0,,{effekt}{"".join(teile)}')
         print(n, bi, ass_zeit(anfang), ass_zeit(ende), szene, x, ' '.join(w[0] for w in blk))
 
-open('/tmp/v5/untertitel-v8.ass', 'w').write(kopf + '\n'.join(zeilen_out) + '\n')
+open(f'{ARBEIT}/v5/untertitel-v8.ass', 'w').write(kopf + '\n'.join(zeilen_out) + '\n')

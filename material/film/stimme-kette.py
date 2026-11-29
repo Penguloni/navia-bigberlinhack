@@ -1,6 +1,10 @@
 # Elinas Stimme säubern: Hall weg (WPE), Rauschen weg (DeepFilterNet3), dann EQ, De-Esser, Kompressor, Lautheit
 import sys, subprocess, numpy as np
-sys.path.insert(0, '/tmp/stimme')
+import os as _os_arbeit
+# Privater Arbeitsordner im eigenen Home (nicht das gemeinsame /tmp, in das andere Nutzer schreiben könnten)
+ARBEIT = _os_arbeit.path.join(_os_arbeit.path.expanduser('~'), '.navia-film')
+_os_arbeit.makedirs(ARBEIT, mode=0o700, exist_ok=True)
+sys.path.insert(0, f'{ARBEIT}/stimme')
 from scipy.io import wavfile
 from nara_wpe.wpe import wpe
 from nara_wpe.utils import stft, istft
@@ -35,11 +39,11 @@ def saeubern(x, wpe_an=True, grenze_db=None, eq=True):
     if wpe_an: x = enthallen(x)
     y, _ = entrauschen(x, grenze_db=grenze_db)
     if not eq: return y
-    schreib('/tmp/stimme/_z.wav', y)
-    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', '/tmp/stimme/_z.wav', '-af', EQ, '-ar', '48000', '/tmp/stimme/_e.wav'], check=True)
-    return lies('/tmp/stimme/_e.wav')
+    schreib(f'{ARBEIT}/stimme/_z.wav', y)
+    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', f'{ARBEIT}/stimme/_z.wav', '-af', EQ, '-ar', '48000', f'{ARBEIT}/stimme/_e.wav'], check=True)
+    return lies(f'{ARBEIT}/stimme/_e.wav')
 
 if __name__ == '__main__':
     for k in sys.argv[1:]:
-        schreib(f'/tmp/stimme/sauber{k}.wav', saeubern(lies(f'/tmp/stimme/roh{k}.wav')))
+        schreib(f'{ARBEIT}/stimme/sauber{k}.wav', saeubern(lies(f'{ARBEIT}/stimme/roh{k}.wav')))
         print('fertig', k)
