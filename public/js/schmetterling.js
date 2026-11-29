@@ -78,3 +78,69 @@ export function spiele(svg, { dauer = 1700, farbe } = {}) {
     requestAnimationFrame(bild);
   });
 }
+
+// ---------- Ladezeichen für die App ----------
+// Die Blätter öffnen sich nacheinander im Uhrzeigersinn, dann dreht sich der Schmetterling im Kreis,
+// solange die App lädt. Ein heller Schimmer läuft dabei von Blatt zu Blatt (wie bei einem Ladekreis).
+// fertig() lässt die Drehung weich auslaufen, der Schmetterling steht genau aufrecht und federt kurz nach.
+export function ladeKreis(svg, { farbe } = {}) {
+  svg.replaceChildren();
+  zeichne(svg, farbe);
+  const pfade = [...svg.querySelectorAll('path')];
+  // Reihenfolge: das Blatt oben links zuerst, dann im Uhrzeigersinn
+  const blaetter = BLAETTER.map((b, i) => ({ i, weg: (b.winkel - ANKER + 360) % 360 }))
+    .sort((a, b) => a.weg - b.weg).map((b, k) => ({ ...b, k }));
+  const ruhig = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const RUNDE = 1050;              // ms für eine Umdrehung beim Laden
+  const OMEGA = 360 / RUNDE;       // Grad pro ms
+  let start = performance.now(), zuletzt = start, winkel = 0, ende = null, fertigMelden = null;
+
+  function zeichneBild(t, gruppe, schleife, setzen) {
+    const atmen = 1 + 0.018 * Math.sin(t / 700 * Math.PI) * schleife;
+    const feder = Math.sin(setzen * Math.PI) * (1 - setzen);
+    blaetter.forEach(({ i, weg, k }) => {
+      const auf = sanft(abschnitt(t, 110 * k, 110 * k + 560));          // dieses Blatt öffnet sich
+      const eigen = -weg * (1 - raus(auf));                              // fächert aus dem Anker heraus
+      const g = (0.55 + 0.45 * raus(auf)) * (0.86 + 0.14 * sanft(abschnitt(t, 0, 700))) * atmen * (1 + 0.04 * feder);
+      // Schimmer: das "vorderste" Blatt ist ganz kräftig, die folgenden etwas blasser
+      const lauf = ((t / RUNDE - k / 4) % 1 + 1) % 1;
+      const schimmer = 1 - schleife * 0.45 * (1 - Math.pow(1 - lauf, 2));
+      const p = pfade[i];
+      p.setAttribute('transform', `rotate(${(gruppe + eigen).toFixed(2)} 100 100) translate(100 100) scale(${g.toFixed(4)}) translate(-100 -100)`);
+      p.setAttribute('opacity', (sanft(Math.min(1, auf * 2.5)) * schimmer).toFixed(3));
+      p.setAttribute('stroke-width', (STRICH * (0.62 + 0.38 * Math.max(setzen > 0 ? 1 : 0, sanft(abschnitt(t, 200, 900)) * 0.4)) / g).toFixed(3));
+    });
+  }
+
+  function bild(jetzt) {
+    const t = jetzt - start, dt = Math.min(50, jetzt - zuletzt); zuletzt = jetzt;
+    if (!ende) {
+      // Anlaufen und gleichmäßig drehen
+      winkel += OMEGA * sanft(abschnitt(t, 250, 1000)) * dt;
+      zeichneBild(t, winkel, sanft(abschnitt(t, 700, 1300)), 0);
+      requestAnimationFrame(bild); return;
+    }
+    // Auslaufen: weiche Kurve (Hermite) vom aktuellen Winkel mit aktueller Geschwindigkeit bis genau aufrecht
+    const s = klemme((jetzt - ende.ab) / ende.dauer);
+    const h = s * s * (3 - 2 * s), h10 = s * s * s - 2 * s * s + s;
+    const w = ende.von * (1 - h) + ende.bis * h + h10 * ende.dauer * ende.v;
+    const nach = klemme((jetzt - ende.ab - ende.dauer) / 420);
+    zeichneBild(t, s < 1 ? w : ende.bis, ende.schleife * (1 - sanft(s)), nach);
+    if (nach < 1) requestAnimationFrame(bild); else setTimeout(fertigMelden, 160);
+  }
+
+  if (ruhig) { stelle(pfade, 1); return { fertig: () => Promise.resolve() }; }
+  requestAnimationFrame(bild);
+  return {
+    fertig() {
+      return new Promise((weiter) => {
+        const jetzt = performance.now(), t = jetzt - start;
+        const v = OMEGA * sanft(abschnitt(t, 250, 1000));
+        const bis = Math.ceil((winkel + 150) / 360) * 360;
+        const dauer = Math.min(1400, Math.max(700, 1.6 * (bis - winkel) / Math.max(v, 0.05)));
+        fertigMelden = weiter;
+        ende = { ab: jetzt, von: winkel, bis, v, dauer, schleife: sanft(abschnitt(t, 700, 1300)) };
+      });
+    },
+  };
+}

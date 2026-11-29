@@ -3,6 +3,7 @@
 // Navia steht als Foto der gestrickten Navia in der Farbe, die die Familie gekauft hat (wie ein Auto in der BMW-App).
 
 import { zeigeAnruf } from '/js/anruf.js';
+import { ladeKreis } from '/js/schmetterling.js';
 
 const $ = (id) => document.getElementById(id);
 const { t, lang, uhr, FARBEN } = window.Navia;
@@ -971,27 +972,31 @@ function starte() {
   };
 }
 
-// ---------- Startbild: Schmetterling öffnet sich, dann geht der Vorhang auf ----------
-// Ladebildschirm: Elinas Schmetterling-Video als bewegtes Bild.
-// Das Bild wird jedes Mal frisch geladen, damit die Animation von vorne beginnt.
-// Sie ist Elinas Video Bild für Bild nachgebaut (60 statt 19 Bilder pro Sekunde, 1,8-mal langsamer): erst leer, dann wächst das erste Blatt, gut 2 Sekunden plus kurzes Stehenbleiben.
-const startbild = new Promise((weiter) => {
-  const bild = $('falter');
-  bild.onload = () => setTimeout(weiter, 3000);
-  bild.onerror = () => weiter();
-  bild.src = '/img/ladeanimation.webp?' + Date.now();
-  setTimeout(weiter, 5000); // Sicherheitsnetz
-});
+// ---------- Startbild: Navias Blätter öffnen sich und drehen sich als Ladezeichen, bis die App bereit ist ----------
+// Statt des alten Bildes zeichnen wir den Schmetterling als SVG (schmetterling.js). Die Größe kommt weiter aus app.css (.falter).
+const falterSvg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+falterSvg.setAttribute('class', 'falter');
+falterSvg.id = 'falter';
+falterSvg.setAttribute('aria-label', 'Navia');
+falterSvg.style.transform = 'none'; // die Verschiebung in app.css galt dem alten Bild, das SVG ist schon mittig
+$('falter').replaceWith(falterSvg);
+const lader = ladeKreis(falterSvg);
+const mindestens = new Promise((weiter) => setTimeout(weiter, 1500)); // die Blätter sollen sich einmal sichtbar öffnen
+async function startbildFertig() {
+  await Promise.all([mindestens, document.fonts ? document.fonts.ready : null]);
+  await lader.fertig();
+}
 
 function vorhangAuf() {
+  $('falter').style.transform = 'translateY(-9%) scale(.7)';
   $('vorhang').classList.add('weg');
 }
 
-fetch('/api/login/ich').then((a) => a.json()).then(async (ich) => {
-  await startbild;
+fetch('/api/login/ich', { signal: AbortSignal.timeout(8000) }).then((a) => a.json()).then(async (ich) => {
+  await startbildFertig();
   if (ich.angemeldet) return starte();
   // Pitch-Laptop: ohne SMS direkt öffnen, wenn so eingestellt
   if (ich.lokal) { try { await post('/api/login/lokal'); return starte(); } catch { /* weiter zum Login */ } }
   zeige('login');
   vorhangAuf();
-}).catch(async () => { await startbild; zeige('login'); vorhangAuf(); });
+}).catch(async () => { await startbildFertig(); zeige('login'); vorhangAuf(); });
