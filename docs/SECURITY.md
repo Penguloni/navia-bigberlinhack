@@ -29,4 +29,22 @@ Navia runs in the home of an older person and talks to her family. A mistake her
 
 ## Aikido scan
 
-Screenshot of the report (number and categories of issues) and what we fixed: *to be added on 29 November before submission.*
+Scan of `Penguloni/navia-bigberlinhack` with Aikido Security on 29 November 2026, then fixed and scanned again the same morning.
+
+**First scan: 9 findings** (7 open, 2 auto-ignored by Aikido as false positives)
+
+| Category | Severity | Where | What we did |
+|---|---|---|---|
+| SQL injection (string-built query) | High | `lib/clickhouse.js` | Values only as ClickHouse query parameters (`param_person`), never in the SQL text |
+| XSS via `innerHTML` / `insertAdjacentHTML` | High | family app, pitch deck, live demo | No HTML sinks left: SVG icons via `DOMParser`, server data only as `textContent` |
+| XSS via URL parameter | High | `pitch/deck/deck.js` | Live-demo address from the URL only if it is http(s) on this machine |
+| File inclusion (path from request) | High | `server.js`, `pitch/deck/server.js` | Static files only from a list built at start; the read path never comes from the request |
+| XSS via `innerHTML` | Medium | video scene pages in `material/film/` | Same safe helper as above |
+| File inclusion (path from input) | Medium | Python tools | Fixed file lists, validated names |
+| Dangerous use of `assert` | Low | Python tools | Replaced by explicit errors |
+| Missing lockfile | Info | repository | `package-lock.json` added, `npm audit`: 0 vulnerabilities |
+| Template injection, jQuery DOM | High (auto-ignored) | `navia3d.js`, `film3.html` | False positives: three.js `renderer.render`, no jQuery in the file |
+
+**Second scan: 0 open issues** (7 solved).
+
+![Aikido after the fixes: 0 open issues](aikido-scan.jpg)
