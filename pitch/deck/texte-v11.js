@@ -87,7 +87,7 @@
     "m.team.elina.rolle": "Co-founder",
     "m.team.elina.d": "Hardware and design.",
 
-    "m.track": "BIG BERLIN HACK 2026, track: Voice AI that works in the wild (telli × ai-coustics)",
+    "m.track": "BIG BERLIN HACK 2026, track: Going Offline (distil labs)",
     "m.sicher.titel": "You can’t talk Navia into anything.",
     "m.sicher.z1": "attempts to reprogram her, pull out data or get risky advice, refused",
     "m.sicher.z2": "scam calls spotted: grandchild trick, bank PIN",
@@ -234,7 +234,7 @@
     "m.team.elina.rolle": "Mitgründerin",
     "m.team.elina.d": "Hardware und Design.",
 
-    "m.track": "BIG BERLIN HACK 2026, Track: Voice AI that works in the wild (telli × ai-coustics)",
+    "m.track": "BIG BERLIN HACK 2026, Track: Going Offline (distil labs)",
     "m.sicher.titel": "Navia lässt sich nichts einreden.",
     "m.sicher.z1": "Versuche, sie umzuprogrammieren, Daten zu entlocken oder riskanten Rat zu bekommen, abgelehnt",
     "m.sicher.z2": "Betrugsversuche erkannt: Enkeltrick, Bank-PIN",
