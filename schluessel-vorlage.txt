@@ -53,3 +53,8 @@ AIC_SDK_LICENSE=
 
 # Weitere erlaubte Adressen (Komma getrennt), nur nötig für einen Tunnel oder eigenen Namen, z.B. navia.example.com
 ERLAUBTE_HOSTS=
+
+# Zweite Sicherung: vor dem Alarm fragt Navia einmal nach ("Soll ich Anna anrufen?"). nein = sofort Alarm wie frueher
+RUECKFRAGE=ja
+# Ohne echten Vonage-Anruf klingelt im Notfall Annas App (Familien-App muss offen sein)
+DEMO_ANRUF=ja
