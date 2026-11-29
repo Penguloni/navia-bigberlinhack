@@ -26,7 +26,7 @@ ZEILEN = [
     ('10', None, None, 74.35, 79.95, "Trained with distil labs, it catches 96 percent. And when it's unsure, it asks first."),
     ('11', None, None, 80.05, 87.40, "We tested it with the TV on. Eight out of eight. And at full TV volume, ai-coustics catches three times more."),
     ('12', None, None, 87.50, 95.00, "We built this weekend with Gemini, Gradium, ai-coustics, Tavily, distil labs and Vonage."),
-    ('13', None, None, 97.05, 103.50, "This is Navia. So nobody has to feel alone anymore."),
+    ('13', None, None, 97.05, 103.50, "This is our Navia, so nobody has to feel alone anymore."),
 ]
 MAX_TEMPO = 1.15     # schneller als das klingt gehetzt
 PAUSE_MAX = 0.28     # längere Pausen innerhalb einer Zeile werden auf diese Länge gekürzt
