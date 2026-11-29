@@ -1,5 +1,7 @@
 # Navia: Strategie für den Endspurt (Stand 28.11.2026, abends)
 
+> **Korrektur 29.11.2026, 12:05:** Das Handbuch techeurope.notion.site/bigberlinhack, auf dem dieser Text beruht, beschreibt die Ausgabe vom **April 2026**. Für dieses Wochenende gilt die Event-Seite auf hackathons.techeurope.io: Tracks Almedia, Arbio, Cortea, **distil labs "Going Offline"**, F13, Qontext, Reonic und Wildcard; Partner-Technik Aikido, ClickHouse, Gradium, Tavily, Vonage, Google DeepMind; Side Challenges Vonage (2FA), Gradium, Tavily, Aikido, ClickHouse, Gemini; mindestens 4 Partner-Technologien, im distil-labs-Track 1. Navia tritt deshalb im Track **Going Offline** an. Der Rest dieses Dokuments ist der Stand vom 28.11. abends.
+
 Kurz und ehrlich: was die Regeln verlangen, welcher Track passt, wie das Produkt für Oma und Familie funktioniert, und was bis Sonntag 14:00 noch fehlt.
 
 ## 1. Wichtigster Fund: Den Track "Going Offline (distil labs)" gibt es in diesem Jahr nicht

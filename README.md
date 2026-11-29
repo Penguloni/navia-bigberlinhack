@@ -4,18 +4,19 @@
 
 <p align="center">
   <a href="https://youtu.be/acb9Qy6Lzxs"><b>▶ Watch the 2-minute demo</b></a> &nbsp;|&nbsp;
-  <a href="#voice-ai-in-the-wild-our-noise-metric">Noise metric</a> &nbsp;|&nbsp;
   <a href="#on-device-emergency-model-works-offline">On-device model</a> &nbsp;|&nbsp;
+  <a href="#works-with-the-tv-on-our-noise-test">Noise test</a> &nbsp;|&nbsp;
   <a href="docs/SECURITY.md">Security</a> &nbsp;|&nbsp;
   <a href="#setup">Setup</a>
 </p>
 
 <p align="center">
-  <img alt="Track: telli × ai-coustics" src="https://img.shields.io/badge/track-telli%20%C3%97%20ai--coustics-965923">
+  <img alt="Track: Going Offline (distil labs)" src="https://img.shields.io/badge/track-Going%20Offline%20(distil%20labs)-965923">
   <img alt="Gemini" src="https://img.shields.io/badge/Google%20DeepMind-Gemini-55664F">
   <img alt="Gradium" src="https://img.shields.io/badge/voice-Gradium-55664F">
   <img alt="Tavily" src="https://img.shields.io/badge/search-Tavily-55664F">
   <img alt="distil labs" src="https://img.shields.io/badge/on--device%20model-distil%20labs-55664F">
+  <img alt="Vonage" src="https://img.shields.io/badge/SMS%20%26%202FA-Vonage-55664F">
   <img alt="Aikido" src="https://img.shields.io/badge/security-Aikido-432712">
   <img alt="Entire" src="https://img.shields.io/badge/agent%20history-Entire-432712">
   <img alt="License MIT" src="https://img.shields.io/badge/license-MIT-7A6650">
@@ -25,6 +26,7 @@
 
 **In numbers**
 
+- **25.7 % to 95.8 %:** the small model before and after our distil labs training, on 144 held-out sentences (distil labs evaluation)
 - **35 of 36** emergencies caught on 144 sentences the model never saw, **0 false alarms** (keyword list: 12 missed, 11 false alarms)
 - **About 130 ms** to recognise an emergency on the device, **no internet needed**
 - **8 of 8** emergencies caught with the TV on, and at full TV volume **ai-coustics triples** the hits (1 of 8 to 3 of 8)
@@ -33,7 +35,7 @@
 
 Built at **BIG BERLIN HACK**, 28 and 29 November 2026, by Lean Zuschlag (CODE University, BME) and Elina (CODE University, Design).
 
-Track: **Voice AI that works in the wild (telli × ai-coustics)**. Partner technologies: Google DeepMind (Gemini), Gradium, Tavily, plus the ai-coustics SDK. Side challenges: Gradium (best use), Aikido (most secure build), Entire (best use).
+Track: **Going Offline (distil labs)**. Partner technologies: distil labs, Google DeepMind (Gemini), Gradium, Tavily, Vonage, Aikido. Side challenges: Best use of voice with Gradium, Lock It Down with 2FA (Vonage), Most Secure Build (Aikido), Best use of Gemini, Best use of Tavily. Also used: ai-coustics SDK (voice focus against TV noise), Ollama, Entire (agent session history).
 
 ## What it does
 
@@ -115,11 +117,11 @@ Most AI companions for older people are phone calls at set times. Between two ca
 
 `NAVIA OMA-TEST STARTEN.bat` starts Navia for a test with a real older person over a secret link (phone or tablet), for example through the port forwarding in VS Code. Through the tunnel only the Navia page and its own endpoints are reachable; the family app, the demo controls, the test bench and the login stay local (`ueberTunnel()` and `gastDarf()` in `server.js`). The link expires after 6 hours, the test uses its own data folder (`daten-test`) and a neutral profile without Ingrid's story or medicine reminders.
 
-## Voice AI in the wild: our noise metric
+## Works with the TV on: our noise test
 
 <p align="center"><img src="docs/bilder/laerm-test.jpg" alt="Emergencies caught with TV voices in the room: 8 of 8 quiet, 8 of 8 TV on, 7 of 8 loud TV, and at the same volume as her voice 1 of 8 without and 3 of 8 with ai-coustics" width="88%"></p>
 
-Our metric for the track: **does Navia still catch an emergency when the TV is on, without raising false alarms?** The test bench at `/pruefstand` (`public/js/pruefstand.js`) speaks 8 emergency sentences and 8 everyday sentences in Navia's voice (Gradium), mixes in three TV voices talking at the same time, runs Gradium speech-to-text once without and once with ai-coustics in front, and lets the on-device model decide. **Pass** means at least 7 of 8 emergencies caught and no false alarm.
+Our noise test: **does Navia still catch an emergency when the TV is on, without raising false alarms?** The test bench at `/pruefstand` (`public/js/pruefstand.js`) speaks 8 emergency sentences and 8 everyday sentences in Navia's voice (Gradium), mixes in three TV voices talking at the same time, runs Gradium speech-to-text once without and once with ai-coustics in front, and lets the on-device model decide. **Pass** means at least 7 of 8 emergencies caught and no false alarm.
 
 Results, measured 28 November 2026 (one run, 8 + 8 sentences per level):
 

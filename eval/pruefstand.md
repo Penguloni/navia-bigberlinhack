@@ -1,6 +1,6 @@
 # Audio intelligence metric: emergency recall with the TV on
 
-Our metric for the track "Voice AI that works in the wild": **does Navia still catch an emergency when the TV is on, without raising false alarms?**
+Our noise test: **does Navia still catch an emergency when the TV is on, without raising false alarms?**
 
 ## Method
 

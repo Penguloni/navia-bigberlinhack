@@ -1,48 +1,58 @@
 # Submission texts (copy and paste)
 
-Checked against the official Hackathon Manual (techeurope.notion.site/bigberlinhack) on 28 November 2026, 22:00.
+Checked against the official event page of this weekend on hackathons.techeurope.io (participant dashboard, tabs "Competition" and "Updates") on 29 November 2026, 12:05. The Notion manual techeurope.notion.site/bigberlinhack describes the April 2026 edition and does not apply; the old form forms.techeurope.io/bbh-submission belongs to it.
+
+**Where to submit:** hackathons.techeurope.io, "Go to your event", "Submit project". One submission per team, editable until Sunday 14:00.
 
 **Project name:** Navia
 
-**Tagline:** A voice companion for seniors who live alone. It still hears Ingrid with the TV on, and it still spots an emergency when the Wi-Fi is down.
+**Tagline:** A voice companion for seniors who live alone. Its emergency check is a small model we trained with distil labs, and it runs on the device without internet.
 
-**Track:** telli & ai-coustics: Voice AI that works in the wild
+**Track:** Going Offline (distil labs)
 
-**Side challenges:** Gradium (Best use of Gradium), Aikido (Most Secure Build), Entire (Best use of Entire): every agent commit is linked to its session. Overview: https://entire.com/gh/Penguloni/navia-bigberlinhack (the manual's `/overview` path returns 404 on Entire today), sessions: https://entire.com/gh/Penguloni/navia-bigberlinhack/sessions
+**Side challenges:** Best use of voice with Gradium; Lock It Down with 2FA (Vonage); Most Secure Build (Aikido); Best use of Gemini (Google DeepMind); Best use of Tavily.
 
-**Partner technologies used (counted, min. 3):** Google DeepMind (Gemini), Gradium, Tavily
-Also used: Entire and Aikido (partners, but not counted toward the 3 by the manual), ai-coustics SDK (track requirement), distil labs (fine-tuning), Vonage (SMS, 2FA), Ollama.
+**Partner technologies used (rule: min. 4, in the distil labs track 1):** distil labs, Google DeepMind (Gemini), Gradium, Tavily, Vonage, Aikido.
+Also used: ai-coustics SDK (voice focus against TV noise), Ollama (runs the model on the device), Entire (agent session history).
 
 **Repository:** https://github.com/Penguloni/navia-bigberlinhack
 
-## Short description (as submitted in the form)
+**Demo video:** https://youtu.be/acb9Qy6Lzxs
 
-Navia is a voice companion for older people who live alone, and it keeps working in a real living room: TV on, kettle boiling, Wi-Fi down.
+## Short description (for the form)
 
-Ingrid presses one button and talks. ai-coustics cleans her voice from TV noise, Gradium turns it into text and back (streaming, about 2 s from her last word to Navia's voice), Gemini answers warmly and uses Tavily for today's weather and news. Navia reminds her of her pills and texts her daughter Anna if she forgets. Anna sees one simple status on her phone, never the conversations.
+Navia is a voice companion for older people who live alone, and a safety net that keeps working when the Wi-Fi is down.
 
-Most companions on the market are companions, not safety systems. Navia also listens for the one sentence that matters: a small model we fine-tuned at the hackathon (Qwen3-0.6B via distil labs) checks every sentence on the device in about 130 ms, offline. On 144 unseen sentences it catches 35 of 36 emergencies with zero false alarms (keyword list: 12 missed, 11 false alarms). Before it alerts the family, Navia asks once ("Do you need help?"), so a dropped glass or a loud TV does not wake Anna for nothing; symptoms like "my arm is numb" trigger that check too.
+Ingrid presses one button and talks. Every sentence first goes through a small model we fine-tuned at the hackathon with distil labs (Qwen3-0.6B, served locally by Ollama, about 130 ms per sentence on the laptop, no internet). It decides: emergency, pill taken, not yet, or small talk. On 144 held-out sentences that were never used for training, the untrained base model gets 25.7 % right and our trained model 95.8 % (distil labs evaluation). Our own local run: 138 of 144 correct, 35 of 36 emergencies caught, 0 false alarms (a keyword list misses 12 and raises 11 false alarms). Before it alerts the family, Navia asks once ("Do you need help?"), and symptoms like "my arm is numb" trigger that check too.
 
-Audio intelligence metric (telli & ai-coustics): emergency recall with TV voices in the room at four loudness levels, plus false alarms and word error rate. 8 of 8 with the TV on; when the TV is as loud as her voice, ai-coustics triples the hits (1 of 8 to 3 of 8). Test bench and numbers: eval/pruefstand.md.
+Around the model: Gradium turns her voice into text and back (about 2 s from her last word to Navia's voice), Gemini answers warmly and calls Tavily for today's weather and news, ai-coustics keeps her voice clear with the TV on, and Vonage texts her daughter Anna in an emergency and protects Anna's app with a one-time SMS code. Anna sees one simple status (pill taken, talked today, emergency), never the conversations.
 
-## Our audio intelligence metric (track)
+## Going Offline: what the track asks and where we show it
 
-**Emergency recall with the TV on:** share of spoken emergency sentences that still trigger the alarm when TV chatter is mixed in at four loudness levels, plus false alarms and word error rate. Test bench: `/pruefstand`, full chain (ai-coustics, Gradium, on-device model). Results: [`eval/pruefstand.md`](../eval/pruefstand.md) (measured with and without ai-coustics).
+| The track asks | Navia |
+|---|---|
+| Train a small model with distil labs | `distil/`: task description, 240 seed sentences, config (student Qwen3-0.6B), run log, SLM `0a39653f-587b-49bf-8cb0-3e35bee0e0e9` |
+| Run it on your own laptop | GGUF, 8 bit, served by Ollama as `navia-sicherheit`; the server preloads it; SHA-256 pinned in `tools/modell_holen.sh` |
+| Show base model vs trained model on held-out examples | 25.7 % vs 95.8 % (distil labs, LLM as a judge); local check 138/144, every wrong answer listed in `eval/ergebnisse.md` |
+| Working demo | Wi-Fi off, Ingrid says "I fell and I can't get up": the model flags it on the device in about 130 ms, Navia answers in her own cached voice and points to the alarm button, and the moment the Wi-Fi is back Anna gets the alert |
+| Real-world usefulness | Companions for older people talk, but they do not hear an emergency. Navia is built for the sentence "I'm hurt" said to the companion instead of an alarm button |
+
+Not measured yet: a large cloud model on the same 144 sentences.
 
 ## How we used each partner
 
-- **Gemini:** live conversation with a system prompt built from the family profile, function calling for web search and reminders; Flash-Lite for small talk, Flash for knowledge questions (`lib/gemini.js`, `eval/latenz.md`).
-- **Gradium:** live speech-to-text with end-of-turn detection, keyword hints from the family profile, streaming text-to-speech that starts while Gemini is still thinking, cached fixed sentences so Navia keeps her real voice offline (`lib/gradium.js`).
-- **Tavily:** web search tool that Gemini calls for current information (`lib/tavily.js`).
-- **ai-coustics:** Quail voice focus model on every audio chunk before speech-to-text (`lib/aicoustics.js`).
-- **Aikido:** repository scan, screenshot and fixes in [`docs/SECURITY.md`](SECURITY.md).
+- **distil labs:** synthetic training data from our seed sentences, fine-tuning of Qwen3-0.6B, evaluation base vs trained (`distil/`, `modell/`, `eval/vergleich.js`).
+- **Gemini (Best use of Gemini):** the live conversation in the core path: system prompt from the family profile, function calling for web search and reminders, Flash-Lite for small talk, Flash for knowledge questions (`lib/gemini.js`, `eval/latenz.md`). Gemini only sees a sentence after the on-device check.
+- **Gradium (Best use of voice):** live speech-to-text with end-of-turn detection, keyword hints from the family profile, streaming text-to-speech that starts while Gemini is still thinking, cached fixed sentences so Navia keeps her real voice offline (`lib/gradium.js`).
+- **Tavily (Best use of Tavily):** web search tool that Gemini calls for current information such as weather and news (`lib/tavily.js`).
+- **Vonage (Lock It Down with 2FA):** Anna opens the family app only with a one-time code that Vonage Verify v2 sends to the phone number in the family profile; same answer for every number, rate limit, code bound to the browser that asked for it (`lib/vonage.js`, `server.js`). Vonage SMS also sends the emergency text to Anna.
+- **Aikido (Most Secure Build):** repository scan plus AI code analysis, every finding and fix in [`docs/SECURITY.md`](SECURITY.md).
+- **ai-coustics:** Quail voice focus model on every audio chunk before speech-to-text (`lib/aicoustics.js`); noise test in [`eval/pruefstand.md`](../eval/pruefstand.md).
 
 ## Checklist before 14:00
 
-- [x] `eval/pruefstand.md` filled with real numbers (with and without ai-coustics)
 - [x] README: setup, every API and tool, technical documentation, results
-- [x] Demo video (1:46): explanation plus walkthrough of the key features
-- [x] Video uploaded (unlisted YouTube: https://youtu.be/acb9Qy6Lzxs), link in the README
-- [x] Aikido scan: 9 findings, all fixed, rescan 0 open (`docs/SECURITY.md`, `docs/aikido-scan.jpg`)
-- [x] Repo public, no keys, no model weights, no personal data (history scanned 29 Nov, 11:15)
-- [ ] Form: forms.techeurope.io/bbh-submission, tick Gradium and Aikido
+- [x] Demo video, unlisted on YouTube, link in the README
+- [x] Aikido: findings fixed and documented (`docs/SECURITY.md`)
+- [x] Repo public, no keys, no model weights, no personal data
+- [ ] Submit on hackathons.techeurope.io ("Submit project"), track Going Offline, side challenges as above
