@@ -15,11 +15,15 @@ Also used: Entire and Aikido (partners, but not counted toward the 3 by the manu
 
 **Repository:** https://github.com/Penguloni/navia-bigberlinhack
 
-## Short description
+## Short description (as submitted in the form)
 
-Navia is a voice companion for older people who live alone. Ingrid talks to it like to a friend: ai-coustics cleans her voice from TV and kitchen noise, Gradium turns it into text and back, and Gemini writes warm replies, using Tavily for today's weather and news. Navia reminds her of her medication and asks again if she forgets. Her daughter Anna sees one simple status on her phone (medication taken, talked today, emergency), never the conversations, behind a two-factor SMS login.
+Navia is a voice companion for older people who live alone, and it keeps working in a real living room: TV on, kettle boiling, Wi-Fi down.
 
-Every sentence is also checked on the device by a small model we fine-tuned at the hackathon (Qwen3-0.6B via distil labs, German and English). It runs locally in Ollama, so Navia recognises "I fell and can't get up" even without internet and calls Anna as soon as the line is back. On 144 held-out sentences it gets 96 % right and misses 1 of 36 emergencies with no false alarms; a keyword list gets 67 % with 12 missed emergencies and 11 false alarms.
+Ingrid presses one button and talks. ai-coustics cleans her voice from TV noise, Gradium turns it into text and back (streaming, about 2 s from her last word to Navia's voice), Gemini answers warmly and uses Tavily for today's weather and news. Navia reminds her of her pills and texts her daughter Anna if she forgets. Anna sees one simple status on her phone, never the conversations.
+
+Most companions on the market are companions, not safety systems. Navia also listens for the one sentence that matters: a small model we fine-tuned at the hackathon (Qwen3-0.6B via distil labs) checks every sentence on the device in about 130 ms, offline. On 144 unseen sentences it catches 35 of 36 emergencies with zero false alarms (keyword list: 12 missed, 11 false alarms). Before it alerts the family, Navia asks once ("Do you need help?"), so a dropped glass or a loud TV does not wake Anna for nothing; symptoms like "my arm is numb" trigger that check too.
+
+Audio intelligence metric (telli & ai-coustics): emergency recall with TV voices in the room at four loudness levels, plus false alarms and word error rate. 8 of 8 with the TV on; when the TV is as loud as her voice, ai-coustics triples the hits (1 of 8 to 3 of 8). Test bench and numbers: eval/pruefstand.md.
 
 ## Our audio intelligence metric (track)
 
@@ -40,5 +44,5 @@ Every sentence is also checked on the device by a small model we fine-tuned at t
 - [x] Demo video (1:46): explanation plus walkthrough of the key features
 - [x] Video uploaded (unlisted YouTube: https://youtu.be/acb9Qy6Lzxs), link in the README
 - [x] Aikido scan: 9 findings, all fixed, rescan 0 open (`docs/SECURITY.md`, `docs/aikido-scan.jpg`)
-- [ ] Repo public, fonts and model weights not included (see `.gitignore`)
+- [x] Repo public, no keys, no model weights, no personal data (history scanned 29 Nov, 11:15)
 - [ ] Form: forms.techeurope.io/bbh-submission, tick Gradium and Aikido
