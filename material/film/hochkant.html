@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Navia hochkant</title>
+<style>
+  @font-face { font-family: "Neu"; src: url("a/bricolage-grotesque.woff2"); font-weight: 200 800; }
+  @font-face { font-family: "Manrope"; src: url("a/manrope-variable.woff2"); font-weight: 200 800; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 1080px; height: 1920px; overflow: hidden; background: #000; }
+  #buehne { position: absolute; inset: 0; overflow: hidden; background: #000; }
+  #clip { position: absolute; inset: 0; overflow: hidden; }
+  #inhalt { position: absolute; inset: 0; }
+  #inhalt img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  #inhalt svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+  #kalttint { position: absolute; inset: 0; background: rgb(60, 92, 128); mix-blend-mode: multiply; opacity: 0; }
+  #unten { position: absolute; left: 0; right: 0; bottom: 0; height: 900px; background: linear-gradient(transparent, rgba(20, 10, 4, .78)); }
+  .zeile { position: absolute; left: 80px; width: 920px; font: 800 86px/1.08 "Neu"; letter-spacing: -2.4px; color: #F8F4EC; text-align: center; visibility: hidden;
+    text-shadow: 0 4px 30px rgba(0, 0, 0, .45); }
+  .zeile .w { opacity: .38; display: inline-block; }
+  .zeile .w.riesig { font-size: 250px; letter-spacing: -8px; line-height: .95; margin: 0 .07em; }
+  .gross { position: absolute; left: 0; width: 1080px; text-align: center; font: 800 120px/1.04 "Neu"; letter-spacing: -4px; color: #F8F4EC; visibility: hidden; text-shadow: 0 6px 40px rgba(0, 0, 0, .5); }
+  #ms { position: absolute; left: 0; width: 1080px; text-align: center; visibility: hidden; }
+  #ms b { display: block; font: 800 170px/1 "Neu"; letter-spacing: -6px; color: #FF7A5C; text-shadow: 0 6px 40px rgba(0, 0, 0, .5); }
+  #ms span { display: block; font: 700 36px "Manrope"; color: #F4EEE3; margin-top: 12px; }
+  #quelle { position: absolute; left: 0; width: 1080px; text-align: center; font: 600 26px "Manrope"; color: rgba(248, 244, 236, .6); visibility: hidden; }
+  #ende { position: absolute; inset: 0; background: #432712; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 40px; visibility: hidden; }
+  #ende .s { height: 170px; }
+  #ende .wm { width: 760px; }
+  #ende p { font: 800 74px/1.1 "Neu"; letter-spacing: -2px; color: #F8F4EC; text-align: center; }
+  #ende p.leise { color: #DFCDAE; }
+  #ende small { font: 700 28px "Manrope"; color: #8D9E8C; margin-top: 30px; }
+  #korn { position: absolute; inset: -60px; background: url("a/korn.png"); mix-blend-mode: overlay; opacity: 0; }
+  #vignette { position: absolute; inset: 0; }
+  #linien { position: absolute; inset: 0; background: repeating-linear-gradient(0deg, rgba(0,0,0,.28) 0 2px, transparent 2px 5px); opacity: 0; }
+  #rot { position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 40%, transparent 40%, rgba(255, 60, 30, .5)); opacity: 0; }
+  #blitz { position: absolute; inset: 0; background: #F8F4EC; opacity: 0; }
+  #schwarz { position: absolute; inset: 0; background: #000; opacity: 0; }
+</style>
+</head>
+<body>
+<div id="buehne">
+  <div id="clip"><div id="inhalt"><img id="bild" src="f1/0001.jpg" alt="">
+    <svg id="glut" viewBox="0 0 576 1024" preserveAspectRatio="none">
+      <defs><filter id="ga" x="-50%" y="-200%" width="200%" height="500%"><feGaussianBlur stdDeviation="3"/></filter><filter id="gb" x="-50%" y="-200%" width="200%" height="500%"><feGaussianBlur stdDeviation="11"/></filter></defs>
+      <ellipse cx="320" cy="313" rx="143" ry="25" fill="none" stroke="#FF5A3C" stroke-width="18" filter="url(#gb)"/>
+      <ellipse cx="320" cy="313" rx="143" ry="25" fill="none" stroke="#FFB199" stroke-width="4.5" filter="url(#ga)"/>
+    </svg></div><div id="kalttint"></div></div>
+  <div id="unten"></div>
+  <div id="schwarz"></div>
+  <div class="zeile gross1" id="z1">1 in 3 people over 65 in Germany live alone.</div>
+  <div class="zeile" id="z2">A fact that is actually really sad.</div>
+  <div class="zeile" id="z4">So we built them a companion to make their life less lonely.</div>
+  <div class="zeile" id="z5">She also reminds you when you need to take your pill.</div>
+  <div id="quelle">Source: Destatis</div>
+  <div class="gross" id="f1">If you fall,</div>
+  <div class="gross" id="f2">who hears you?</div>
+  <div class="gross" id="f3">Who hears you?</div>
+  <div class="gross" id="antwort">Navia does.</div>
+  <div id="ms"><b>131 ms</b><span>Emergency detected on the device</span></div>
+  <div id="ende"><img class="s" src="../film/a/navia-schmetterling-salbei.png" alt=""><img class="wm" src="../film/a/navia-wortmarke-creme.png" alt="Navia">
+    <p>Not another check-in call.</p><p class="leise">Navia doesn't hang up.</p><small>BIG BERLIN HACK 2026 · Elina &amp; Lean</small></div>
+  <div id="rot"></div>
+  <div id="linien"></div>
+  <div id="vignette"></div>
+  <div id="korn"></div>
+  <div id="blitz"></div>
+</div>
+<script>
+const $ = (id) => document.getElementById(id);
+const klemm = (x) => Math.max(0, Math.min(1, x));
+const glatt = (x) => { x = klemm(x); return x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; };
+const raus = (x) => { x = klemm(x); return 1 - Math.pow(1 - x, 4); };
+const feder = (x) => { x = klemm(x); const c1 = 1.7, c3 = c1 + 1; return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2); };
+const mix = (a, b, x) => a + (b - a) * x;
+const zufall = (n) => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
+for (const z of document.querySelectorAll('.zeile')) z.innerHTML = z.textContent.split(' ').map((w, i) => `<span class="w${z.classList.contains('gross1') && i < 3 ? ' riesig' : ''}">${w}</span>${z.classList.contains('gross1') && i === 2 ? '<br>' : ''}`).join(' ');
+const RATE = 30, ANZ = { 1: 177, 2: 93, 3: 189, 4: 191, 5: 206, 6: 120 };
+async function zeigeBild(k, src) {
+  const nr = Math.max(1, Math.min(ANZ[k], Math.floor(src * RATE + 1e-6) + 1));
+  const bild = $('bild'); const datei = `f${k}/${String(nr).padStart(4, '0')}.jpg`;
+  if (!bild.src.endsWith(datei)) { bild.src = datei; await bild.decode().catch(() => {}); }
+}
+function zoom(z, ursprung = '50% 40%', extra = '') { const e = $('inhalt'); e.style.transformOrigin = ursprung; e.style.transform = `scale(${z})` + extra; }
+function farbe(k) {
+  $('bild').style.filter = `grayscale(${mix(.04, .62, k)}) contrast(${mix(1.06, 1.24, k)}) saturate(${mix(.94, 1, k)}) sepia(${mix(.12, 0, k)}) brightness(${mix(1.03, .8, k)})`;
+  $('kalttint').style.opacity = k * .42;
+}
+function korn(t, s) { const e = $('korn'); const n = Math.floor(t * RATE); e.style.opacity = s; e.style.backgroundPosition = `${Math.floor(zufall(n) * 512)}px ${Math.floor(zufall(n + 7) * 512)}px`; }
+function vignette(s) { $('vignette').style.background = `radial-gradient(ellipse at 50% 45%, transparent 50%, rgba(0,0,0,${s}))`; }
+function gross(id, y, t, an, ab = 1e9) {
+  const e = $(id); const p = raus(klemm((t - an) / .4)); const q = klemm((t - ab) / .18);
+  e.style.visibility = p > 0 && q < 1 ? 'visible' : 'hidden'; e.style.opacity = klemm(p * 1.4) * (1 - q);
+  e.style.transform = `translate(${q > 0 ? (zufall(Math.floor(t * 60)) - .5) * 60 * q : 0}px, ${y + (1 - p) * 40}px)`;
+}
+function karaoke(id, yMitte, ct, sprech, ein, aus) {
+  const e = $(id); e.style.visibility = 'visible';
+  e.style.transform = `translateY(${yMitte - e.offsetHeight / 2 + (1 - ein) * 50}px)`; e.style.opacity = ein * (1 - aus);
+  const ws = e.querySelectorAll('.w'); const [a, b] = sprech; const n = ws.length;
+  ws.forEach((w, i) => { const p = klemm((ct - a - (i / n) * (b - a)) / .12); w.style.opacity = mix(.38, 1, p); w.style.transform = `translateY(${(1 - raus(p)) * 12}px)`; });
+}
+// Ablauf (Sekunden im Film)
+const A = [
+  { name: 'kalt', dauer: 5.9 },
+  { name: 'elina', k: 1, von: .3, bis: 5.5, zeile: 'z1', sprech: [.5, 5.25], quelle: true },
+  { name: 'elina', k: 2, von: .75, bis: 3.06, zeile: 'z2', sprech: [1.2, 2.8] },
+  { name: 'elina', k: 6, von: .2, bis: 3.97, zeile: 'z4', sprech: [.55, 2.75] },
+  { name: 'liegt', dauer: 1.6 },
+  { name: 'hoert', dauer: 4.1 },
+  { name: 'elina', k: 5, von: 2.0, bis: 5.55, zeile: 'z5', sprech: [2.2, 5.3] },
+  { name: 'ende', dauer: 4.6 },
+];
+let s0 = 0; for (const a of A) { a.dauer = a.dauer || a.bis - a.von; a.start = s0; s0 += a.dauer; }
+window.DAUER = s0; window.ABLAUF = A.map((a) => ({ name: a.name, k: a.k, von: a.von, bis: a.bis, start: a.start, dauer: a.dauer }));
+window.render = async (t) => {
+  const a = A.find((x) => t >= x.start && t < x.start + x.dauer) || A[A.length - 1]; const l = t - a.start;
+  for (const id of ['z1', 'z2', 'z4', 'z5', 'quelle', 'f1', 'f2', 'f3', 'antwort', 'ms', 'glut', 'ende']) $(id).style.visibility = 'hidden';
+  $('linien').style.opacity = 0; $('rot').style.opacity = 0; $('blitz').style.opacity = 0; $('schwarz').style.opacity = 0; $('unten').style.opacity = 0;
+  $('buehne').style.filter = 'none'; $('clip').style.filter = 'none'; zoom(1);
+  if (a.name === 'kalt') {
+    farbe(1); korn(t, .2); vignette(.7);
+    if (l < 2.5) {
+      await zeigeBild(4, l < .3 ? 2.9 : l < 1.25 ? 2.9 + (l - .3) : 3.85 + (l - 1.25) * .4);
+      const st = l > 2.22 ? 1 - (l - 2.22) / .28 : 0, n = Math.floor(l * 60);
+      zoom(l < 1.25 ? 1.0 : mix(1.0, 1.17, glatt((l - 1.25) / 1.25)), '50% 66%', ` translate(${st * (zufall(n) - .5) * 26}px, ${st * (zufall(n + 3) - .5) * 22}px)`);
+      $('schwarz').style.opacity = 1 - klemm(l / .3);
+    } else if (l >= 4.8 && l < 5.78) {
+      const n = Math.floor(l * 60); await zeigeBild(4, 4.35 - (l - 4.8) * 3.6);
+      zoom(1.04 + zufall(n + 4) * .03, '50% 50%', ` translateX(${(zufall(n) - .5) * 30}px) skewX(${(zufall(n + 1) - .5) * 6}deg)`);
+      $('clip').style.filter = `blur(${1.2 + zufall(n + 2) * 1.5}px)`; $('linien').style.opacity = .75; $('buehne').style.filter = `brightness(${.85 + zufall(n + 5) * .5}) contrast(1.15)`;
+    } else $('schwarz').style.opacity = 1;
+    gross('f1', 760, l, 2.85, 4.78); gross('f2', 890, l, 3.55, 4.78);
+    $('blitz').style.opacity = klemm((l - 5.62) / .16);
+  } else if (a.name === 'elina') {
+    farbe(0); korn(t, .07); vignette(.3); $('unten').style.opacity = 1;
+    const ct = a.von + l; await zeigeBild(a.k, ct);
+    zoom(mix(1.0, 1.06, l / a.dauer) * (l < .25 ? mix(1.04, 1, raus(l / .25)) : 1), '50% 35%');
+    const ein = raus(klemm((l - .08) / .35)), aus = klemm((l - a.dauer + .2) / .2);
+    karaoke(a.zeile, a.zeile === 'z1' ? 1380 : 1450, ct, a.sprech, ein, a.k === 5 ? 0 : aus);
+    if (a.quelle) { const q = $('quelle'); q.style.visibility = 'visible'; q.style.opacity = klemm((l - 1.2) / .4) * (1 - aus); q.style.transform = `translateY(${1380 + $('z1').offsetHeight / 2 + 20}px)`; }
+    if (a === A[1]) $('blitz').style.opacity = 1 - klemm(l / .3);
+    if (a.k === 5) $('schwarz').style.opacity = 0;
+  } else if (a.name === 'liegt') {
+    farbe(1); korn(t, .18); vignette(.7); await zeigeBild(4, 4.35 + l * .5); zoom(mix(1.04, 1.1, l / 1.6), '50% 70%');
+    gross('f3', 760, l, .3);
+  } else if (a.name === 'hoert') {
+    const frei = 1.19, w = klemm((l - .75) / .6); farbe(1 - w); korn(t, mix(.18, .1, w)); vignette(.6);
+    await zeigeBild(4, l < frei ? 5.15 + l : 6.34);
+    zoom(l < frei ? 1.0 : mix(1.0, 1.1, glatt((l - frei) / 2.9)), '55.6% 30.6%');
+    const g = $('glut'); const o = klemm((l - frei - .05) / .25) * (.78 + .22 * Math.sin((l - frei) * 9)); g.style.visibility = o > 0 ? 'visible' : 'hidden'; g.style.opacity = o;
+    $('rot').style.opacity = klemm((l - frei) / .4) * (.4 + .2 * Math.sin((l - frei) * 9));
+    $('blitz').style.opacity = l > frei && l < frei + .14 ? (1 - (l - frei) / .14) * .5 : 0;
+    gross('antwort', 240, l, frei + .2);
+    const m = $('ms'); const p = klemm((l - frei - .55) / .45); m.style.visibility = p > 0 ? 'visible' : 'hidden'; m.style.opacity = klemm(p * 3);
+    m.style.transform = `translateY(${1420 + (1 - feder(p)) * 60}px) scale(${mix(.8, 1, feder(p))})`;
+  } else if (a.name === 'ende') {
+    const e = $('ende'); e.style.visibility = 'visible'; korn(t, .06); vignette(.3);
+    const [sch, wm, p1, p2, sm] = e.children; const q = (x) => klemm((l - x) / .5);
+    sch.style.opacity = klemm(q(.05) * 3); sch.style.transform = `scale(${mix(.3, 1, feder(q(.05)))}) rotate(${(1 - feder(q(.05))) * -18}deg)`;
+    wm.style.clipPath = `inset(0 ${(1 - glatt(q(.35))) * 100}% 0 0)`;
+    p1.style.opacity = q(1.0); p1.style.transform = `translateY(${(1 - raus(q(1.0))) * 24}px)`;
+    p2.style.opacity = q(1.7); p2.style.transform = `translateY(${(1 - raus(q(1.7))) * 24}px)`;
+    sm.style.opacity = q(2.4);
+    $('blitz').style.opacity = l < .12 ? (1 - l / .12) * .4 : 0;
+  }
+};
+render(0);
+</script>
+</body>
+</html>

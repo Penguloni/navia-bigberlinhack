@@ -26,7 +26,7 @@ async def main(plan):
         seiten = {}
         for s in plan:
             if s['html'] not in seiten:
-                pg = await (await b.new_context(viewport={'width': 1920, 'height': 1080})).new_page()
+                pg = await (await b.new_context(viewport={'width': s.get('breite', 1920), 'height': s.get('hoehe', 1080)})).new_page()
                 await pg.goto(f"file://{s['html']}"); await pg.wait_for_timeout(2500)
                 seiten[s['html']] = pg
             await szene(seiten[s['html']], s)
