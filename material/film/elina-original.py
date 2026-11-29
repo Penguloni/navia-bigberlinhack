@@ -15,6 +15,10 @@ os.makedirs(ZIEL, mode=0o700, exist_ok=True)
 ENG = {1, 2, 3, 4}          # hier Pausen zwischen Wörtern auf höchstens 0,2 s kürzen
 NAVIA = [(40.67, 42.62), (56.90, 60.50)]   # Navia spricht selbst: hier darf Elina nicht reden
 
+SCHNITT = float(os.environ.get('SCHNITT', '1.0'))   # Sekunden, die im echten Teil herausgeschnitten sind
+ZEILEN = [(d, v, b, f - SCHNITT, s - SCHNITT, t) for d, v, b, f, s, t in ZEILEN]
+NAVIA = [(a - SCHNITT, b - SCHNITT) for a, b in NAVIA]
+
 plan, ende_vorher = [], 0.0
 for nr, (datei, von, bis, frueh, spaet, text) in enumerate(ZEILEN, 1):
     x = lies(f'{ROH}/roh-{datei}.wav')
