@@ -251,7 +251,7 @@ Two people built Navia in one weekend, with coding agents doing much of the typi
 
 ## What was prepared before the hackathon
 
-To be transparent: the idea, the pitch deck, the brand (logo, colours, font) and a short film were made before 28 November. All code in this repository was written at the hackathon, starting 28 November 2026, 12:48 (see commit history). The deck in `pitch/deck/` was first added to this repository on 28 November; its first version is from before the event, the measured numbers on slide 7 and the outlook on slide 11 were added during the hackathon. Logo and font files are reused from our brand assets. The product photo of Navia in corduroy on the device screen was generated at the hackathon (HeyGen, GPT Image 2.6) and recoloured per state in code.
+To be transparent: the idea did not came up first on the Hackathon.,  All code in this repository was written at the hackathon, starting 28 November 2026, 12:48 (see commit history). The deck in `pitch/deck/` was first added to this repository on 28 November; its first version is from before the event, the measured numbers on slide 7 and the outlook on slide 11 were added during the hackathon. Logo and font files are reused from our brand assets. The product photo of Navia in corduroy on the device screen was generated at the hackathon (HeyGen, GPT Image 2.6) and recoloured per state in code.
 
 ## Team
 
