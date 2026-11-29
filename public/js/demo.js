@@ -7,7 +7,8 @@
   if (creme) document.body.classList.add('thema-creme');
   const geraetZusatz = creme ? (zusatz ? zusatz + '&thema=creme' : '?thema=creme') : zusatz;
   document.getElementById('geraet').src = '/navia' + geraetZusatz;
-  document.getElementById('handy').src = '/app' + zusatz;
+  // Im Pitch-Deck (helle Variante) ist das Handy kleiner als ein echtes: App mit ?demo=1, dann ist der Kopfbereich kompakter
+  document.getElementById('handy').src = '/app' + (creme ? (zusatz ? zusatz + '&demo=1' : '?demo=1') : zusatz);
 
   window.addEventListener('message', (e) => {
     if (e.origin !== location.origin || !e.data || !e.data.navia) return;

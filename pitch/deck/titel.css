@@ -1,0 +1,25 @@
+/* Überschriften in der Markenschrift wie "HELLO ANNA" in der App (Anallop, "Navia Wort"), überall gleich.
+   Die Schrift liegt nur lokal in fonts/marke (Lizenz, nicht im Repository). Ohne sie: bisherige Titelschrift.
+   Ziffern kommen wie in der App aus der Ersatzschrift (Anallop hat keine passenden Ziffern). */
+@font-face { font-family: "Navia Wort"; src: url("fonts/marke/Anallop.ttf") format("truetype"); font-display: block; unicode-range: U+0000-002F, U+003A-FFFF; }
+
+.m-folie .m-titel, .m11 .m-titel {
+  font-family: "Navia Wort", var(--schrift-titel);
+  font-weight: 400; /* wie in der App: Anallop hat nur einen Schnitt, kein künstliches Fett */
+  text-transform: uppercase;
+  letter-spacing: 0;
+  line-height: .98;
+}
+
+/* Navia in Überschriften als Wortmarke statt in Schrift (navia-logo.js setzt das Bild ein) */
+.navia-logo-inline {
+  display: inline-block;
+  height: .74em;
+  width: auto;
+  vertical-align: -.02em;
+  margin: 0 .04em;
+}
+
+/* Demo-Folie: solange die App noch prüft, nur Creme mit kurzem Hinweis, kein altes Bild der früheren Demo */
+.m11 .demo-aus .demo-bild, .folie-demo .demo-aus .demo-bild { display: none; }
+.m11 .demo-aus .m-demo-schild, .folie-demo .demo-aus .m-demo-schild { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); }

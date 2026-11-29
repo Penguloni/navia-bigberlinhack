@@ -1,0 +1,42 @@
+/* Folie "offline" (distil labs): eigene Gestaltung, überschreibt marke.css nur für diese Folie.
+   Ruhig und in fünf Sekunden lesbar: Überschrift, ein großer Sprung (25,7 % zu 95,8 %), drei kurze Fakten. */
+.folie[data-name=offline] .m-titel { max-width: 1300px; }
+
+/* Der Sprung: links blass das Grundmodell, rechts groß in Rost unser Modell */
+.folie[data-name=offline] .off-sprung {
+  position: absolute; left: 120px; right: 120px; top: 400px;
+  display: grid; grid-template-columns: 1fr 120px 1.35fr; align-items: end; gap: 0 20px;
+}
+.folie[data-name=offline] .off-wert { display: flex; flex-direction: column; gap: 22px; }
+.folie[data-name=offline] .off-wert b {
+  font-family: "Navia Neu", var(--schrift-text); font-weight: 800; line-height: .9; letter-spacing: -.04em;
+  font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+.folie[data-name=offline] .off-wert.vorher b { font-size: 150px; color: #B8AD95; }
+.folie[data-name=offline] .off-wert.nachher b { font-size: 230px; color: var(--m-rost); }
+.folie[data-name=offline] .off-wert > span, .folie[data-name=offline] .off-mit { font-size: 30px; line-height: 1.3; color: var(--m-weich); }
+.folie[data-name=offline] .off-mit { display: inline-flex; align-items: center; gap: 16px; color: var(--m-braun); font-weight: 600; }
+.folie[data-name=offline] .off-mit img { height: 36px; width: auto; }
+
+/* Dünne Balken unter den Zahlen: füllen sich, wenn die Folie erscheint */
+.folie[data-name=offline] .off-bahn { height: 14px; border-radius: 99px; background: rgba(67, 39, 18, .08); overflow: hidden; }
+.folie[data-name=offline] .off-bahn i { display: block; height: 100%; width: 0; border-radius: 99px; transition: width 1.6s cubic-bezier(.2, .7, .2, 1) .6s; }
+.folie[data-name=offline].aktiv .off-bahn i { width: calc(var(--p) * 1%); }
+.folie[data-name=offline] .vorher .off-bahn i { background: #C9BFA6; }
+.folie[data-name=offline] .nachher .off-bahn i { background: var(--m-rost); }
+
+.folie[data-name=offline] .off-pfeil { align-self: center; justify-self: center; color: var(--m-salbei); margin-top: -40px; }
+.folie[data-name=offline] .off-pfeil svg { width: 64px; height: 64px; }
+
+/* Worauf sich die Zahl bezieht: eine leise Zeile direkt über den Zahlen */
+.folie[data-name=offline] .off-basis { position: absolute; left: 120px; top: 335px; margin: 0; font-size: 26px; color: var(--m-weich); }
+
+/* Drei kurze Fakten in einer Reihe, mit Symbol */
+.folie[data-name=offline] .off-fakten {
+  position: absolute; left: 120px; right: 120px; top: 850px; margin: 0; padding: 30px 0 0; list-style: none;
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 40px; border-top: 2px solid var(--m-linie);
+}
+.folie[data-name=offline] .off-fakten li { display: flex; align-items: center; gap: 18px; font-size: 28px; line-height: 1.25; color: var(--m-braun); }
+.folie[data-name=offline] .off-fakten svg { width: 40px; height: 40px; flex: none; color: var(--m-salbei-tief); }
+
+@media (prefers-reduced-motion: reduce) { .folie[data-name=offline] .off-bahn i { transition: none; } }

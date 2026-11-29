@@ -7,6 +7,8 @@ import { ladeKreis } from '/js/schmetterling.js';
 
 const $ = (id) => document.getElementById(id);
 const { t, lang, uhr, FARBEN } = window.Navia;
+// Im Pitch-Deck ist das Demo-Handy kleiner als ein echtes: kompakter Kopfbereich (sonst rutscht Navia über HELLO ANNA)
+if (new URLSearchParams(location.search).get('demo') === '1') document.body.classList.add('im-demo');
 
 let quelle = null;       // Live-Verbindung zum Server
 let stand = null;        // letzter Status vom Server

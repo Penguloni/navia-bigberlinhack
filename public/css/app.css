@@ -916,3 +916,10 @@ body, button, input, textarea { font-family: var(--text); }
 
 /* Runde 17 (Elina): Platz oben für die Dynamic Island, Schriftzug und Inhalt rutschen darunter */
 .app { padding-top: calc(18px + max(env(safe-area-inset-top), 38px)); }
+
+/* Demo im Pitch-Deck (?demo=1): das Handy ist kleiner als ein echtes. Navia kleiner und unter HELLO ANNA,
+   nur leicht überlappend wie in den App-Screens, statt groß über den Buchstaben (Änderung von Lean, 29.11.) */
+.im-demo .geraet-foto { height: 200px; margin-top: -14px; margin-bottom: 14px; }
+.im-demo .geraet-foto img { height: 190px; }
+.im-demo .geraet-foto.gross { height: 230px; }
+.im-demo .geraet-foto.gross img { height: 220px; }

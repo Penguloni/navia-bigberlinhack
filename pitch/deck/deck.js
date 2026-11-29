@@ -348,13 +348,14 @@
     demoErreichbar().then(function (ok) {
       if (folien[aktuell] !== demoFolie) return;
       if (ok && !demoLive) { frameDemo.setAttribute('allow', 'microphone ' + DEMO + '; autoplay ' + DEMO + '; fullscreen'); frameDemo.setAttribute('src', DEMO + '/demo/?thema=creme'); demoEingebettet = false; }
-      if (!ok && !demoEingebettet) {
+      // Auf dem Laptop nie die alte eingebaute Demo zeigen (kam kurz hoch, wenn die App gerade neu startete): weiter prüfen
+      if (!ok && !demoEingebettet && IM_ARTEFAKT) {
         frameDemo.setAttribute('src', 'livedemo/index.html'); demoEingebettet = true;
         // Auf dem Laptop ohne App: Spracherkennung des Browsers hört gleich mit
         if (!IM_ARTEFAKT && window.NaviaEngine) window.NaviaEngine.hoerenStarten();
       }
       demoLive = ok;
-      demoFolie.classList.add('ist-live');
+      if (ok || demoEingebettet) demoFolie.classList.add('ist-live');
     });
   }
   // Im Artefakt (kein Laptop-Server möglich): Navia hört sofort zu, ohne Klick.

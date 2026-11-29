@@ -11,6 +11,9 @@
 <link rel="stylesheet" href="deck.css">
 <link rel="stylesheet" href="marke.css">
 <link rel="stylesheet" href="schrift.css">
+<link rel="stylesheet" href="titel.css">
+<link rel="stylesheet" href="folie-offline.css">
+<link rel="stylesheet" href="folie-technik.css">
 <!-- Navia im Browser: Demo-Folie läuft auch ohne gestartete App (im Artefakt mit Claude) -->
 <script src="livedemo/engine.js"></script>
 </head>
@@ -103,49 +106,68 @@
     </div>
   </section>
 
-  <!-- 6 SO FUNKTIONIERT NAVIA (v11.4): vier Stationen mit Symbolen, fast ohne Text -->
+  <!-- 6 OFFLINE (29.11., Lean: "mehr distil labs, nur das Wesentliche"): distil labs ist die Hauptfigur,
+       eine große Zahl (Grundmodell 25,7 % zu unserem Modell 95,8 %), darunter drei kurze Fakten -->
   <section class="folie m-folie" data-name="offline">
     <h1 class="m-titel m-oben a" data-t="m.off.titel"></h1>
-    <!-- Eine Szene in vier Bildern statt Fließtext -->
-    <div class="m-szene">
-      <div class="sz a"><span class="kreis rost"><i data-icon="wifi-off"></i></span><b data-t="m.off.s1"></b></div>
-      <span class="pf a"><i data-icon="arrow-right"></i></span>
-      <div class="sz a"><span class="kreis"><i data-icon="mic"></i></span><b class="zitat" data-t="m.off.s2"></b></div>
-      <span class="pf a"><i data-icon="arrow-right"></i></span>
-      <div class="sz a"><span class="kreis rost"><i data-icon="siren"></i></span><b data-t="m.off.s3"></b></div>
-      <span class="pf a"><i data-icon="arrow-right"></i></span>
-      <div class="sz a"><span class="kreis salbei"><i data-icon="phone-call"></i></span><b data-t="m.off.s4"></b></div>
-    </div>
-    <!-- Messung vom Hackathon (28.11.2026): 36 Notfälle im Testset, das Navia-Modell hat 35 erkannt. Rechts die Balken aus daten.js -->
-    <div class="m-off-unten">
-      <div class="m-punkte dicht a"><div class="reihe"><i class="p da"><i data-icon="check"></i></i><i class="p da"><i data-icon="check"></i></i><i class="p da"><i data-icon="check"></i></i><i class="p da"><i data-icon="check"></i></i><i class="p da"><i data-icon="check"></i></i><i class="p da"><i data-icon="check"></i></i><i class="p da"><i data-icon="check"></i></i><i class="p da"><i data-icon="check"></i></i><i class="p da"><i data-icon="check"></i></i><i class="p da"><i data-icon="check"></i></i><i class="p da"><i data-icon="check"></i></i><i class="p da"><i data-icon="check"></i></i></div><div class="reihe"><i class="p da"><i data-icon="check"></i></i><i class="p da"><i data-icon="check"></i></i><i class="p da"><i data-icon="check"></i></i><i class="p da"><i data-icon="check"></i></i><i class="p da"><i data-icon="check"></i></i><i class="p da"><i data-icon="check"></i></i><i class="p da"><i data-icon="check"></i></i><i class="p da"><i data-icon="check"></i></i><i class="p da"><i data-icon="check"></i></i><i class="p da"><i data-icon="check"></i></i><i class="p da"><i data-icon="check"></i></i><i class="p da"><i data-icon="check"></i></i></div><div class="reihe"><i class="p da"><i data-icon="check"></i></i><i class="p da"><i data-icon="check"></i></i><i class="p da"><i data-icon="check"></i></i><i class="p da"><i data-icon="check"></i></i><i class="p da"><i data-icon="check"></i></i><i class="p da"><i data-icon="check"></i></i><i class="p da"><i data-icon="check"></i></i><i class="p da"><i data-icon="check"></i></i><i class="p da"><i data-icon="check"></i></i><i class="p da"><i data-icon="check"></i></i><i class="p da"><i data-icon="check"></i></i><i class="p weg"><i data-icon="x"></i></i></div><p data-t="m.off.zahl.d"></p></div>
-      <div class="messung">
-        <span class="klein" data-t="off.test"></span>
-        <div class="o-balken" data-eval="eval.base"><span data-t="off.m1"></span><div class="o-bahn"><i></i></div><b class="o-wert"></b></div>
-        <div class="o-balken navia" data-eval="eval.navia"><span data-t="off.m2"></span><div class="o-bahn"><i></i></div><b class="o-wert"></b></div>
-        <div class="o-balken" data-eval="eval.liste"><span data-t="off.m3"></span><div class="o-bahn"><i></i></div><b class="o-wert"></b></div>
-        <div class="o-fakten">
-          <div><b class="o-fakt" data-eval-fakt="eval.ms"></b><span data-t="off.f1"></span></div>
-          <div><b class="o-fakt" data-eval-fakt="eval.n"></b><span data-t="off.f2"></span></div>
-          <div><b class="o-fakt" data-eval-fakt="eval.mb"></b><span data-t="off.f3"></span></div>
-        </div>
+    <p class="off-basis a" data-t="m.off.basis"></p>
+    <div class="off-sprung">
+      <div class="off-wert vorher a">
+        <b data-t="m.off.z1"></b>
+        <div class="off-bahn"><i style="--p:25.7"></i></div>
+        <span data-t="m.off.vorher"></span>
+      </div>
+      <span class="off-pfeil a"><i data-icon="arrow-right"></i></span>
+      <div class="off-wert nachher a">
+        <b data-t="m.off.z2"></b>
+        <div class="off-bahn"><i style="--p:95.8"></i></div>
+        <span class="off-mit"><span data-t="m.off.nachher"></span><img data-logo="distil" alt="distil labs"></span>
       </div>
     </div>
+    <ul class="off-fakten">
+      <li class="a"><i data-icon="wifi-off"></i><span data-t="m.off.f1"></span></li>
+      <li class="a"><i data-icon="siren"></i><span data-t="m.off.f2"></span></li>
+      <li class="a"><i data-icon="shield-check"></i><span data-t="m.off.f3"></span></li>
+    </ul>
     <p class="m-quelle m-unten" data-t="m.off.quelle"></p>
     <footer class="m-fuss"><img src="assets/logo/neu/navia-wortmarke-salbei.png" alt="Navia"><span>6</span></footer>
   </section>
   <section class="folie m-folie" data-name="technik">
     <h1 class="m-titel m-oben a" data-t="m.tech.titel"></h1>
-    <!-- Ablauf von links nach rechts: Ingrid redet, das Gerät prüft auf Notfall, die Cloud antwortet, Anna sieht den Status -->
-    <div class="m-fluss">
-      <div class="st a"><span class="kreis"><i data-icon="mic"></i></span><b data-t="m.tech.s1"></b></div>
-      <span class="pf a"><i data-icon="arrow-right"></i></span>
-      <div class="st geraet a"><span class="kreis"><i data-icon="shield-check"></i></span><b data-t="m.tech.s2"></b><em data-t="m.tech.s2b"></em><div class="logos"><img data-logo="distil" alt="distil labs"></div></div>
-      <span class="pf a"><i data-icon="arrow-right"></i></span>
-      <div class="st a"><span class="kreis"><i data-icon="cloud"></i></span><b data-t="m.tech.s3"></b><em data-t="m.tech.s3b"></em><div class="logos"><img data-logo="gradium" alt="Gradium"><span class="mit-name"><img data-logo="gemini" alt=""><b>Gemini</b></span><span class="mit-name"><img data-logo="tavily" alt=""><b>Tavily</b></span></div></div>
-      <span class="pf a"><i data-icon="arrow-right"></i></span>
-      <div class="st a"><span class="kreis"><i data-icon="smartphone"></i></span><b data-t="m.tech.s4"></b><em data-t="m.tech.s4b"></em><div class="logos"><span class="mit-name"><img data-logo="vonage" alt=""><b>Vonage</b></span></div></div>
+    <!-- So funktioniert Navia: drei Orte als Karten (Wohnung, Cloud, Annas Handy), vier nummerierte Schritte, Pfeile mit dem, was wohin geht -->
+    <div class="hw-bild">
+      <!-- 1 + 2: bei Ingrid zu Hause, auf dem Gerät (läuft auch ohne Internet) -->
+      <div class="hw-zone hw-heim a" style="--i:1">
+        <span class="hw-ort"><i data-icon="house"></i><span data-t="m.tech.zone.heim"></span></span>
+        <img class="hw-geraet" src="assets/geraet-echt/abendpflaume-front.webp" alt="Navia, the knitted speaker">
+        <div class="hw-schritte">
+          <div class="hw-schritt"><span class="hw-nr">1</span><div><b data-t="m.tech.s1"></b><em data-t="m.tech.s1b"></em></div></div>
+          <div class="hw-schritt hw-wichtig"><span class="hw-nr">2</span><div><b data-t="m.tech.s2"></b><em data-t="m.tech.s2b"></em>
+            <div class="hw-marken"><img data-logo="distil" alt="distil labs"><span class="hw-offline"><i data-icon="wifi-off"></i><span data-t="m.tech.offline"></span></span></div></div></div>
+        </div>
+      </div>
+      <!-- Pfeil: nur Sprache, nur solange sie redet -->
+      <div class="hw-pfeil a" style="--i:2"><span data-t="m.tech.l1"></span><svg viewBox="0 0 120 24" aria-hidden="true"><path d="M2 12h108"/><path d="M100 3l12 9-12 9"/></svg></div>
+      <!-- 3: in der Cloud -->
+      <div class="hw-zone hw-cloud a" style="--i:3">
+        <span class="hw-ort"><i data-icon="cloud"></i><span data-t="m.tech.zone.cloud"></span></span>
+        <div class="hw-schritt"><span class="hw-nr">3</span><div><b data-t="m.tech.s3"></b><em data-t="m.tech.s3b"></em></div></div>
+        <ul class="hw-dienste">
+          <li><img data-logo="gradium" alt="Gradium"><span data-t="m.tech.p1"></span></li>
+          <li><span class="hw-name"><img data-logo="gemini" alt=""><b>Gemini</b></span><span data-t="m.tech.p2"></span></li>
+          <li><span class="hw-name"><img data-logo="tavily" alt=""><b>Tavily</b></span><span data-t="m.tech.p3"></span></li>
+        </ul>
+      </div>
+      <!-- Pfeil: zu Anna gehen nur Etiketten -->
+      <div class="hw-pfeil a" style="--i:4"><span data-t="m.tech.l2"></span><svg viewBox="0 0 120 24" aria-hidden="true"><path d="M2 12h108"/><path d="M100 3l12 9-12 9"/></svg></div>
+      <!-- 4: Annas Handy mit echtem App-Bildschirm -->
+      <div class="hw-anna a" style="--i:5">
+        <span class="hw-ort"><i data-icon="smartphone"></i><span data-t="m.tech.zone.anna"></span></span>
+        <div class="hw-handy"><img src="assets/screens-v12/heute-gut.jpg" alt="Anna’s Navia app: all good today"></div>
+        <div class="hw-schritt"><span class="hw-nr">4</span><div><b data-t="m.tech.s4"></b><span class="hw-name hw-klein"><img data-logo="vonage" alt=""><em data-t="m.tech.s4b"></em></span></div></div>
+      </div>
     </div>
+    <p class="hw-privat a" style="--i:6"><i data-icon="lock"></i><span data-t="m.tech.privat"></span></p>
     <p class="m-quelle m-unten" data-t="m.tech.fuss"></p>
     <footer class="m-fuss"><img src="assets/logo/neu/navia-wortmarke-salbei.png" alt="Navia"><span>7</span></footer>
   </section>
@@ -192,27 +214,6 @@
     <footer class="m-fuss"><img src="assets/logo/neu/navia-wortmarke-salbei.png" alt="Navia"><span>9</span></footer>
   </section>
 
-  <!-- 11 NÄCHSTER SCHRITT (v11.4): dunkles Salbei mit großen Zahlen, rechts ein Zuhause mit Navia -->
-  <section class="folie m-folie m-pilot" data-name="schritt">
-    <!-- Links dunkles Salbei mit großen Zahlen, rechts ein echtes Zuhause mit Navia auf dem Tisch -->
-    <figure class="m-pilot-bild"><img src="assets/v11/stuhl.jpg" alt=""></figure>
-    <div class="m-pilot-text">
-      <h1 class="m-titel a" data-t="m.schritt.titel"></h1>
-      <div class="m-pilot-zahlen">
-        <div class="a"><b>3</b><span data-t="m.schritt.z1"></span></div>
-        <div class="a"><b>50</b><span data-t="m.schritt.z2"></span></div>
-      </div>
-      <ol class="m-pilot-weg">
-        <li class="a"><i data-icon="package"></i><span data-t="m.schritt.k1"></span></li>
-        <li class="a"><i data-icon="house"></i><span data-t="m.schritt.k2"></span></li>
-        <li class="a"><i data-icon="heart-handshake"></i><span data-t="m.schritt.k3"></span></li>
-        <li class="a"><i data-icon="mic"></i><span data-t="m.schritt.k4"></span></li>
-      </ol>
-      <p class="m-pilot-cta a"><i data-icon="message-circle-heart"></i><span data-t="m.schritt.cta"></span></p>
-    </div>
-    <footer class="m-fuss"><img src="assets/logo/neu/navia-wortmarke-creme.png" alt="Navia"><span>10</span></footer>
-  </section>
-
   <!-- 12 DANKE (v11.2, Leans Idee): Menschen, die allein sind, ringsum. In der Mitte Navia. Erst gedämpft, dann warm. -->
   <section class="folie m-folie m-schluss" data-name="danke">
     <div class="m-mosaik">
@@ -231,6 +232,28 @@
       <figure class="k" style="--i:4"><img src="assets/v11/gluecklich-8.jpg" alt=""></figure>
     </div>
     <div class="schluss-reihe" id="schlussReihe" hidden></div>
+  </section>
+
+  <!-- Reserve (29.11.): Pilotphase, für die Jury nicht nötig. Nur zeigen, wenn jemand nach dem Weg in den Markt fragt -->
+  <!-- 11 NÄCHSTER SCHRITT (v11.4): dunkles Salbei mit großen Zahlen, rechts ein Zuhause mit Navia -->
+  <section class="folie m-folie m-pilot anhang" data-name="schritt">
+    <!-- Links dunkles Salbei mit großen Zahlen, rechts ein echtes Zuhause mit Navia auf dem Tisch -->
+    <figure class="m-pilot-bild"><img src="assets/v11/stuhl.jpg" alt=""></figure>
+    <div class="m-pilot-text">
+      <h1 class="m-titel a" data-t="m.schritt.titel"></h1>
+      <div class="m-pilot-zahlen">
+        <div class="a"><b>3</b><span data-t="m.schritt.z1"></span></div>
+        <div class="a"><b>50</b><span data-t="m.schritt.z2"></span></div>
+      </div>
+      <ol class="m-pilot-weg">
+        <li class="a"><i data-icon="package"></i><span data-t="m.schritt.k1"></span></li>
+        <li class="a"><i data-icon="house"></i><span data-t="m.schritt.k2"></span></li>
+        <li class="a"><i data-icon="heart-handshake"></i><span data-t="m.schritt.k3"></span></li>
+        <li class="a"><i data-icon="mic"></i><span data-t="m.schritt.k4"></span></li>
+      </ol>
+      <p class="m-pilot-cta a"><i data-icon="message-circle-heart"></i><span data-t="m.schritt.cta"></span></p>
+    </div>
+    <footer class="m-fuss"><img src="assets/logo/neu/navia-wortmarke-creme.png" alt="Navia"><span>10</span></footer>
   </section>
 
   <!-- 8 WETTBEWERB (v11.4): Feld mit echten Logos, rechts zwei große Zahlen -->
@@ -542,5 +565,6 @@
 <script src="partner-logos.js"></script>
 <script src="icons.js"></script>
 <script src="deck.js"></script>
+<script src="navia-logo.js"></script>
 </body>
 </html>
