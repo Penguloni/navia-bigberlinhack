@@ -23,3 +23,6 @@ daten-test/
 
 # Fertige Videos (zu groß fürs Repo, Abgabe läuft über den Video-Link)
 material/video/
+
+# Python-Zwischendateien
+__pycache__/
