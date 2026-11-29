@@ -280,6 +280,62 @@ SZENEN.montage = { dauer: MONTAGE.length * .4, async render(t) {
   $('blitz').style.opacity = lokal < .07 ? (1 - lokal / .07) * .55 : 0;
 } };
 
+// 7 Echter Teil am Stück, nur harte Schnitte: Elina, die Frage, der Sturz, Navia hört, Tablette
+const ECHT = [
+  { typ: 'clip', k: 1, stuecke: [[0.3, 5.5, 1]], seite: 'links', zeile: 'z1', sprech: [0.5, 5.25], quelle: true },
+  { typ: 'clip', k: 2, stuecke: [[0.75, 3.06, 1]], seite: 'rechts', zeile: 'z2', sprech: [1.2, 2.8] },
+  { typ: 'clip', k: 3, stuecke: [[2.75, 6.27, 1]], seite: 'links', zeile: 'z3', sprech: [3.6, 5.9] },
+  { typ: 'clip', k: 6, stuecke: [[0.2, 3.97, 1]], seite: 'rechts', zeile: 'z4', sprech: [0.55, 2.75] },
+  { typ: 'frage', dauer: 1.9 },
+  { typ: 'sturz', dauer: 2.2 },
+  { typ: 'hoert', dauer: 1.99 + 2.6 },
+  { typ: 'clip', k: 5, stuecke: [[2.0, 5.55, 1]], seite: 'links', zeile: 'z5', sprech: [2.2, 5.3] },
+];
+let echtSumme = 0; for (const s of ECHT) { s.dauer = s.dauer || dauerVon(s.stuecke); s.start = echtSumme; echtSumme += s.dauer; }
+const ECHT_POS = { links: [424, 830], rechts: [1496, 120] };
+SZENEN.echt = { dauer: echtSumme, async render(t) {
+  const s = ECHT.find((x) => t >= x.start && t < x.start + x.dauer) || ECHT[ECHT.length - 1]; const l = t - s.start;
+  if (s.typ === 'clip') {
+    hintergrund(t, '#432712'); korn(t, .08); vignette(.38); farbe(0);
+    const ct = clipZeit(s.stuecke, l); await zeigeBild(s.k, ct);
+    const [kx, tx] = ECHT_POS[s.seite];
+    karte(kx, 540, 1080, { rund: 0, schatten: false, skala: l < .22 ? mix(1.035, 1, raus(l / .22)) : 1 });
+    zoom(mix(1.0, 1.07, l / s.dauer), '50% 38%');
+    const z = $(s.zeile); z.classList.remove('braun'); z.style.width = '960px';
+    karaoke(s.zeile, tx, 540, ct, s.sprech, 1, 0, 0);
+    const q = $('quelle');
+    if (s.quelle) { q.style.visibility = 'visible'; q.style.opacity = klemm((l - 1.0) / .3) * .9; q.style.transform = `translate(${tx + 6}px, ${540 + z.offsetHeight / 2 + 26}px)`; }
+  } else if (s.typ === 'frage') {
+    hintergrund(t, '#000', 0); korn(t, .2); vignette(.7); karte(960, 540, 1080, { deck: 0 });
+    for (const [id, an, y] of [['f1', .08, 380], ['f2', .72, 530]]) {
+      const e = $(id); const p = klemm((l - an) / .12); e.style.visibility = p > 0 ? 'visible' : 'hidden'; e.style.opacity = p;
+      e.style.transform = `translate(${960 - e.offsetWidth / 2}px, ${y}px)`;
+    }
+  } else if (s.typ === 'sturz') {
+    hintergrund(t, '#000', 0); korn(t, .2); vignette(.75); farbe(1);
+    await zeigeBild(4, l < .95 ? 2.9 + l : 3.85 + (l - .95) * .4);
+    const st = l > 1.92 ? 1 - (l - 1.92) / .28 : 0, n = Math.floor(l * 60);
+    karte(960 + st * (zufall(n) - .5) * 26, 540 + st * (zufall(n + 3) - .5) * 22, 1080, { rund: 0, schatten: false });
+    zoom(l < .95 ? 1.0 : mix(1.0, 1.17, glatt((l - .95) / 1.25)), '50% 66%');
+  } else if (s.typ === 'hoert') {
+    const frei = 1.99, w = klemm((l - 1.5) / .5);
+    hintergrund(t, `rgb(${mix(13, 40, w)},${mix(9, 24, w)},${mix(6, 12, w)})`, 0); korn(t, mix(.18, .1, w)); vignette(.6); farbe(1 - w);
+    await zeigeBild(4, l < frei ? 4.35 + l : 6.34);
+    const stoss = l > frei && l < frei + .25 ? 1 - (l - frei) / .25 : 0, n = Math.floor(l * 60);
+    karte(960 + stoss * (zufall(n) - .5) * 16, 540, 1080, { rund: 0, schatten: false });
+    zoom(l < frei ? 1.0 : mix(1.0, 1.13, glatt((l - frei) / 2.6)), '55.6% 30.6%');
+    const g = $('glut'); const o = klemm((l - frei - .05) / .25) * (.78 + .22 * Math.sin((l - frei) * 9));
+    g.style.visibility = o > 0 ? 'visible' : 'hidden'; g.style.opacity = o;
+    $('rot').style.opacity = klemm((l - frei) / .4) * (.45 + .2 * Math.sin((l - frei) * 9));
+    $('blitz').style.opacity = l > frei && l < frei + .14 ? (1 - (l - frei) / .14) * .5 : 0;
+    zeigeGross('antwort', 120, 380, l, frei + .2);
+    const m = $('ms'); const p = klemm((l - frei - .55) / .45);
+    m.style.visibility = p > 0 ? 'visible' : 'hidden'; m.style.opacity = klemm(p * 3);
+    m.style.transform = `translate(${1330 + (1 - feder(p)) * 60}px, 380px) scale(${mix(.8, 1, feder(p))})`;
+  }
+} };
+window.ECHT = ECHT.map((s) => ({ typ: s.typ, k: s.k, start: s.start, dauer: s.dauer, stuecke: s.stuecke }));
+
 let AKTIV = SZENEN.kalt;
 window.setzeSzene = (name) => { AKTIV = SZENEN[name]; window.DAUER = AKTIV.dauer; };
 window.DAUER = AKTIV.dauer;

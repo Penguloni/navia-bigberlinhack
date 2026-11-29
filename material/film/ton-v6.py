@@ -1,0 +1,316 @@
+import json, subprocess, glob, os, numpy as np
+from scipy.signal import butter, lfilter, fftconvolve
+from scipy.io import wavfile
+import pyloudnorm as pyln
+
+SR = 48000
+rng = np.random.default_rng(5)
+REIHE = ['l-echt', 'm03-reveal', 'm04-fragt', 'm05b-anna', 'm07-pille', 'm09b-notfall', 'm12-test', 'm13-technik', 'm15-ende']
+def bilder(n):
+    out = subprocess.run(['ffprobe', '-v', 'error', '-select_streams', 'v', '-count_packets', '-show_entries', 'stream=nb_read_packets',
+                          '-of', 'csv=p=0', f'/tmp/v5/szenen/{n}.mp4'], capture_output=True, text=True).stdout
+    return int(out.strip().split(',')[0])
+START, t = {}, 0.0
+for n in REIHE: START[n] = t; t += bilder(n) / 30
+DAUER = t; N = int(DAUER * SR) + SR
+print('Dauer', round(DAUER, 2), {k: round(v, 2) for k, v in START.items()})
+
+# Zeitabbildung der Motion-Szenen (Quelle film4 -> Gesamtfilm)
+MOTION = {'m03-reveal': [[7.45, 11.65, 1.0]], 'm04-fragt': [[11.65, 16.0, 1.0], [16.0, 23.0, 1.2]], 'm05b-anna': [[23.0, 35.1, 1.3]],
+          'm07-pille': [[35.1, 44.95, 1.1]], 'm09b-notfall': [[44.95, 55.9, 1.0]],
+          'm12-test': [[55.9, 61.0, 1.0], [61.0, 67.6, 3.0]], 'm13-technik': [[67.6, 72.0, 1.0], [72.0, 80.0, 4.0]], 'm15-ende': [[79.8, 84.0, 1.0]]}
+def abbild(s):
+    for name, teile in MOTION.items():
+        lokal = 0.0
+        for a, b, r in teile:
+            d = round((b - a) / r * 30) / 30
+            if a <= s < b: return START[name] + lokal + (s - a) / r
+            lokal += d
+    return None
+
+# ---------- Spuren (Stereo) ----------
+stimme = np.zeros((N, 2)); navia = np.zeros((N, 2)); musik = np.zeros((N, 2)); hall_in = np.zeros((N, 2))
+sfx = np.zeros((N, 2)); atmo = np.zeros((N, 2))
+def lege(spur, start, sig, vol=1.0, pan=0.0):
+    if start is None: return
+    if sig.ndim == 1: sig = np.stack([sig * (1 - max(0, pan)), sig * (1 + min(0, pan))], 1)
+    i = int(round(start * SR));
+    if i < 0: sig = sig[-i:]; i = 0
+    j = min(len(spur), i + len(sig))
+    if j > i: spur[i:j] += sig[:j - i] * vol
+def band(x, a, b): bb, aa = butter(2, [a / (SR / 2), b / (SR / 2)], 'band'); return lfilter(bb, aa, x, axis=0)
+def tief(x, f): bb, aa = butter(2, f / (SR / 2), 'low'); return lfilter(bb, aa, x, axis=0)
+def hoch(x, f): bb, aa = butter(2, f / (SR / 2), 'high'); return lfilter(bb, aa, x, axis=0)
+zeit = lambda d: np.arange(int(d * SR)) / SR
+note = lambda m: 440.0 * 2 ** ((m - 69) / 12)
+def lies(p):
+    sr, x = wavfile.read(p); x = x.astype(float) / (32768 if x.dtype == np.int16 else 1)
+    assert sr == SR, (p, sr); return x
+def rampe(x, a=.02, b=.02):
+    x = x.copy(); n1, n2 = int(a * SR), int(b * SR)
+    if n1: x[:n1] *= np.linspace(0, 1, n1)[:, None] if x.ndim == 2 else np.linspace(0, 1, n1)
+    if n2: x[-n2:] *= np.linspace(1, 0, n2)[:, None] if x.ndim == 2 else np.linspace(1, 0, n2)
+    return x
+
+
+
+# ---------- Echter Teil: Einstellungen wie in live5.html (Szene "echt") ----------
+E = START['l-echt']
+CLIPS = [(1, .3, 5.5, 0.0), (2, .75, 3.06, 5.2), (3, 2.75, 6.27, 7.51), (6, .2, 3.97, 11.03), (5, 2.0, 5.55, 23.49)]
+FRAGE, STURZ, HOERT, FREI = E + 14.8, E + 16.7, E + 18.9, E + 18.9 + 1.99
+for k, a, b, s0 in CLIPS:
+    x = lies(f'/tmp/stimme/sauber{k}n.wav'); x = np.concatenate([x[234:], np.zeros(234)])
+    lege(stimme, E + s0, rampe(x[int(a * SR):int(b * SR)]))
+
+# ---------- Navias echte Stimme ----------
+messer = pyln.Meter(SR)
+def navia_satz(name, bis):
+    x = lies(f'/tmp/v5/navia/{name}.wav')[:int(bis * SR)]
+    x = pyln.normalize.loudness(x, messer.integrated_loudness(x), -18.5)
+    return rampe(x, .005, .06)
+NAV = [('notruf', 3.3, FREI + .25),
+       ('hallo', 1.85, START['m03-reveal'] + 0.5),
+       ('moment', 1.95, START['m04-fragt'] + 5.6),
+       ('erinnerung', 3.6, START['m07-pille'] + 0.8)]
+for name, bis, t0 in NAV: lege(navia, t0, navia_satz(name, bis), .95)
+
+# ---------- 3. Echtes Klavier aus Samples ----------
+SAMP = {}
+for p in glob.glob('/tmp/klang/npy/*.npy'):
+    m, v = os.path.basename(p)[:-4].split('_'); SAMP[(int(m), int(v))] = np.load(p)
+TOENE = sorted(set(m for m, v in SAMP))
+def klavier(m, vel=.5, dauer=2.0, los=.45):
+    s = min(TOENE, key=lambda x: abs(x - m)); d = m - s
+    lage = 6 if vel < .42 else 10 if vel < .78 else 14
+    if (s, lage) not in SAMP: lage = 10
+    x = SAMP[(s, lage)]
+    L = int((dauer + los) * SR)
+    if d:
+        r = 2 ** (d / 12); idx = np.arange(min(L, int(len(x) / r) - 1)) * r
+        x = np.stack([np.interp(idx, np.arange(len(x)), x[:, c]) for c in (0, 1)], 1)
+    x = x[:L].copy(); n = len(x)
+    huelle = np.ones(n); a = int(dauer * SR)
+    if a < n: huelle[a:] = np.exp(-np.arange(n - a) / SR / (los / 4))
+    gain = {6: 1.9, 10: 1.0, 14: .62}[lage] * (.55 + .7 * vel)
+    return x * huelle[:, None] * gain
+def spiel(t0, m, vel=.5, dauer=2.0, los=.45, vol=1.0):
+    lege(musik, t0, klavier(m, vel, dauer, los), vol)
+
+# Fläche (weich, breit)
+def flaeche(ms, dauer, vol=1.0, auf=1.2, ab=1.4, hell=900):
+    t = zeit(dauer); out = np.zeros((len(t), 2))
+    for m in ms:
+        for c, verstimmt in enumerate(((-.07, .03, .11), (-.11, -.02, .08))):
+            for v in verstimmt:
+                f = note(m) * 2 ** (v / 12); ph = rng.random()
+                out[:, c] += (2 * ((f * t + ph) % 1) - 1) * .12
+    out = tief(tief(out, hell), hell * 1.3)
+    h = np.minimum(1, t / auf) * np.minimum(1, (dauer - t) / ab); return out * h[:, None] * vol
+def kick(vol=1.0):
+    t = zeit(.4); f = 44 + 55 * np.exp(-t * 30); s = np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-t * 9)
+    return s * vol
+def shaker(vol=1.0):
+    t = zeit(.07); s = hoch(rng.standard_normal(len(t)), 6500) * np.exp(-t * 70) * np.minimum(1, t / .008); return s * vol * .5
+
+
+
+# --- Echter Teil: Akkord wechselt mit jedem Schnitt (d-Moll), Abbruch bei der Frage
+BEAT = 60 / 76
+MUSTER = [0, 1, 2, 3, 2, 1, 2, 1]
+ABSCHNITT = [(E + 0.0, E + 5.2, [38, 50], [57, 62, 65, 69], True), (E + 5.2, E + 7.51, [34, 46], [58, 62, 65, 70], False),
+             (E + 7.51, E + 9.27, [41, 53], [57, 60, 65, 69], True), (E + 9.27, E + 11.03, [36, 48], [55, 60, 64, 67], False),
+             (E + 11.03, E + 12.9, [34, 46], [58, 62, 65, 70], False), (E + 12.9, E + 13.85, [33, 45], [57, 62, 64, 69], False),
+             (E + 13.85, FRAGE, [33, 45], [57, 61, 64, 69], False)]
+for von, bis, bass, arp, motiv in ABSCHNITT:
+    for m in bass: spiel(von, m, .38, bis - von + .1, .5, .55)
+    i = 0
+    while von + i * BEAT / 2 < bis - .05:
+        spiel(von + i * BEAT / 2, arp[MUSTER[i % 8]], .3 if i % 2 else .36, .9, .5, .4); i += 1
+    if motiv:
+        for d, m, dd in ((0, 69, 1.2), (1.5, 74, .5), (2, 76, .8), (3, 77, 2.0)):
+            if von + d * BEAT < bis - .2: spiel(von + d * BEAT, m, .3, dd, .9, .38)
+    lege(musik, von, flaeche(arp, bis - von + .3, .1, .3, .3))
+# Frage: zwei leise Töne, dann nur noch Brummen bis Navia sie hört
+spiel(FRAGE + .08, 26, .35, 3.0, 1.5, .6); spiel(FRAGE + .08, 38, .3, 3.0, 1.5, .45)
+spiel(FRAGE + .72, 77, .25, 1.4, 1.2, .4); spiel(FRAGE + .72, 81, .22, 1.4, 1.2, .32)
+spaet = np.zeros((N, 2))
+lang = FREI - STURZ; t_ = zeit(lang); brumm = (np.sin(2 * np.pi * 36.7 * t_) * .6 + np.sin(2 * np.pi * 73.4 * t_) * .25) * np.minimum(1, t_ / 1.2) * (.5 + .5 * t_ / lang)
+lege(spaet, STURZ + .1, rampe(brumm, .5, .15), .16)
+# Navia hört sie: warmes D-Dur
+for m in (26, 38, 45, 54, 57, 62, 66): spiel(FREI, m, .52, 2.4, 1.4, .62)
+lege(musik, FREI, flaeche([50, 57, 62, 66], 2.7, .26, .25, 1.2, 1300))
+# Tablette: ruhige Achtel in D-Dur, dann harter Schnitt in die Demo
+P0 = E + 23.49
+for von, bis, bass, arp in ((P0, P0 + 1.8, [31, 43], [62, 67, 71, 74]), (P0 + 1.8, START['m03-reveal'], [33, 45], [61, 64, 69, 73])):
+    for m in bass: spiel(von, m, .38, bis - von + .1, .5, .6)
+    i = 0
+    while von + i * .4 < bis - .05: spiel(von + i * .4, arp[[0, 1, 2, 3][i % 4]], .3, .5, .4, .45); i += 1
+
+
+# --- Enthüllung in D-Dur, Navia sagt Hallo
+r0 = START['m03-reveal']
+for m in (26, 38, 50): spiel(r0, m, .5, 3.5, 1.4, .6)
+for m in (57, 62, 66, 69): spiel(r0, m, .45, 3.0, 1.2, .42)
+for d, m, dd in ((.35, 69, .6), (.75, 74, .4), (1.0, 76, .4), (1.25, 78, 2.2)): spiel(r0 + d, m, .3, dd, 1.0, .32)
+lege(musik, r0, flaeche([50, 57, 62, 66], 4.4, .2, .5, 1.2, 1200))
+for m in (43, 55, 59, 62, 66): spiel(r0 + 2.4, m, .36, 1.8, .9, .45)
+for m in (45, 57, 61, 64, 69): spiel(r0 + 3.3, m, .34, 1.2, .7, .4)
+HELL = [([26, 38], [62, 66, 69, 74]), ([25, 37], [61, 64, 69, 73]), ([23, 35], [62, 66, 71, 74]), ([31, 43], [62, 67, 71, 74])]
+OST = [0, 1, 2, 3, 2, 1, 2, 3, 0, 1, 2, 3, 3, 2, 1, 2]
+def ostinato(von, bis, laut, sechzehntel=True, schlag=True, oben=False, takt0=0):
+    beat = .8; takt = 4 * beat; i = 0
+    while von + i * takt < bis - .05:
+        z = von + i * takt; bass, arp = HELL[(i + takt0) % 4]
+        for b in bass: spiel(z, b, .42 * laut + .1, 1.7, .6, .75 * laut)
+        if z + 2.5 * beat < bis: spiel(z + 2.5 * beat, bass[1], .35, .8, .5, .5 * laut)
+        schritt = beat / 4 if sechzehntel else beat / 2
+        for k in range(16 if sechzehntel else 8):
+            s = z + k * schritt
+            if s >= bis - .03: break
+            m = arp[OST[k % 16]]
+            spiel(s, m, (.36 if k % 4 == 0 else .27) * (.8 + .3 * laut), .32, .35, .5 * laut)
+            if oben and k % 2 == 0: spiel(s, m + 12, .25, .25, .3, .22 * laut)
+        if schlag:
+            for b in (0, 2):
+                if z + b * beat < bis: lege(musik, z + b * beat, kick(.55 * laut))
+            for k in range(8):
+                if z + k * beat / 2 < bis: lege(musik, z + k * beat / 2, shaker(.12 * laut * (1.3 if k % 2 else .8)), 1, (.3 if k % 2 else -.3))
+        lege(musik, z, flaeche(arp[:3], min(takt + .5, bis - z + .4), .13 * laut, .6, .6, 1100))
+        i += 1
+
+d0 = START['m04-fragt']; hilfe = abbild(45.05); ping = abbild(47.9); klingel = abbild(51.4)
+ostinato(d0, d0 + 2 * 3.2, .72, sechzehntel=False, schlag=False)
+ostinato(d0 + 2 * 3.2, hilfe, .75, takt0=2)
+# Notfall in der Demo: Abbruch, Cluster, dann Ruhe, wenn Navia reagiert
+for m in (25, 26, 32, 37): lege(spaet, hilfe, klavier(m, .75, 1.6, 1.0), .3)
+t_ = zeit(ping - hilfe); br2 = (np.sin(2 * np.pi * 36.7 * t_) * .6 + np.sin(2 * np.pi * 73.4 * t_) * .25) * np.minimum(1, t_ / .6)
+lege(spaet, hilfe + .05, rampe(br2, .3, .2), .16)
+for m in (26, 38, 45, 54, 57, 62, 66): spiel(ping, m, .45, 3.0, 1.4, .5)
+lege(musik, ping, flaeche([50, 57, 62, 66], klingel - ping + 1.0, .22, .3, 1.0, 1300))
+ostinato(klingel, klingel + 2 * 3.2, .72, sechzehntel=False, schlag=False)
+ostinato(klingel + 2 * 3.2, START['m13-technik'], .85, takt0=2)
+ostinato(START['m13-technik'], START['m15-ende'], 1.0, oben=True, takt0=0)
+# --- Schluss: großes D-Dur (add9), Motiv löst sich nach oben auf
+e0 = START['m15-ende']
+for m in (26, 38, 45, 54, 57, 62, 64, 66, 69, 86): spiel(e0, m, .62, 4.4, 2.0, .75)
+lege(musik, e0, flaeche([50, 57, 62, 64, 66], DAUER - e0 + .2, .24, .3, 2.2, 1500))
+for d, m in ((.6, 81), (1.0, 86), (1.4, 88), (1.8, 90), (2.6, 93)): spiel(e0 + d, m, .3, 1.6, 1.4, .4)
+
+def saal(sek=2.3, vor=.025):
+    n = int(sek * SR); t = np.arange(n) / SR
+    ir = rng.standard_normal((n, 2)) * np.exp(-t * 6.91 / sek)[:, None]
+    ir = tief(ir, 5200); ir[:int(vor * SR)] = 0; return ir / np.sqrt((ir ** 2).sum(0))
+ir = saal()
+nass = np.stack([fftconvolve(musik[:, c], ir[:, c])[:N] for c in (0, 1)], 1)
+musik = musik * .8 + nass * .55
+# Harte Abbrüche: bei der Frage und beim "Help" in der Demo verstummt auch der Hall
+tor = np.ones(N); r_ = int(.03 * SR)
+for a, b in ((FRAGE, FREI - .02), (hilfe, ping - .02)):
+    a_, b_ = int(a * SR), int(b * SR); tor[a_:b_] = 0; tor[a_ - r_:a_] = np.linspace(1, 0, r_); tor[b_:b_ + r_] = np.linspace(0, 1, r_)
+# Die zwei leisen Töne zur Frage dürfen klingen: sie liegen nach dem Tor in eigener Spur
+musik *= tor[:, None]
+frage_toene = np.zeros((N, 2))
+for (zz, m, v, vol) in ((FRAGE + .08, 26, .35, .6), (FRAGE + .08, 38, .3, .45), (FRAGE + .72, 77, .25, .4), (FRAGE + .72, 81, .22, .32)):
+    lege(frage_toene, zz, klavier(m, v, 2.6 if m < 60 else 1.4, 1.4), vol)
+frage_toene = frage_toene * .8 + np.stack([fftconvolve(frage_toene[:, c], ir[:, c])[:N] for c in (0, 1)], 1) * .55
+musik += frage_toene
+musik += spaet * .8 + np.stack([fftconvolve(spaet[:, c], saal(1.4)[:, c])[:N] for c in (0, 1)], 1) * .45
+
+exec(open('/tmp/ton/ton5.py').read().split('# Wischer')[0].split('# ---------- Effekte, bewusst nicht von der Stange ----------')[1]
+     , {**globals(), 'klavier': lambda m, dauer=2.4, hart=1.0: klavier(m - 12, .4, dauer * .4, dauer * .6).mean(1), 'note': note}, globals())
+
+# Nur Klänge, die etwas bedeuten: keine Wischer, kein Woosh, kein rückwärts gespieltes Klavier
+for i, z in enumerate((13.2, 13.5, 14.6, 17.4, 21.75, 23.55, 25.0, 25.15, 36.0, 36.4, 37.9, 39.05, 60.3, 72.9)):
+    lege(sfx, abbild(z), tasse(TASSE[i % 5]), .12, (i % 3 - 1) * .3)
+for i in range(3): lege(sfx, abbild(59.4 + i * .2), tasse(TASSE[2 + i]), .12)
+for z in (41.4, 52.15): lege(sfx, abbild(z), kalimba(81), .16); lege(sfx, abbild(z + .14), kalimba(86), .16)
+for i, x in enumerate([190, 500, 810, 1120, 1430, 1740]): lege(sfx, abbild(68.3 + (6.2 * (x - 190) / 1550) * .9), kalimba([74, 76, 78, 81, 83, 86][i]), .15)
+for g in range(4):
+    for d, m in ((0, 62 + g * 2), (.12, 66 + g * 2)): lege(sfx, abbild(57.3 + g * .35 + d), kalimba(m, 1.0), .11)
+senden = json.load(open('/tmp/film/tipp4.json'))[-1]['z'] + .3
+for z in (senden - .1, 53.9): lege(sfx, abbild(z), holz(), .3)
+for z in (35.2, 37.85, 39.05): lege(sfx, abbild(z), uhr(), .2)
+rr = radio(2.9); rr *= np.clip((2.8 - np.arange(len(rr)) / SR) / .9, 0, 1); lege(sfx, abbild(13.0), rr, .1)
+lege(sfx, abbild(15.75), kalimba(81, 1.2), .1)
+lege(sfx, abbild(47.9), metall(), .2)
+lege(sfx, abbild(51.15), vibrieren(1.95, 51.15), .16)
+lege(sfx, abbild(7.5), kalimba(86), .1)
+for i, m in enumerate((74, 78, 81, 86)): lege(sfx, abbild(80.05 + i * .12), kalimba(m, 2.2), .12)
+# Tippgeräusche der App (klicks4) Stück für Stück umgerechnet
+_, kl = wavfile.read('/tmp/ton/klicks4.wav'); kl = kl.astype(float) / 32767
+if kl.ndim == 2: kl = kl.mean(1)
+for name, teile in MOTION.items():
+    lokal = 0.0
+    for a, b, r in teile:
+        d = round((b - a) / r * 30) / 30; stueck = kl[int(a * SR):int(b * SR)]
+        if len(stueck) and r <= 1.35:
+            neu = np.interp(np.arange(int(d * SR)) * r, np.arange(len(stueck)), stueck)
+            lege(sfx, START[name] + lokal, neu, .5)
+        lokal += d
+
+def holzfall(n=6, start_f=780):
+    # Gehstock fällt und klappert auf Stein: Holzschläge mit kürzer werdenden Abständen
+    out = np.zeros(int(1.4 * SR)); z = 0.0; a = 1.0
+    for k in range(n):
+        t = zeit(.3); f = start_f * (1 + .08 * rng.standard_normal())
+        s = sum(amp * np.sin(2 * np.pi * f * p * t) * np.exp(-t * d) for p, amp, d in ((1, 1, 38), (2.61, .5, 60), (4.3, .3, 90)))
+        s = s + hoch(rng.standard_normal(len(t)), 2500) * np.exp(-t * 400) * .5
+        i = int(z * SR); out[i:i + len(s)] += s[:len(out) - i] * a
+        z += .28 * (.72 ** k); a *= .7
+    return out
+def bumm():
+    t = zeit(1.6); f = 30 + 50 * np.exp(-t * 9); return np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-t * 3.2) * np.minimum(1, t / .004)
+def band_rueck(d=.98):
+    # Tonband spult zurück: steigendes Pfeifen, Flattern, Rauschen
+    t = zeit(d); f = 260 + 2400 * (t / d) ** 1.6
+    pfeif = np.sin(2 * np.pi * np.cumsum(f) / SR) * (.6 + .4 * np.sin(2 * np.pi * 31 * t))
+    rausch = band(rng.standard_normal(len(t)), 900, 6500) * (.4 + .6 * t / d)
+    return (pfeif * .35 + rausch * .5) * np.minimum(1, t / .05) * np.minimum(1, (d - t) / .04)
+def stoppuhr():
+    def klick():
+        t = zeit(.03); return band(rng.standard_normal(len(t)), 2200, 7000) * np.exp(-t * 500) * 3 + np.sin(2 * np.pi * 3100 * t) * np.exp(-t * 300)
+    s = np.zeros(int(.4 * SR)); c = klick(); s[:len(c)] += c; i = int(.131 * SR); s[i:i + len(c)] += c * .8; return s
+
+
+# Sturz: echter Ton aus dem Clip (Schritte, Stolpern), die Zeitlupe tief, Aufprall, Gehstock klappert
+roh = lies('/tmp/v5/k4roh.wav'); roh = hoch(roh, 70)
+teil1 = roh[int(2.9 * SR):int(3.85 * SR)]
+teil2 = roh[int(3.85 * SR):int(4.35 * SR)]; teil2 = np.interp(np.arange(int(len(teil2) / .4)) * .4, np.arange(len(teil2)), teil2)
+lege(sfx, STURZ, rampe(teil1, .05, .01), 1.4); lege(sfx, STURZ + .95, rampe(tief(teil2, 3000), .01, .05), 1.8)
+lege(sfx, STURZ + 1.95, bumm(), .55); lege(sfx, STURZ + 1.97, holzfall(), .22, .25)
+# 131 ms: Stoppuhr, zwei Klicks im Abstand von genau 131 ms
+lege(sfx, FREI + .55, stoppuhr(), .35, .2)
+
+# ---------- 6. Fernseher im Nebenraum (aus rückwärts gespielter Sprache) ----------
+quellen = [lies(f'/tmp/stimme/roh{k}.wav') for k in (2, 3, 5)] + [lies(f'/tmp/v5/navia/{n}.wav') for n in ('notruf', 'erinnerung')]
+tv = np.concatenate([q[::-1] for q in quellen] * 2)
+tv = band(tv, 280, 3400); tv = tv / (np.abs(tv).max() + 1e-9)
+klein = saal(.6, .01); tv = np.stack([fftconvolve(tv, klein[:, c])[:len(tv)] for c in (0, 1)], 1) * .7 + np.stack([tv, tv], 1) * .3
+def tv_stueck(von, dauer, ende_band=False):
+    x = tv[int(von * SR):int((von + dauer) * SR)].copy()
+    if ende_band:  # Band stoppt: Tonhöhe fällt
+        n = int(.3 * SR); rest = x[-n:]; idx = np.cumsum(np.linspace(1, .2, n)); idx = idx[idx < n - 1]
+        x = np.concatenate([x[:-n], np.stack([np.interp(idx, np.arange(n), rest[:, c]) for c in (0, 1)], 1)])
+    return rampe(x, .4, .05)
+lege(atmo, FRAGE, tv_stueck(3.0, FREI - FRAGE + .2), .07)
+
+# ---------- 7. Mischen: Musik weicht den Stimmen aus ----------
+gesprochen = np.abs(stimme).max(1) + np.abs(navia).max(1)
+huelle = np.convolve((gesprochen > .02).astype(float), np.ones(int(.05 * SR)) / int(.05 * SR), 'same')
+# Ausweichen: schnell runter, langsam wieder hoch
+duck = np.zeros(N); a, r = np.exp(-1 / (.04 * SR)), np.exp(-1 / (.35 * SR)); v = 0.0
+for i in range(0, N, 480):
+    ziel = huelle[i:i + 480].max(); v = ziel + (v - ziel) * (a ** 480 if ziel > v else r ** 480); duck[i:i + 480] = v
+musik_n = musik / (np.abs(musik).max() + 1e-9); sfx_n = sfx / (np.abs(sfx).max() + 1e-9)
+import os as _os
+G = dict(stimme=float(_os.environ.get('G_STIMME', .6)), navia=float(_os.environ.get('G_NAVIA', .72)), musik=float(_os.environ.get('G_MUSIK', .8)), sfx=float(_os.environ.get('G_SFX', .75)), atmo=float(_os.environ.get('G_ATMO', 1.4)))
+spuren = dict(stimme=stimme * G['stimme'] + navia * G['navia'], musik=musik_n * G['musik'] * (1 - .7 * duck)[:, None], sfx=sfx_n * G['sfx'] * (1 - .25 * duck)[:, None], atmo=atmo * G['atmo'])
+if _os.environ.get('STEMS'): np.savez('/tmp/v5/stems.npz', **{k: v[:int(DAUER * SR)].astype(np.float32) for k, v in spuren.items()})
+mix = sum(spuren.values())
+mix = mix[:int(DAUER * SR)]
+# Ausblenden am Ende
+n = int(1.2 * SR); mix[-n:] *= np.linspace(1, 0, n)[:, None] ** 1.5
+mix = np.tanh(mix * 1.05) / np.tanh(1.05)
+
+wavfile.write('/tmp/v5/ton-v6.wav', SR, (mix / np.abs(mix).max() * .9 * 32767).astype(np.int16))
+print('ok', round(len(mix) / SR, 2))
