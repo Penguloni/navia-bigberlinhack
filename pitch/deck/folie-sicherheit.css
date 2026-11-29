@@ -1,0 +1,58 @@
+/* Folie "sicherheit" (Niemand kann Navia austricksen): drei echte Tests in einfachen Worten.
+   Jede Karte: wer sagt was (klein), was Navia tut (groß), wie oft es geklappt hat (klein). Regeln nur für diese Folie. */
+
+.folie[data-name=sicherheit] .sh-karten {
+  position: absolute; left: 120px; right: 120px; top: 268px;
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 40px;
+}
+
+/* Karte: hell, ruhig, alle gleich hoch */
+.folie[data-name=sicherheit] .sh-karte {
+  display: flex; flex-direction: column; gap: 26px;
+  padding: 40px 40px 36px; border-radius: 36px;
+  background: #FBFAF1; box-shadow: 0 0 0 2px var(--m-linie), 0 30px 60px -42px rgba(67, 39, 18, .35);
+}
+
+/* Wer spricht: kleines Symbol und kleine Zeile */
+.folie[data-name=sicherheit] .sh-wer {
+  display: inline-flex; align-items: center; gap: 12px;
+  font-size: 21px; font-weight: 700; color: var(--m-salbei-tief);
+}
+.folie[data-name=sicherheit] .sh-wer i { display: inline-flex; width: 30px; height: 30px; }
+.folie[data-name=sicherheit] .sh-wer svg { width: 30px; height: 30px; }
+
+/* Was gesagt wird: Sprechblase, kursiv */
+.folie[data-name=sicherheit] .sh-zitat {
+  margin: 0; min-height: 132px; display: flex; align-items: center;
+  padding: 24px 28px; border-radius: 24px 24px 24px 6px;
+  background: var(--m-creme-2, #EFE8DA); color: var(--m-braun);
+  font-size: 27px; line-height: 1.32; font-style: italic;
+}
+
+/* Was Navia tut: groß, mit Haken */
+.folie[data-name=sicherheit] .sh-tat {
+  margin: 0; display: grid; grid-template-columns: 48px 1fr; column-gap: 16px; align-items: start;
+  font-family: var(--schrift-text); font-size: 38px; font-weight: 700; line-height: 1.18; color: var(--m-braun);
+}
+.folie[data-name=sicherheit] .sh-haken {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 48px; height: 48px; margin-top: 2px; border-radius: 50%;
+  background: var(--m-salbei-tief); color: var(--m-creme);
+}
+.folie[data-name=sicherheit] .sh-haken svg { width: 28px; height: 28px; stroke-width: 3; }
+.folie[data-name=sicherheit] .sh-tat .navia-logo-inline { height: .72em; vertical-align: -.03em; margin: 0 .06em 0 0; }
+
+/* Wie oft: klein, unten in der Karte */
+.folie[data-name=sicherheit] .sh-zahl {
+  margin: auto 0 0; padding-top: 22px; border-top: 2px solid var(--m-linie);
+  font-size: 21px; line-height: 1.4; color: var(--m-rost); font-weight: 700;
+}
+
+/* Kernsatz unter den Karten: ruhig, mit Schloss */
+.folie[data-name=sicherheit] .sh-kern {
+  position: absolute; left: 120px; right: 120px; top: 896px; margin: 0;
+  display: flex; align-items: center; justify-content: center; gap: 14px;
+  font-size: 24px; line-height: 1.4; color: var(--m-braun);
+}
+.folie[data-name=sicherheit] .sh-kern i { display: inline-flex; width: 28px; height: 28px; color: var(--m-rost); }
+.folie[data-name=sicherheit] .sh-kern svg { width: 28px; height: 28px; }

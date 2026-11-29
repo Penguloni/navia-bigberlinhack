@@ -117,7 +117,8 @@
   function weiter() {
     if (folien[aktuell].dataset.name === 'start' && !videoGestartet) { starteVideo(); return; }
     // Nach "Danke" nicht aus Versehen in den Anhang klicken: dafür Taste A
-    // v11.2 (Lean): nach "Danke" geht es normal weiter in den Anhang (Fragen der Jury).
+    // 29.11. (Lean): Schluss ist bei "Danke". Der Anhang (Pilot, Markt, Zahlen) nur mit Taste A, für Fragen der Jury.
+    if (folien[aktuell].dataset.name === 'danke') return;
     geheZu(aktuell + 1);
   }
   var anhangStart = folien.findIndex(function (f) { return f.classList.contains('anhang'); });

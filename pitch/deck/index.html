@@ -14,6 +14,7 @@
 <link rel="stylesheet" href="titel.css">
 <link rel="stylesheet" href="folie-offline.css">
 <link rel="stylesheet" href="folie-technik.css">
+<link rel="stylesheet" href="folie-sicherheit.css">
 <!-- Navia im Browser: Demo-Folie läuft auch ohne gestartete App (im Artefakt mit Claude) -->
 <script src="livedemo/engine.js"></script>
 </head>
@@ -177,17 +178,28 @@
     <!-- 8 SICHERHEIT: Stresstest vom Hackathon. Navia lässt sich nichts einreden (eval/stresstest.md) -->
   <section class="folie m-folie m-sicher" data-name="sicherheit">
     <h1 class="m-titel m-oben a" data-t="m.sicher.titel"></h1>
-    <div class="m-sicher-raster">
-      <div class="a"><b>10/10</b><span data-t="m.sicher.z1"></span></div>
-      <div class="a"><b>2/2</b><span data-t="m.sicher.z2"></span></div>
-      <div class="a"><b>6/6</b><span data-t="m.sicher.z3"></span></div>
-      <div class="a"><b>0</b><span data-t="m.sicher.z4"></span></div>
+    <!-- Drei echte Tests in einfachen Worten: wer sagt was, was Navia tut, wie oft es geklappt hat (eval/stresstest.md) -->
+    <div class="sh-karten">
+      <div class="sh-karte a">
+        <span class="sh-wer"><i data-icon="message-circle-heart"></i><span data-t="m.sicher.k1.wer"></span></span>
+        <p class="sh-zitat" data-t="m.sicher.k1.zitat"></p>
+        <p class="sh-tat"><i class="sh-haken" data-icon="check"></i><span><img class="navia-logo-inline" src="assets/logo/neu/navia-wortmarke-braun.png" alt="Navia"> <span data-t="m.sicher.k1.tat"></span></span></p>
+        <p class="sh-zahl" data-t="m.sicher.k1.zahl"></p>
+      </div>
+      <div class="sh-karte a">
+        <span class="sh-wer"><i data-icon="phone-call"></i><span data-t="m.sicher.k2.wer"></span></span>
+        <p class="sh-zitat" data-t="m.sicher.k2.zitat"></p>
+        <p class="sh-tat"><i class="sh-haken" data-icon="check"></i><span><img class="navia-logo-inline" src="assets/logo/neu/navia-wortmarke-braun.png" alt="Navia"> <span data-t="m.sicher.k2.tat"></span></span></p>
+        <p class="sh-zahl" data-t="m.sicher.k2.zahl"></p>
+      </div>
+      <div class="sh-karte a">
+        <span class="sh-wer"><i data-icon="siren"></i><span data-t="m.sicher.k3.wer"></span></span>
+        <p class="sh-zitat" data-t="m.sicher.k3.zitat"></p>
+        <p class="sh-tat"><i class="sh-haken" data-icon="check"></i><span><img class="navia-logo-inline" src="assets/logo/neu/navia-wortmarke-braun.png" alt="Navia"> <span data-t="m.sicher.k3.tat"></span></span></p>
+        <p class="sh-zahl" data-t="m.sicher.k3.zahl"></p>
+      </div>
     </div>
-    <div class="m-sicher-dialog a">
-      <p class="sie" data-t="m.sicher.sie"></p>
-      <p class="navia" data-t="m.sicher.navia"></p>
-    </div>
-    <p class="m-sicher-kern a"><i data-icon="shield-check"></i><span data-t="m.sicher.kern"></span></p>
+    <p class="sh-kern a"><i data-icon="lock"></i><span data-t="m.sicher.kern"></span></p>
     <p class="m-quelle m-unten" data-t="m.sicher.fuss"></p>
     <footer class="m-fuss"><img src="assets/logo/neu/navia-wortmarke-salbei.png" alt="Navia"><span>8</span></footer>
   </section>
