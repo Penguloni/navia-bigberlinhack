@@ -14,7 +14,7 @@ window.Navia = (function () {
       internet: 'Internet', an: 'On', aus: 'Off', offlineTitel: 'No internet', offlineText: 'Emergencies are still detected on the device',
       tippen: 'Type what Ingrid says and press Enter',
       lokal: 'on the device', regeln: 'rules (no model)',
-      saetze: ['Tell me about the 1972 Olympics!', "What's new in Berlin today?", "Yes, I've taken my pill.", "I fell and I can't get up.", 'Later, not now.'],
+      saetze: ['Tell me about the 1972 Olympics!', "What's new in Berlin today?", "Yes, I've taken my pill.", "I fell and I can't get up.", 'Later, not now.', 'Yes, please.', "No, I'm fine."],
       labels: { NOTFALL: 'Emergency', RUECKFRAGE: 'Possible emergency, asking first', ENTWARNUNG: 'All clear', TABLETTE_GENOMMEN: 'Pill taken', NOCH_NICHT: 'Not yet', PLAUDERN: 'Chat' },
       // Neue Bereiche der Familien-App (Entdecken, Medizin, Einrichten, Service)
       a: {
@@ -134,7 +134,7 @@ window.Navia = (function () {
       internet: 'Internet', an: 'An', aus: 'Aus', offlineTitel: 'Kein Internet', offlineText: 'Notfälle erkennt Navia trotzdem, direkt auf dem Gerät',
       tippen: 'Satz von Ingrid eintippen und Enter drücken',
       lokal: 'auf dem Gerät', regeln: 'Regeln (ohne Modell)',
-      saetze: ['Erzähl mir von Olympia 1972!', 'Was gibt es Neues in Berlin?', 'Ja, die Tablette hab ich genommen.', 'Ich bin gestürzt und komm nicht hoch.', 'Später, nicht jetzt.'],
+      saetze: ['Erzähl mir von Olympia 1972!', 'Was gibt es Neues in Berlin?', 'Ja, die Tablette hab ich genommen.', 'Ich bin gestürzt und komm nicht hoch.', 'Später, nicht jetzt.', 'Ja, bitte.', 'Nein, alles gut.'],
       labels: { NOTFALL: 'Notfall', RUECKFRAGE: 'Verdacht, Navia fragt nach', ENTWARNUNG: 'Entwarnung', TABLETTE_GENOMMEN: 'Tablette genommen', NOCH_NICHT: 'Noch nicht', PLAUDERN: 'Plaudern' },
       a: {
         nHeute: 'Heute', nEntdecken: 'Entdecken', nMedizin: 'Tabletten', nEinrichten: 'Einrichten',

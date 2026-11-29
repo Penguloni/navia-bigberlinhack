@@ -583,13 +583,13 @@
     starteGespraech();
   }
 
-  // Knopf oder Leertaste: Gespräch starten bzw. beenden. Tasten 1 bis 5 = Demo-Sätze
+  // Knopf oder Leertaste: Gespräch starten bzw. beenden. Tasten 1 bis 7 = Demo-Sätze (6 = Ja, 7 = Nein auf die Rückfrage)
   $('knopf').addEventListener('pointerdown', (e) => { e.preventDefault(); knopfGedrueckt(); });
   document.addEventListener('keydown', (e) => {
     if (document.activeElement.tagName === 'INPUT') return;
     if (e.code === 'Space' && !e.repeat) { e.preventDefault(); knopfGedrueckt(); }
     const nr = Number(e.key);
-    if (nr >= 1 && nr <= 5) sagSatz(t.saetze[nr - 1]);
+    if (nr >= 1 && nr <= t.saetze.length) sagSatz(t.saetze[nr - 1]);
   });
 
 
