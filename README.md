@@ -220,6 +220,8 @@ pitch/deck/            the pitch deck for the final (open pitch/deck/index.html)
 
 Full details: [`docs/APIS.md`](docs/APIS.md).
 
+**Open source we build on:** Qwen3-0.6B as the base of our emergency model (Apache-2.0), Ollama (MIT) to run it, llama.cpp (MIT) for the GGUF conversion, three.js (MIT) for the 3D device, DeepFilterNet (MIT/Apache-2.0) and nara_wpe (MIT) to clean our phone recordings for the video, the Salamander Grand Piano samples (CC BY 3.0) for the music, and the fonts Source Serif 4, Manrope and Bricolage Grotesque (SIL Open Font License).
+
 ## Security
 
 - API keys live in `schluessel.txt` / `.env`, both in `.gitignore`.
