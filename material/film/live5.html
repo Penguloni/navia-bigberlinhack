@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Navia live v5</title>
+<style>
+  @font-face { font-family: "Neu"; src: url("a/bricolage-grotesque.woff2"); font-weight: 200 800; }
+  @font-face { font-family: "Manrope"; src: url("a/manrope-variable.woff2"); font-weight: 200 800; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 1920px; height: 1080px; overflow: hidden; background: #000; }
+  #buehne { position: absolute; inset: 0; overflow: hidden; background: #432712; }
+  .wolke { position: absolute; left: 0; top: 0; width: 1500px; height: 1500px; border-radius: 50%; }
+  /* Die Handy-Aufnahme */
+  #karte { position: absolute; left: 0; top: 0; overflow: hidden; background: #000; transform-origin: 50% 50%; }
+  #inhalt { position: absolute; inset: 0; }
+  #inhalt img { position: absolute; left: 0; top: 0; width: 100%; height: 100%; object-fit: cover; }
+  #inhalt svg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: visible; }
+  #kalttint { position: absolute; inset: 0; background: rgb(60, 92, 128); mix-blend-mode: multiply; opacity: 0; }
+  /* Große Sätze */
+  .zeile { position: absolute; width: 840px; font: 800 90px/1.06 "Neu"; letter-spacing: -2.6px; color: #F8F4EC; visibility: hidden; }
+  .zeile .w { opacity: .16; display: inline-block; }
+  .zeile .w.riesig { font-size: 260px; letter-spacing: -9px; line-height: .92; margin-right: .14em; }
+  .zeile.braun { color: #432712; }
+  .gross { position: absolute; font: 800 128px/1.02 "Neu"; letter-spacing: -4px; color: #F8F4EC; visibility: hidden; white-space: nowrap; }
+  #quelle { position: absolute; font: 600 24px "Manrope"; color: rgba(248, 244, 236, .5); visibility: hidden; }
+  #ms { position: absolute; visibility: hidden; }
+  #ms b { display: block; font: 800 150px/1 "Neu"; letter-spacing: -5px; color: #FF7A5C; }
+  #ms span { display: block; font: 700 30px "Manrope"; color: #F4EEE3; margin-top: 14px; }
+  #korn { position: absolute; inset: -60px; background: url("a/korn.png"); mix-blend-mode: overlay; opacity: 0; pointer-events: none; }
+  #vignette { position: absolute; inset: 0; pointer-events: none; }
+  #linien { position: absolute; inset: 0; background: repeating-linear-gradient(0deg, rgba(0,0,0,.28) 0 2px, transparent 2px 5px); opacity: 0; }
+  #rot { position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 45%, transparent 35%, rgba(255, 60, 30, .55)); opacity: 0; }
+  #wisch { position: absolute; inset: 0; background: #F8F2EB; visibility: hidden; }
+  #blitz { position: absolute; inset: 0; background: #F8F4EC; opacity: 0; }
+</style>
+</head>
+<body>
+<div id="buehne">
+  <div class="wolke" id="wo1"></div><div class="wolke" id="wo2"></div>
+  <div id="karte"><div id="inhalt"><img id="bild" src="f1/0001.jpg" alt="">
+    <svg id="glut" viewBox="0 0 576 1024" preserveAspectRatio="none">
+      <defs><filter id="ga" x="-50%" y="-200%" width="200%" height="500%"><feGaussianBlur stdDeviation="3"/></filter><filter id="gb" x="-50%" y="-200%" width="200%" height="500%"><feGaussianBlur stdDeviation="11"/></filter></defs>
+      <ellipse cx="320" cy="313" rx="143" ry="25" fill="none" stroke="#FF5A3C" stroke-width="18" filter="url(#gb)"/>
+      <ellipse cx="320" cy="313" rx="143" ry="25" fill="none" stroke="#FFB199" stroke-width="4.5" filter="url(#ga)"/>
+    </svg></div><div id="kalttint"></div></div>
+  <div class="zeile gross1" id="z1">1 in 3 people over 65 in Germany live alone.</div>
+  <div class="zeile" id="z2">A fact that is actually really sad.</div>
+  <div class="zeile" id="z3">So we have something that breaks this pattern.</div>
+  <div class="zeile" id="z4">So we built them a companion to make their life less lonely.</div>
+  <div class="zeile braun" id="z5">She also reminds you when you need to take your pill.</div>
+  <div id="quelle">Source: Destatis</div>
+  <div class="gross" id="f1">If you fall,</div>
+  <div class="gross" id="f2">who hears you?</div>
+  <div class="gross" id="f3" style="font-size:104px; white-space:normal; width:560px">Who hears you?</div>
+  <div class="gross" id="antwort" style="font-size:132px; white-space:normal; width:520px">Navia does.</div>
+  <div id="ms"><b>131 ms</b><span>Emergency detected on the device</span></div>
+  <div id="rot"></div>
+  <div id="linien"></div>
+  <div id="vignette"></div>
+  <div id="korn"></div>
+  <div id="blitz"></div>
+  <div id="wisch"></div>
+</div>
+<script>
+const $ = (id) => document.getElementById(id);
+const klemm = (x) => Math.max(0, Math.min(1, x));
+const glatt = (x) => { x = klemm(x); return x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; };
+const raus = (x) => { x = klemm(x); return 1 - Math.pow(1 - x, 4); };
+const feder = (x) => { x = klemm(x); const c1 = 1.7, c3 = c1 + 1; return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2); };
+const mix = (a, b, x) => a + (b - a) * x;
+// Zufall, der pro Bild gleich bleibt (Korn, Wackeln)
+const zufall = (n) => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
+for (const z of document.querySelectorAll('.zeile')) z.innerHTML = z.textContent.split(' ').map((w, i) => `<span class="w${z.classList.contains('gross1') && i < 3 ? ' riesig' : ''}">${w}</span>${z.classList.contains('gross1') && i === 2 ? '<br>' : ''}`).join(' ');
+
+const RATE = 30, ANZ = { 1: 177, 2: 93, 3: 189, 4: 191, 5: 206, 6: 120 };
+async function zeigeBild(k, src) {
+  const nr = Math.max(1, Math.min(ANZ[k], Math.floor(src * RATE + 1e-6) + 1));
+  const bild = $('bild'); const datei = `f${k}/${String(nr).padStart(4, '0')}.jpg`;
+  if (!bild.src.endsWith(datei)) { bild.src = datei; await bild.decode().catch(() => {}); }
+}
+// Karte: Mitte x,y, Höhe h (Breite folgt dem Hochformat 576x1024)
+function karte(x, y, h, o = {}) {
+  const w = h * 576 / 1024, e = $('karte');
+  e.style.width = w + 'px'; e.style.height = h + 'px';
+  e.style.borderRadius = (o.rund ?? 30) + 'px';
+  e.style.boxShadow = o.schatten === false ? 'none' : '0 50px 90px -30px rgba(15, 8, 2, .7), 0 0 0 3px rgba(248, 244, 236, .07)';
+  e.style.transform = `translate(${x - w / 2}px, ${y - h / 2}px) rotate(${o.kipp || 0}deg) scale(${o.skala || 1})` + (o.extra || '');
+  e.style.opacity = o.deck ?? 1;
+  e.style.filter = o.unschaerfe ? `blur(${o.unschaerfe}px)` : 'none';
+  e.style.visibility = (o.deck ?? 1) > 0 ? 'visible' : 'hidden';
+}
+function zoom(z, ursprung = '50% 40%') { const e = $('inhalt'); e.style.transformOrigin = ursprung; e.style.transform = `scale(${z})`; }
+// Farbe: 0 = warm (Navia), 1 = kalt (allein)
+function farbe(k) {
+  $('bild').style.filter = `grayscale(${mix(.04, .62, k)}) contrast(${mix(1.06, 1.24, k)}) saturate(${mix(.94, 1, k)}) sepia(${mix(.12, 0, k)}) brightness(${mix(1.03, .8, k)})`;
+  $('kalttint').style.opacity = k * .42;
+}
+function hintergrund(t, farbeHg, licht = .06) {
+  $('buehne').style.background = farbeHg;
+  for (const [id, ph, sx, sy] of [['wo1', 0, 380, 260], ['wo2', 2.4, 1250, 520]]) {
+    const e = $(id); e.style.background = `radial-gradient(circle at 50% 50%, rgba(255,236,210,${licht}), transparent 62%)`;
+    e.style.transform = `translate(${sx - 750 + Math.sin(t * .23 + ph) * 160}px, ${sy - 750 + Math.cos(t * .19 + ph) * 120}px)`;
+  }
+}
+function korn(t, staerke) {
+  const e = $('korn'); const n = Math.floor(t * RATE);
+  e.style.opacity = staerke; e.style.backgroundPosition = `${Math.floor(zufall(n) * 512)}px ${Math.floor(zufall(n + 7) * 512)}px`;
+}
+function vignette(staerke) { $('vignette').style.background = `radial-gradient(ellipse at 50% 50%, transparent 45%, rgba(0,0,0,${staerke}))`; }
+function aus(...ids) { for (const id of ids) $(id).style.visibility = 'hidden'; }
+// Großer Text: blendet von unten ein
+function zeigeGross(id, x, y, t, an, ab = 1e9, mitte = false) {
+  const e = $(id); const p = raus(klemm((t - an) / .4)); const q = klemm((t - ab) / .18);
+  e.style.visibility = p > 0 && q < 1 ? 'visible' : 'hidden';
+  e.style.opacity = klemm(p * 1.4) * (1 - q);
+  const breite = mitte ? e.offsetWidth / 2 : 0;
+  e.style.transform = `translate(${x - breite + (q > 0 ? (zufall(Math.floor(t * 60)) - .5) * 60 * q : 0)}px, ${y + (1 - p) * 40}px)`;
+}
+// Karaoke-Zeile: Wörter füllen sich im Sprechtempo
+function karaoke(id, x, y, ct, sprech, ein, ausblend, von = 80) {
+  const e = $(id); e.style.visibility = 'visible';
+  e.style.transform = `translate(${x + (1 - ein) * von}px, ${y - e.offsetHeight / 2}px)`;
+  e.style.opacity = ein * (1 - ausblend);
+  const ws = e.querySelectorAll('.w'); const [a, b] = sprech; const n = ws.length;
+  ws.forEach((w, i) => { const p = klemm((ct - a - (i / n) * (b - a)) / .12); w.style.opacity = mix(e.classList.contains('braun') ? .2 : .16, 1, p); w.style.transform = `translateY(${(1 - raus(p)) * 14}px)`; });
+}
+function allesAus() {
+  aus('z1', 'z2', 'z3', 'z4', 'z5', 'quelle', 'f1', 'f2', 'f3', 'antwort', 'ms', 'glut');
+  $('wisch').style.visibility = 'hidden'; $('blitz').style.opacity = 0; $('linien').style.opacity = 0; $('rot').style.opacity = 0;
+  $('buehne').style.filter = 'none';
+}
+function blob(r, x, y, t) {
+  const pts = [];
+  for (let i = 0; i < 72; i++) {
+    const a = i / 72 * Math.PI * 2;
+    const rr = r * (1 + .07 * Math.sin(3 * a + t * 2.3) + .045 * Math.sin(5 * a - t * 3.1));
+    pts.push(`${(x + Math.cos(a) * rr).toFixed(1)}px ${(y + Math.sin(a) * rr).toFixed(1)}px`);
+  }
+  return `polygon(${pts.join(',')})`;
+}
+// Zeitabbildung in einem Clip: Stücke [von, bis, Tempo]
+function clipZeit(stuecke, lokal) {
+  let rest = lokal;
+  for (const [a, b, r] of stuecke) { const d = (b - a) / r; if (rest <= d) return a + rest * r; rest -= d; }
+  return stuecke[stuecke.length - 1][1];
+}
+const dauerVon = (stuecke) => stuecke.reduce((s, [a, b, r]) => s + (b - a) / r, 0);
+
+// ================= Szenen =================
+const SZENEN = {};
+
+// 1 Kalter Einstieg: Sturz, Schwarz, Frage, Rückspulen
+SZENEN.kalt = { dauer: 5.9, async render(t) {
+  hintergrund(t, '#000', 0); korn(t, .2); vignette(.75); farbe(1);
+  const H = 1080;
+  if (t < 2.5) {
+    const src = t < .3 ? 2.9 : t < 1.25 ? 2.9 + (t - .3) : 3.85 + (t - 1.25) * .4;
+    await zeigeBild(4, src);
+    const stoss = t > 2.22 && t < 2.5 ? (1 - (t - 2.22) / .28) : 0;
+    const wx = stoss * (zufall(Math.floor(t * 60)) - .5) * 26, wy = stoss * (zufall(Math.floor(t * 60) + 3) - .5) * 22;
+    karte(960 + wx, 540 + wy, H, { rund: 0, schatten: false, deck: klemm(t / .3) });
+    zoom(t < 1.25 ? 1.0 : mix(1.0, 1.17, glatt((t - 1.25) / 1.25)), '50% 66%');
+  } else if (t >= 4.8 && t < 5.78) {
+    // Rückspulen: Bild läuft schnell rückwärts, Zeilen, Zittern
+    const r = t - 4.8; const src = 4.35 - r * 3.6; await zeigeBild(4, src);
+    const n = Math.floor(t * 60); const zx = (zufall(n) - .5) * 30;
+    karte(960 + zx, 540, H, { rund: 0, schatten: false, extra: ` skewX(${(zufall(n + 1) - .5) * 6}deg)`, unschaerfe: 1.2 + zufall(n + 2) * 1.5 });
+    zoom(1.04 + zufall(n + 4) * .03, '50% 50%');
+    $('linien').style.opacity = .75; $('buehne').style.filter = `brightness(${.85 + zufall(n + 5) * .5}) contrast(1.15)`;
+  } else karte(960, 540, H, { deck: 0 });
+  // Frage auf Schwarz
+  zeigeGross('f1', 960, 380, t, 2.85, 4.78, true);
+  zeigeGross('f2', 960, 530, t, 3.55, 4.78, true);
+  // Blitz in Creme zum Schluss (die nächste Szene beginnt in Creme und blendet auf)
+  $('blitz').style.opacity = klemm((t - 5.62) / .16);
+} };
+
+// 2 Problem: vier Clips mit Elinas Sätzen, am Ende Zoom ins Gerät und Creme-Welle
+const TEILE = [
+  { k: 1, stuecke: [[0.3, 5.5, 1]], seite: 'links', zeile: 'z1', sprech: [0.5, 5.25], zoom: [[0, 1.03], [5.2, 1.12]], quelle: true },
+  { k: 2, stuecke: [[0.75, 3.06, 1]], seite: 'rechts', zeile: 'z2', sprech: [1.2, 2.8], zoom: [[0, 1.05], [2.31, 1.15]] },
+  { k: 3, stuecke: [[2.75, 6.27, 1]], seite: 'links', zeile: 'z3', sprech: [3.6, 5.9], zoom: [[0, 1.0], [3.52, 1.07]] },
+  { k: 6, stuecke: [[0.2, 3.97, 1]], seite: 'rechts', zeile: 'z4', sprech: [0.55, 2.75], zoom: [[0, 1.0], [3.77, 1.08]], ende: true },
+];
+let summe = 0; for (const s of TEILE) { s.dauer = dauerVon(s.stuecke); s.start = summe; summe += s.dauer; }
+const UEBERGANG = 0.9;
+function zoomBei(z, lokal) {
+  if (lokal <= z[0][0]) return z[0][1];
+  for (let i = 1; i < z.length; i++) if (lokal < z[i][0]) return mix(z[i - 1][1], z[i][1], glatt((lokal - z[i - 1][0]) / (z[i][0] - z[i - 1][0])));
+  return z[z.length - 1][1];
+}
+const POS = { links: [520, 'rechts'], rechts: [1400, 'links'] };
+SZENEN.problem = { dauer: summe + UEBERGANG, teile: TEILE, async render(t) {
+  hintergrund(t, '#432712'); korn(t, .07); vignette(.35); farbe(0);
+  const tt = Math.min(t, summe - 1 / 60);
+  const s = TEILE.find((x) => tt >= x.start && tt < x.start + x.dauer) || TEILE[TEILE.length - 1];
+  const lokal = tt - s.start, ct = clipZeit(s.stuecke, lokal);
+  await zeigeBild(s.k, ct);
+  const H = 1000, W = H * 576 / 1024;
+  const [x0, textSeite] = POS[s.seite];
+  const rein = klemm(lokal / .42), von = s.seite === 'links' ? -300 : 300;
+  const ruck = lokal < .2 ? Math.sin(lokal * 90) * (1 - lokal / .2) * 7 : 0;
+  let kx = x0 + (1 - feder(rein)) * von + ruck, ky = 540, groesse = mix(.9, 1, raus(rein)) * (lokal < .25 ? mix(1.035, 1, raus(lokal / .25)) : 1);
+  let kipp = (1 - feder(rein)) * (s.seite === 'links' ? -4 : 4);
+  let z = zoomBei(s.zoom, lokal), ursprung = '50% 35%';
+  // Übergang am Ende: Karte wächst, Bild zoomt ins Gerät
+  const u = klemm((t - (summe - 1.0)) / .95);
+  let gx = 760, gy = 560;
+  if (s.ende && u > 0) {
+    const g = glatt(u); groesse = mix(1, 2.6, g);
+    kx = mix(kx, 960 + .32 * W * groesse, g); ky = mix(ky, 540 - .05 * H * groesse, g); z = mix(z, 2.0, g); ursprung = '18% 55%';
+  }
+  if (s.ende) { gx = kx - .32 * W * groesse; gy = ky + .05 * H * groesse; }
+  karte(kx, ky, H, { kipp, skala: groesse, deck: klemm(rein * 4), unschaerfe: (1 - raus(rein)) * 5 });
+  zoom(z, ursprung);
+  // Sätze
+  for (const id of ['z1', 'z2', 'z3', 'z4']) $(id).style.visibility = 'hidden';
+  const e = $(s.zeile); const x = textSeite === 'rechts' ? 940 : 120;
+  const ein = raus(klemm((lokal - .1) / .4)), ab = klemm((lokal - s.dauer + .25) / .25);
+  karaoke(s.zeile, x, 540, ct, s.sprech, ein, s.ende ? klemm(u * 4) : ab, textSeite === 'rechts' ? 80 : -80);
+  // Quelle unter "1 in 3"
+  const q = $('quelle');
+  if (s.quelle) { q.style.visibility = 'visible'; q.style.opacity = klemm((lokal - 1.2) / .4) * (1 - ab) * .9; q.style.transform = `translate(${x + 6}px, ${540 + e.offsetHeight / 2 + 26}px)`; } else q.style.visibility = 'hidden';
+  // Creme vom Kalt-Einstieg her abblenden
+  $('blitz').style.opacity = 1 - klemm(t / .3);
+  // Creme-Welle aus dem Gerät
+  const w = klemm((t - (summe - .3)) / UEBERGANG); const wisch = $('wisch');
+  if (w > 0) { wisch.style.visibility = 'visible'; wisch.style.clipPath = blob(raus(w) * 2500, gx, gy, t); } else wisch.style.visibility = 'hidden';
+} };
+
+// 3 Brücke zur Tablette: Elina mit Navia, grüner Grund wie die Tabletten-Szene
+const PILLE = { k: 5, stuecke: [[2.0, 5.55, 1]], sprech: [2.2, 5.3] };
+SZENEN.pille = { dauer: dauerVon(PILLE.stuecke), async render(t) {
+  hintergrund(t, '#8D9C8C', .08); korn(t, .06); vignette(.18); farbe(0);
+  const ct = clipZeit(PILLE.stuecke, t); await zeigeBild(5, ct);
+  const rein = klemm(t / .42); const ruck = t < .2 ? Math.sin(t * 90) * (1 - t / .2) * 7 : 0;
+  karte(520 + (1 - feder(rein)) * -300 + ruck, 540, 1000, { kipp: (1 - feder(rein)) * -4, skala: mix(.9, 1, raus(rein)), deck: klemm(rein * 4), unschaerfe: (1 - raus(rein)) * 5 });
+  zoom(mix(1.0, 1.05, glatt(t / 3.55)), '50% 40%');
+  karaoke('z5', 940, 540, ct, PILLE.sprech, raus(klemm((t - .1) / .4)), klemm((t - 3.55 + .18) / .18), 80);
+} };
+
+// 4 Sturz A: er liegt, die Frage kommt zurück
+SZENEN.sturzA = { dauer: 1.6, async render(t) {
+  hintergrund(t, '#0d0906', 0); korn(t, .18); vignette(.7); farbe(1);
+  await zeigeBild(4, 4.35 + t * .5);
+  karte(960, 540, 1080, { rund: 0, schatten: false });
+  zoom(mix(1.04, 1.1, t / 1.6), '50% 70%');
+  zeigeGross('f3', 1320, 400, t, .3);
+} };
+
+// 5 Sturz B: Reißschwenk zu Navia, Standbild, Navia hört sie
+SZENEN.sturzB = { dauer: 4.1, async render(t) {
+  const frei = 1.19, w = klemm((t - .75) / .6);
+  hintergrund(t, `rgb(${mix(13, 40, w)},${mix(9, 24, w)},${mix(6, 12, w)})`, 0); korn(t, mix(.18, .1, w)); vignette(.6); farbe(1 - w);
+  await zeigeBild(4, t < frei ? 5.15 + t : 6.34);
+  const n = Math.floor(t * 60);
+  const stoss = t > frei && t < frei + .25 ? 1 - (t - frei) / .25 : 0;
+  karte(960 + stoss * (zufall(n) - .5) * 16, 540, 1080, { rund: 0, schatten: false });
+  zoom(t < frei ? 1.0 : mix(1.0, 1.13, glatt((t - frei) / 2.9)), '55.6% 30.6%');
+  // Leuchtring auf dem echten Gerät
+  const g = $('glut'); const o = klemm((t - frei - .05) / .25) * (.78 + .22 * Math.sin((t - frei) * 9));
+  g.style.visibility = o > 0 ? 'visible' : 'hidden'; g.style.opacity = o;
+  $('rot').style.opacity = klemm((t - frei) / .4) * (.45 + .2 * Math.sin((t - frei) * 9));
+  $('blitz').style.opacity = t > frei && t < frei + .14 ? (1 - (t - frei) / .14) * .5 : 0;
+  zeigeGross('antwort', 120, 380, t, frei + .2);
+  const m = $('ms'); const p = klemm((t - frei - .55) / .45);
+  m.style.visibility = p > 0 ? 'visible' : 'hidden'; m.style.opacity = klemm(p * 3);
+  m.style.transform = `translate(${1330 + (1 - feder(p)) * 60}px, 380px) scale(${mix(.8, 1, feder(p))})`;
+} };
+
+// 6 Erinnerung im Schnelldurchlauf, dann zum Schlussbild
+const MONTAGE = [[1, 4.55, 960], [2, 2.55, 760], [3, 4.9, 1160], [6, 3.1, 960], [5, 4.0, 740], [4, 6.0, 1180]];
+SZENEN.montage = { dauer: MONTAGE.length * .4, async render(t) {
+  hintergrund(t, '#432712'); korn(t, .08); vignette(.4); farbe(0);
+  const i = Math.min(MONTAGE.length - 1, Math.floor(t / .4)), lokal = t - i * .4; const [k, src, x] = MONTAGE[i];
+  await zeigeBild(k, src + lokal);
+  const ende = klemm((t - (MONTAGE.length * .4 - .2)) / .2);
+  karte(x, 540, 1000, { kipp: (i % 2 ? 1 : -1) * 1.5, skala: mix(1.08, 1, raus(lokal / .3)), deck: 1 - ende });
+  zoom(mix(1.12, 1.0, raus(lokal / .4)), '50% 40%');
+  $('blitz').style.opacity = lokal < .07 ? (1 - lokal / .07) * .55 : 0;
+} };
+
+let AKTIV = SZENEN.kalt;
+window.setzeSzene = (name) => { AKTIV = SZENEN[name]; window.DAUER = AKTIV.dauer; };
+window.DAUER = AKTIV.dauer;
+window.TEILE = TEILE.map((s) => ({ k: s.k, start: s.start, dauer: s.dauer, stuecke: s.stuecke, sprech: s.sprech }));
+window.render = async (t) => { allesAus(); await AKTIV.render(t); };
+render(0);
+</script>
+</body>
+</html>

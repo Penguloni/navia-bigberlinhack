@@ -1,0 +1,117 @@
+[
+ {
+  "name": "m03-reveal",
+  "html": "/tmp/film/film5-motion.html",
+  "stuecke": [
+   [
+    7.45,
+    11.65,
+    1.0
+   ]
+  ]
+ },
+ {
+  "name": "m04-fragt",
+  "html": "/tmp/film/film5-motion.html",
+  "stuecke": [
+   [
+    11.65,
+    16.0,
+    1.0
+   ],
+   [
+    16.0,
+    23.0,
+    1.2
+   ]
+  ]
+ },
+ {
+  "name": "m05-anna",
+  "html": "/tmp/film/film5-motion.html",
+  "stuecke": [
+   [
+    23.0,
+    34.75,
+    1.3
+   ]
+  ]
+ },
+ {
+  "name": "m07-pille",
+  "html": "/tmp/film/film5-motion.html",
+  "stuecke": [
+   [
+    35.1,
+    44.95,
+    1.1
+   ]
+  ]
+ },
+ {
+  "name": "m09-hilfe",
+  "html": "/tmp/film/film5-motion.html",
+  "stuecke": [
+   [
+    45.0,
+    47.1,
+    1.0
+   ]
+  ]
+ },
+ {
+  "name": "m11-anruf",
+  "html": "/tmp/film/film5-motion.html",
+  "stuecke": [
+   [
+    50.5,
+    55.9,
+    1.0
+   ]
+  ]
+ },
+ {
+  "name": "m12-test",
+  "html": "/tmp/film/film5-motion.html",
+  "stuecke": [
+   [
+    55.9,
+    61.0,
+    1.0
+   ],
+   [
+    61.0,
+    67.6,
+    3.0
+   ]
+  ]
+ },
+ {
+  "name": "m13-technik",
+  "html": "/tmp/film/film5-motion.html",
+  "stuecke": [
+   [
+    67.6,
+    72.0,
+    1.0
+   ],
+   [
+    72.0,
+    80.0,
+    4.0
+   ]
+  ]
+ },
+ {
+  "name": "m15-ende",
+  "html": "/tmp/film/film5-motion.html",
+  "stuecke": [
+   [
+    79.8,
+    84.0,
+    1.0
+   ]
+  ],
+  "halten": 1.4
+ }
+]

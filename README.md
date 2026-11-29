@@ -177,6 +177,12 @@ To be transparent: the idea, the pitch deck, the brand (logo, colours, font) and
 - **Lean Zuschlag**, BME student at CODE University Berlin: product, build
 - **Elina**, Design student at CODE University Berlin: design
 
+## Credits for the demo video
+
+- Piano: Salamander Grand Piano V3 by Alexander Holm, licensed under CC BY 3.0 (samples via sfzinstruments on GitHub). Music composed in code (`material/film/ton-v5.py`).
+- Voice clean-up of our phone recordings: DeepFilterNet3 (MIT/Apache-2.0) and WPE dereverberation (nara_wpe), see `material/film/stimme-kette.py`.
+- Navia's voice in the video is the real device voice (Gradium), taken from the device's sound cache.
+
 ## License
 
 MIT

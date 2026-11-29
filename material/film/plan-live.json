@@ -1,0 +1,8 @@
+[
+ {"name": "l01-kalt", "html": "/tmp/live/live5.html", "vorher": "setzeSzene('kalt')"},
+ {"name": "l02-problem", "html": "/tmp/live/live5.html", "vorher": "setzeSzene('problem')"},
+ {"name": "l06-pille", "html": "/tmp/live/live5.html", "vorher": "setzeSzene('pille')"},
+ {"name": "l08-sturzA", "html": "/tmp/live/live5.html", "vorher": "setzeSzene('sturzA')"},
+ {"name": "l10-sturzB", "html": "/tmp/live/live5.html", "vorher": "setzeSzene('sturzB')"},
+ {"name": "l14-montage", "html": "/tmp/live/live5.html", "vorher": "setzeSzene('montage')"}
+]
