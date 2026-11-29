@@ -141,9 +141,11 @@
   <img class="abs" id="b-schm" src="a/navia-schmetterling.png" alt="" style="height:170px">
   <img class="abs" id="b-wm" src="a/navia-wortmarke-braun.png" alt="Navia" style="width:760px">
   <div class="kin mitte braun" id="b1" style="top:640px">breaks the pattern.</div>
+  <div class="kin mitte braun" id="b2" style="top:330px; font-size:112px">Not another check-in call.</div>
+  <div class="kin mitte braun" id="b3" style="top:490px; font-size:112px; display:flex; justify-content:center; gap:26px; align-items:center"><img src="a/navia-wortmarke-braun.png" alt="Navia"> doesn't hang up.</div>
 
   <!-- 4.1 Ingrid fragt -->
-  <div class="abs geraet" id="g"><img class="g-bild" src="a/geraet-creme.png" alt=""><svg class="g-ring" width="640" height="640" viewBox="0 0 640 640"><defs><filter id="gra" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="4.5"/></filter><filter id="grb" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="15"/></filter></defs><ellipse class="halo" cx="323.7" cy="104.7" rx="146.7" ry="39.6" fill="none" stroke-width="26" filter="url(#grb)"/><ellipse class="kern" cx="323.7" cy="104.7" rx="146.7" ry="39.6" fill="none" stroke-width="7" filter="url(#gra)"/></svg></div>
+  <div class="abs geraet" id="g"><img class="g-bild" src="a/geraet-holz.png" alt=""><svg class="g-ring" width="640" height="640" viewBox="0 0 640 640"><defs><filter id="gra" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="4.5"/></filter><filter id="grb" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="15"/></filter></defs><ellipse class="halo" cx="320.6" cy="104" rx="152" ry="41.4" fill="none" stroke-width="26" filter="url(#grb)"/><ellipse class="kern" cx="320.6" cy="104" rx="152" ry="41.4" fill="none" stroke-width="7" filter="url(#gra)"/></svg></div>
   <div class="kin titel" id="c1t1" style="left:110px; top:90px">Ingrid asks.</div>
   <div class="kin titel" id="c1t2" style="left:110px; top:190px; display:flex; gap:22px; align-items:center"><img src="a/navia-wortmarke-creme.png" alt="Navia"> looks it up.</div>
   <div class="abs" id="n-tv" style="left:1150px; top:300px"><span class="chip"><svg viewBox="0 0 34 34" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><rect x="4" y="7" width="26" height="18" rx="3"/><path d="M12 30h10M17 25v5"/></svg>TV</span></div>
@@ -169,7 +171,7 @@
   <div class="abs" id="tast"></div>
   <div class="kin titel braun" id="c2t1" style="left:110px; top:110px">Anna writes.</div>
   <div class="kin titel braun" id="c2t2" style="left:110px; top:210px; display:flex; gap:22px; align-items:center"><img src="a/navia-wortmarke-braun.png" alt="Navia"> reads it aloud.</div>
-  <div class="abs rund" id="mini"><img class="g-bild" src="a/geraet-creme.png" alt=""><svg class="g-ring" width="340" height="340" viewBox="0 0 340 340"><defs><filter id="mra" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2.5"/></filter><filter id="mrb" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="8"/></filter></defs><ellipse class="halo" cx="171.8" cy="79.5" rx="70.5" ry="19.1" fill="none" stroke-width="14" filter="url(#mrb)"/><ellipse class="kern" cx="171.8" cy="79.5" rx="70.5" ry="19.1" fill="none" stroke-width="4" filter="url(#mra)"/></svg></div>
+  <div class="abs rund" id="mini"><img class="g-bild" src="a/geraet-holz.png" alt=""><svg class="g-ring" width="340" height="340" viewBox="0 0 340 340"><defs><filter id="mra" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2.5"/></filter><filter id="mrb" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="8"/></filter></defs><ellipse class="halo" cx="170.3" cy="79.1" rx="73" ry="19.9" fill="none" stroke-width="14" filter="url(#mrb)"/><ellipse class="kern" cx="170.3" cy="79.1" rx="73" ry="19.9" fill="none" stroke-width="4" filter="url(#mra)"/></svg></div>
   <div class="abs" id="flug">I'll call you at seven tonight.</div>
   <div class="abs sag dunkel" id="s-vorlesen" style="left:640px; top:420px; width:640px"><div class="wer"><img src="a/navia-wortmarke-braun.png" alt="Navia"></div><p data-text="Ingrid, a message from Anna: I'll call you at seven tonight."></p></div>
 
@@ -499,11 +501,13 @@ function render(t) {
     $('a5l').setAttribute('x2', mix(150, 750, glatt((t - 4.0) / 1.1))); }
 
   // ---- 3 Wendepunkt ----
-  { const p = klemm((t - 7.35) / .55); const o = klemm(p * 3) * (1 - ab(t, 11.35, .3));
+  { const p = klemm((t - 7.3) / .5); const o = klemm(p * 3) * (1 - ab(t, 9.45, .3));
     const e = $('b-schm'); sicht(e, o); e.style.transform = `translate(${960 - 50}px, ${150 + (1 - feder(p)) * 60}px) scale(${mix(.3, 1, feder(p))}) rotate(${(1 - feder(p)) * -20}deg)`;
-    const w = $('b-wm'); const q = glatt((t - 7.65) / .6); sicht(w, (t > 7.6 ? 1 : 0) * (1 - ab(t, 11.35, .3)));
+    const w = $('b-wm'); const q = glatt((t - 7.5) / .5); sicht(w, (t > 7.45 ? 1 : 0) * (1 - ab(t, 9.45, .3)));
     w.style.transform = `translate(${960 - 380}px, 380px) scale(${mix(1.08, 1, q)})`; w.style.clipPath = `inset(0 ${(1 - q) * 100}% 0 0)`; }
-  kin('b1', t, 8.55, 11.6, .2);
+  kin('b1', t, 8.05, 9.75, .15);
+  kin('b2', t, 9.75, 11.6, .1);
+  kin('b3', t, 10.55, 11.6, .12);
 
   // ---- 4.1 Ingrid fragt (12 bis 23) ----
   { const v = wo(G, t); stell('g', v);
