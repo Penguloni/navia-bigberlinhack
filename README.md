@@ -158,14 +158,14 @@ Requirements: [Node.js](https://nodejs.org) 18 or newer. No npm packages needed.
 ```bash
 git clone https://github.com/Penguloni/navia-bigberlinhack
 cd navia-bigberlinhack
-cp schluessel-vorlage.txt schluessel.txt   # then paste your API keys into schluessel.txt
+cp schluessel-vorlage.txt schluessel.txt   # optional: paste your API keys; without keys everything runs in fallback mode
 node server.js                              # Windows: double-click "NAVIA STARTEN.bat"
 ```
 
 Open:
 
 - `http://localhost:3333/demo` demo view: the device at Ingrid's home on the left (with demo buttons), Anna's phone on the right
-- `http://localhost:3333/navia` the device alone (press and hold the button or the space bar to talk, keys 1 to 5 for demo sentences)
+- `http://localhost:3333/navia` the device alone (press and hold the button or the space bar to talk, keys 1 to 7 for demo sentences, 6 and 7 answer the second check)
 - `http://localhost:3333/app` Anna's family app
 - Add `?lang=de` to any page for German. Navia always answers in the language she was spoken to.
 
