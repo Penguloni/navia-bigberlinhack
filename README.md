@@ -177,6 +177,8 @@ bash tools/modell_holen.sh        # Linux: download the trained model, build the
 node eval/vergleich.js - navia-sicherheit   # keyword list vs. our model, offline (add a base model name instead of - to compare it too)
 ```
 
+Run the tests (no packages needed): `npm test`
+
 ## Project structure
 
 ```
@@ -235,6 +237,7 @@ Two people built Navia in one weekend, with coding agents doing much of the typi
 
 - **Every agent commit links to its session.** Commits made by Claude Code carry an `Entire-Checkpoint` trailer. On Entire you can open the session behind it: the prompt, the tool calls, and the decisions. Example: commit `3ed52ad` (second check against false alarms) links to the session of the same name.
 - **Overview:** https://entire.com/gh/Penguloni/navia-bigberlinhack, all sessions: https://entire.com/gh/Penguloni/navia-bigberlinhack/sessions
+- **Trails instead of pull requests.** The second safeguard (Navia asks once before it alerts the family) went through [Entire trail 1](https://entire.com/gh/Penguloni/-/trails/1): Claude Code wrote the tests (`npm test`), Entire's review agents scored the change (code review: pass, slop: low), and it was merged from the trail as pull request #2.
 - **Mirror in the EU (Frankfurt).** Navia is about privacy for older people, so our code and agent history also live in an EU region, next to the US primary.
 
 ## What was prepared before the hackathon
