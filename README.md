@@ -263,7 +263,7 @@ To be transparent: the idea, the pitch deck, the brand (logo, colours, font) and
 - Piano: Salamander Grand Piano V3 by Alexander Holm, licensed under CC BY 3.0 (samples via sfzinstruments on GitHub). Music composed in code (`material/film/ton-v10.py`: driving opening, a beat on every scene change, heartbeat after the fall).
 - Voice clean-up of our phone recordings: DeepFilterNet3 (MIT/Apache-2.0) and WPE dereverberation (nara_wpe), see `material/film/stimme-kette.py`.
 - Navia's voice in the video is the real device voice (Gradium), taken from the device's sound cache.
-- Voice-over: Elina from our team, recorded on a phone, cut and fitted to the scenes in `material/film/elina-schnitt.py`, the duller takes matched to the others in `material/film/elina-klang.py`; captions in `material/film/untertitel-elina.py`. An earlier version used Gradium text-to-speech (voice Garrett, `material/film/untertitel-v8.py`).
+- Voice-over: Elina from our team, recorded on a phone, used exactly as recorded, only cut to the scenes (`material/film/elina-original.py`); captions in `material/film/untertitel-elina.py`. An earlier version used Gradium text-to-speech (voice Garrett, `material/film/untertitel-v8.py`).
 - App footage: the real family app, recorded locally in fallback mode with no keys, so no real calls or texts (`material/film/app-aufnahme.py`, scenes in `material/film/demo6.html`).
 
 ## License

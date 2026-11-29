@@ -8,7 +8,7 @@ import os as _os_arbeit
 ARBEIT = _os_arbeit.path.join(_os_arbeit.path.expanduser('~'), '.navia-film')
 _os_arbeit.makedirs(ARBEIT, mode=0o700, exist_ok=True)
 WAHL = {'garrett': (f'{ARBEIT}/v5/vo', f'{ARBEIT}/v7/vo-zeiten-garrett.json', f'{ARBEIT}/v7/ton-garrett.wav'),
-        'elina': (f'{ARBEIT}/v7/elina-klar', f'{ARBEIT}/v7/vo-zeiten-elina.json', f'{ARBEIT}/v7/ton-elina-v10.wav'),
+        'elina': (f'{ARBEIT}/v7/elina-original', f'{ARBEIT}/v7/vo-zeiten-elina.json', f'{ARBEIT}/v7/ton-elina-v10.wav'),
         'ohne': (f'{ARBEIT}/v5/vo', f'{ARBEIT}/v7/vo-zeiten.json', f'{ARBEIT}/v7/ton-ohne-sprecher.wav')}
 SPRECHER = _os0.environ.get('SPRECHER', 'garrett')
 if SPRECHER not in WAHL: raise ValueError('SPRECHER muss garrett, elina oder ohne sein')
