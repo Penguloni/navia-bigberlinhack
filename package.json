@@ -10,7 +10,8 @@
   },
   "scripts": {
     "start": "node server.js",
-    "vergleich": "node eval/vergleich.js"
+    "vergleich": "node eval/vergleich.js",
+    "test": "node --test test/*.test.js"
   },
   "optionalDependencies": {
     "@ai-coustics/aic-sdk": "^0.26.0"
