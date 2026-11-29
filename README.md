@@ -118,9 +118,9 @@ Companions for older people exist, open source and commercial. What we did not f
 
 | | Companion talk | Hears an emergency itself | Works with the TV on (measured) | Works offline | Family sees status, not conversations |
 |---|---|---|---|---|---|
-| ElliQ (commercial robot) | yes | no, reviewers note it cannot call for help | not published | no | partly |
+| ElliQ (commercial robot) | yes | no, a review notes it cannot call emergency services | not published | not stated | not stated |
 | Chatty Friend (open source, Raspberry Pi) | yes | no | not published | no (cloud realtime model) | no |
-| care-voice (open source, daily check-in) | short check-in | flags concerning answers | not published | yes (rules) | yes |
+| care-voice (open source, daily check-in) | short check-in | flags concerning answers in a check-in | not published | yes (rules) | plain-language alerts to carers |
 | **Navia** | yes | **yes, on-device model, 35 of 36** | **yes, 8 of 8, ai-coustics triples recall at full TV volume** | **yes** | **yes, labels only** |
 
 Reviews of companion devices say the same thing again and again: they are companions, not safety systems, and a parent may say "I'm hurt" to the companion instead of pressing an alarm button. Navia is built for exactly that sentence.
