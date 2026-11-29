@@ -3,7 +3,7 @@
 <p align="center"><img src="docs/bilder/banner.png" alt="Navia: a voice companion that is also a safety net. 35 of 36 emergencies caught, 130 ms on the device, 3 times more emergencies heard at full TV volume with ai-coustics." width="100%"></p>
 
 <p align="center">
-  <a href="https://youtu.be/acb9Qy6Lzxs"><b>▶ Watch the 2-minute demo</b></a> &nbsp;|&nbsp;
+  <a href="https://youtu.be/cfjdp7AZaZA"><b>▶ Watch the 2-minute demo</b></a> &nbsp;|&nbsp;
   <a href="#on-device-emergency-model-works-offline">On-device model</a> &nbsp;|&nbsp;
   <a href="#works-with-the-tv-on-our-noise-test">Noise test</a> &nbsp;|&nbsp;
   <a href="docs/SECURITY.md">Security</a> &nbsp;|&nbsp;

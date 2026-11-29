@@ -17,7 +17,7 @@ Also used: ai-coustics SDK (voice focus against TV noise), Ollama (runs the mode
 
 **Repository:** https://github.com/Penguloni/navia-bigberlinhack
 
-**Demo video:** https://youtu.be/acb9Qy6Lzxs
+**Demo video:** https://youtu.be/cfjdp7AZaZA
 
 ## Short description (for the form)
 
