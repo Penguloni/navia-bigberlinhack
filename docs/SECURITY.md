@@ -52,7 +52,7 @@ Scan of `Penguloni/navia-bigberlinhack` with Aikido Security on 29 November 2026
 ## What leaves the device (precise)
 
 - **Ingrid's audio** goes to Gradium for speech-to-text, because the device has no speech recognition of its own. If Gradium cannot be reached, the browser's recognition takes over, on the device first. The browser's own online service is a single switch: `BROWSER_CLOUD=nein` turns it off (our demo keeps it on, because the demo only simulates being offline).
-- **Her words** go to Gemini only after the local safety model has checked them (about 130 ms). Emergencies and suspected emergencies are never sent to the cloud.
+- **Her words** go to Gemini only after the local safety model has checked them (about 130 ms). Emergencies and suspected emergencies are never sent to Gemini.
 - **Search questions** go to Tavily when Gemini needs current information.
 - **Stored** are only labels with a time (pill taken, talked today, emergency), never the conversation.
 - The pitch-deck version of the live demo (`pitch/deck/livedemo`) can answer with Claude when the viewer allows it. It only sees the demo sentences typed or spoken in that page, never data from the real device.
