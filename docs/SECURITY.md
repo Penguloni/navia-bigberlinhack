@@ -51,7 +51,7 @@ Scan of `Penguloni/navia-bigberlinhack` with Aikido Security on 29 November 2026
 
 ## What leaves the device (precise)
 
-- **Ingrid's audio** goes to Gradium for speech-to-text, because the device has no speech recognition of its own. If Gradium cannot be reached, the browser's recognition takes over, but only on the device. The browser's own online service is off unless `BROWSER_CLOUD=ja` is set.
+- **Ingrid's audio** goes to Gradium for speech-to-text, because the device has no speech recognition of its own. If Gradium cannot be reached, the browser's recognition takes over, on the device first. The browser's own online service is a single switch: `BROWSER_CLOUD=nein` turns it off (our demo keeps it on, because the demo only simulates being offline).
 - **Her words** go to Gemini only after the local safety model has checked them (about 130 ms). Emergencies and suspected emergencies are never sent to the cloud.
 - **Search questions** go to Tavily when Gemini needs current information.
 - **Stored** are only labels with a time (pill taken, talked today, emergency), never the conversation.
@@ -82,7 +82,7 @@ Aikido's AI code analysis found 16 grouped issues (33 single findings) that the 
 | Speech sent to Gemini before the safety check, cloud ASR vs. privacy text | Medium | Gemini now waits for the local check; this document says exactly what leaves the device |
 | Film capture used real provider keys | Low | Capture starts the server with `OHNE_SCHLUESSEL=ja` |
 | "Don't call Anna" treated as a request to notify her | Low | Explicit negation stops the call request (`hilfeWunsch`) |
-| Browser recognition could silently use the browser's online service | Medium | Only on the device unless `BROWSER_CLOUD=ja` |
+| Browser recognition could silently use the browser's online service | Medium | On the device first; the online service is now an explicit switch (`BROWSER_CLOUD`), documented here. Kept on for the demo |
 | Two microphones could stay open in the pitch-deck demo | Medium | One recording at a time, everything closed on error |
 | Oma-test guest link printed in the console | Medium | Written to a file only the user can read |
 | Hanging up did not stop the browser voice | Low | Hang-up cancels speech |
