@@ -111,6 +111,7 @@ export function zeigeAnruf({ text, sprache = 'en' }) {
   offen = flaeche;
 
   const schliessen = () => {
+    if ('speechSynthesis' in window) speechSynthesis.cancel(); // Nach dem Auflegen spricht nichts mehr weiter
     stoppeKlingeln();
     flaeche.classList.add('weg');
     setTimeout(() => { flaeche.remove(); offen = null; if (ctx) ctx.close().catch(() => {}); }, 400);

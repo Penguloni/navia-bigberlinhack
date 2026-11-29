@@ -1,20 +1,29 @@
 // Nimmt Sprache im Browser auf und macht daraus eine WAV-Datei (16 kHz, mono, 16 Bit), die Gradium versteht.
 window.NaviaAufnahme = (function () {
   let ctx, quelle, prozessor, stream, teile = [], rate = 48000;
+  function aufraeumen() {
+    try { if (prozessor) prozessor.disconnect(); if (quelle) quelle.disconnect(); } catch (e) {}
+    if (stream) stream.getTracks().forEach(t => t.stop());
+    if (ctx && ctx.state !== 'closed') ctx.close().catch(() => {});
+    stream = null; ctx = null; quelle = null; prozessor = null;
+  }
   async function start() {
-    stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, channelCount: 1 } });
-    ctx = new (window.AudioContext || window.webkitAudioContext)();
-    rate = ctx.sampleRate; teile = [];
-    quelle = ctx.createMediaStreamSource(stream);
-    prozessor = ctx.createScriptProcessor(4096, 1, 1);
-    prozessor.onaudioprocess = e => teile.push(new Float32Array(e.inputBuffer.getChannelData(0)));
-    quelle.connect(prozessor); prozessor.connect(ctx.destination);
+    aufraeumen(); // eine laufende Aufnahme zuerst sauber beenden, nie zwei Mikrofone gleichzeitig
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, channelCount: 1 } });
+      ctx = new (window.AudioContext || window.webkitAudioContext)();
+      rate = ctx.sampleRate; teile = [];
+      quelle = ctx.createMediaStreamSource(stream);
+      prozessor = ctx.createScriptProcessor(4096, 1, 1);
+      prozessor.onaudioprocess = e => teile.push(new Float32Array(e.inputBuffer.getChannelData(0)));
+      quelle.connect(prozessor); prozessor.connect(ctx.destination);
+    } catch (fehler) { aufraeumen(); throw fehler; }
   }
   function lautstaerke() { const t = teile[teile.length - 1]; if (!t) return 0; let s = 0; for (let i = 0; i < t.length; i += 8) s += t[i] * t[i]; return Math.sqrt(s / (t.length / 8)); }
   async function stopp() {
-    try { prozessor.disconnect(); quelle.disconnect(); } catch (e) {}
-    stream.getTracks().forEach(t => t.stop());
-    await ctx.close();
+    const r = rate;
+    aufraeumen();
+    rate = r;
     // zusammenfügen und auf 16 kHz herunterrechnen
     const laenge = teile.reduce((n, t) => n + t.length, 0), alles = new Float32Array(laenge);
     let o = 0; teile.forEach(t => { alles.set(t, o); o += t.length; });

@@ -425,6 +425,7 @@
   }
 
   let erkennung = null;
+  let browserCloud = false; // aus /api/status (BROWSER_CLOUD=ja in schluessel.txt)
   let lokalGeht = true; // Chrome kann Sprache auch auf dem Gerät erkennen, wenn das Sprachpaket da ist
   function hoereMitBrowser(aufDemGeraet = false) {
     return new Promise((fertig, fehler) => {
@@ -434,6 +435,8 @@
       erkennung.lang = lang === 'de' ? 'de-DE' : 'en-US';
       const lokal = aufDemGeraet && lokalGeht && 'processLocally' in erkennung;
       if (lokal) erkennung.processLocally = true;
+      // Nicht still in die Cloud des Browsers: ohne Erkennung auf dem Gerät nur, wenn BROWSER_CLOUD=ja gesetzt ist
+      if (!lokal && !browserCloud) return fehler(new Error('keine Erkennung auf dem Gerät'));
       // Weiterhören über Pausen hinweg und alle Teile zusammensetzen (nicht nur das erste Stück)
       erkennung.continuous = true;
       erkennung.interimResults = true;
@@ -648,6 +651,7 @@
 
   fetch('/api/status').then((a) => a.json()).then((s) => {
     netzAnzeige(s.offline);
+    browserCloud = Boolean(s.browserCloud);
     zeigePartner(s);
     hallo = s.hallo;
     begruessen();

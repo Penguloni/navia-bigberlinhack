@@ -933,7 +933,7 @@ async function route(anfrage, antwort) {
       dienste: { ...S.dienste(), vonageAnruf: vonage.anrufEingerichtet() },
       gradiumLeer: gradium.guthabenLeer(),
       ollama: { laeuft: ollama.laeuft, modellDa: ollama.modellDa, modell: S.ollamaModell },
-      offline: netz.istOffline(), senior: S.seniorName, navia: S.naviaName, familie: S.familieName,
+      offline: netz.istOffline(), browserCloud: S.browserCloud, senior: S.seniorName, navia: S.naviaName, familie: S.familieName,
       sprache: letzteSprache, hallo: { en: sprache.satz('hallo', 'en', namen()), de: sprache.satz('hallo', 'de', namen()) },
       aicoustics: aicoustics.zustand(),
       // Namen der amerikanischen Stimmen (für die Stimmenwahl in der App)
@@ -1150,11 +1150,12 @@ async function route(anfrage, antwort) {
     const kennung = crypto.randomBytes(18).toString('base64url');
     const keks = { 'Set-Cookie': `navia_anmeldung=${kennung}; HttpOnly; SameSite=Strict; Path=/api/login; Max-Age=300` };
     const gleich = { ok: true, an: verdeckt(telefon) };
+    // Ohne Vonage gibt es den simulierten Code nur auf diesem Rechner, für jede Nummer gleich (verrät nichts)
+    if (!vonage.eingerichtet() && !vonDiesemRechner(anfrage)) return json(antwort, 503, { fehler: 'SMS login is not set up on this Navia.' });
     if (vonage.normalisiereNummer(telefon) !== vonage.normalisiereNummer(S.familieTelefon)) return json(antwort, 200, gleich, keks);
 
     if (!vonage.eingerichtet()) {
-      // Demo ohne Vonage: simulierte SMS, aber nur auf diesem Rechner (sonst könnte sich jeder im WLAN anmelden)
-      if (!vonDiesemRechner(anfrage)) return json(antwort, 503, { fehler: 'SMS login is not set up on this Navia.' });
+      // Demo ohne Vonage: simulierte SMS (nur auf diesem Rechner, siehe oben)
       const code = String(crypto.randomInt(100000, 1000000));
       offeneAnfrage = { code, kennung, ablauf: jetzt + 5 * 60000, fehlversuche: 0 };
       return json(antwort, 200, { ...gleich, demoSms: code }, keks);
@@ -1366,8 +1367,10 @@ server.listen(S.port, S.host, async () => {
   if (S.omaTest) {
     console.log('');
     console.log(`  OMA-TEST AN: ${S.seniorName}, Daten in "${S.datenOrdner}", Link gilt 6 Stunden`);
-    console.log('  Link für Oma = Adresse aus der VS-Code-Portweiterleitung + diesen Teil:');
-    console.log(`     /oma?k=${GAST.token}`);
+    // Der geheime Teil des Links steht nicht in der Konsole (Logs, Bildschirm teilen), sondern in einer Datei nur für diesen Nutzer
+    const linkDatei = path.join(S.wurzel, S.datenOrdner, 'oma-link.txt');
+    try { fs.mkdirSync(path.dirname(linkDatei), { recursive: true }); fs.writeFileSync(linkDatei, `/oma?k=${GAST.token}\n`, { mode: 0o600 }); } catch { /* egal */ }
+    console.log(`  Link für Oma = Adresse aus der VS-Code-Portweiterleitung + Teil aus ${path.relative(S.wurzel, linkDatei)}`);
   }
   console.log(`  Sicherheitsmodell: ${ollama.laeuft ? (ollama.modellDa ? S.ollamaModell + ' läuft lokal' : S.ollamaModell + ' fehlt in Ollama, Regeln aktiv') : 'Ollama läuft nicht, Regeln aktiv'}`);
   console.log('');
