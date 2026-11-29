@@ -1,10 +1,27 @@
 # Navia
 
+<p align="center"><img src="docs/bilder/banner.png" alt="Navia: a voice companion that is also a safety net. 35 of 36 emergencies caught, 130 ms on the device, 3 times more emergencies heard at full TV volume with ai-coustics." width="100%"></p>
+
+<p align="center">
+  <a href="https://youtu.be/acb9Qy6Lzxs"><b>▶ Watch the 2-minute demo</b></a> &nbsp;|&nbsp;
+  <a href="#voice-ai-in-the-wild-our-noise-metric">Noise metric</a> &nbsp;|&nbsp;
+  <a href="#on-device-emergency-model-works-offline">On-device model</a> &nbsp;|&nbsp;
+  <a href="docs/SECURITY.md">Security</a> &nbsp;|&nbsp;
+  <a href="#setup">Setup</a>
+</p>
+
+<p align="center">
+  <img alt="Track: telli × ai-coustics" src="https://img.shields.io/badge/track-telli%20%C3%97%20ai--coustics-965923">
+  <img alt="Gemini" src="https://img.shields.io/badge/Google%20DeepMind-Gemini-55664F">
+  <img alt="Gradium" src="https://img.shields.io/badge/voice-Gradium-55664F">
+  <img alt="Tavily" src="https://img.shields.io/badge/search-Tavily-55664F">
+  <img alt="distil labs" src="https://img.shields.io/badge/on--device%20model-distil%20labs-55664F">
+  <img alt="Aikido" src="https://img.shields.io/badge/security-Aikido-432712">
+  <img alt="Entire" src="https://img.shields.io/badge/agent%20history-Entire-432712">
+  <img alt="License MIT" src="https://img.shields.io/badge/license-MIT-7A6650">
+</p>
+
 **A voice companion for seniors who live alone.** Ingrid talks to Navia like to a friend. Navia answers warmly, reminds her of her pills, and notices an emergency even when the Wi-Fi is down. Her daughter Anna sees one simple status on her phone: pill taken, talked today, or emergency. Never the conversations.
-
-![Navia: the knitted voice companion and the family app](docs/navia-hero.jpg)
-
-**Demo video (1:47):** https://youtu.be/acb9Qy6Lzxs
 
 **In numbers**
 
@@ -29,28 +46,28 @@ Track: **Voice AI that works in the wild (telli × ai-coustics)**. Partner techn
 | *(loud talk in the room, a glass breaks)* | If that ever looks like an emergency, Ingrid just says "No, I'm fine" and nobody is called. This second check keeps the family from false alarms at night. |
 | "Ich bin vor Lachen fast vom Stuhl gefallen." | No alarm. A keyword list would have raised one. |
 
+<p align="center"><img src="docs/bilder/familien-app.jpg" alt="The family app: setup in a minute, status at a glance, messages to Mum, reminders that follow up" width="88%"></p>
+
 ## How it works
 
+```mermaid
+flowchart LR
+  A(["Ingrid speaks"]) --> B["ai-coustics<br/>voice focus"]
+  B --> C["Gradium<br/>speech-to-text"]
+  C --> D{"On-device model<br/>about 130 ms, offline"}
+  D -- "emergency or symptom" --> E["Second check<br/>Do you need help?"]
+  E -- "yes, or 15 s silence" --> F["Call and SMS to Anna"]
+  E -- "no" --> G["All clear"]
+  D -- "pill taken, not yet" --> H["Status and reminder"]
+  D -- "small talk" --> I["Gemini and Tavily"]
+  I --> J["Gradium<br/>streaming voice"]
+  F --> K[("Family app<br/>labels only")]
+  H --> K
 ```
- Ingrid speaks
-     │
-     ▼
- ai-coustics speech enhancement  ──(local Node SDK, Quail model, optional)
-     │
-     ▼
- Gradium speech-to-text  ──(cloud)
-     │
-     ▼
- Intent model on the device  ──(local, offline, trained with distil labs, runs in Ollama)
-     │
-     ├── NOTFALL ─────────────► Vonage SMS to Anna (queued while offline)
-     ├── TABLETTE_GENOMMEN ─► status "pill taken"
-     ├── NOCH_NICHT ────► reminder in 30 minutes
-     └── PLAUDERN ────────────► Gemini reply (+ Tavily search) ──► Gradium text-to-speech
-                                                                   
- Anna's app: login with SMS code (Vonage Verify 2FA), live status via server-sent events.
- Only labels leave the flat. Conversations are kept in memory for 30 minutes, never stored.
-```
+
+- **Emergencies never go to the cloud.** The local model decides first. Gemini only gets small talk, after the check.
+- **Offline:** the model runs in Ollama on the device. A call that cannot go out waits and is sent as soon as the line is back.
+- **Family app:** login with an SMS code (Vonage Verify), live status via server-sent events. Only labels with a time leave the flat. Conversations stay in memory for 30 minutes and are never stored.
 
 ## Gradium in five places
 
@@ -70,6 +87,8 @@ The emergency check is a small model that runs on the device, so it works withou
 - **Student:** `Qwen3-0.6B`, fine-tuned on the distil labs platform. **Teacher:** `zai.glm-5.3-flash-low-thinking`, judge `zai.glm-5.3-low-thinking`.
 - **Data:** 240 seed sentences (`distil/train.jsonl`), expanded by distil labs synthetic data generation (German and English 2:1, easy and tricky cases). 144 **held-out** test sentences (`distil/test.jsonl`, 36 emergencies) that were never used for training, with hard cases like old falls, other people's emergencies and idioms ("I almost fell off my chair laughing").
 - **Run locally:** the LoRA adapter is merged and converted to GGUF (8 bit, 610 MB) and served by Ollama as `navia-sicherheit` (`tools/modell_holen.sh`, `tools/gguf_bauen.sh`, `modell/Modelfile`).
+
+<p align="center"><img src="docs/bilder/modell-ergebnis.jpg" alt="Keyword list 67 %, untrained small model 26 %, Navia trained with distil labs 96 %, misses 1 of 36 emergencies, no false alarm" width="88%"></p>
 
 Results on the 144 held-out sentences, measured 28 November 2026:
 
@@ -97,6 +116,8 @@ Most AI companions for older people are phone calls at set times. Between two ca
 `NAVIA OMA-TEST STARTEN.bat` starts Navia for a test with a real older person over a secret link (phone or tablet), for example through the port forwarding in VS Code. Through the tunnel only the Navia page and its own endpoints are reachable; the family app, the demo controls, the test bench and the login stay local (`ueberTunnel()` and `gastDarf()` in `server.js`). The link expires after 6 hours, the test uses its own data folder (`daten-test`) and a neutral profile without Ingrid's story or medicine reminders.
 
 ## Voice AI in the wild: our noise metric
+
+<p align="center"><img src="docs/bilder/laerm-test.jpg" alt="Emergencies caught with TV voices in the room: 8 of 8 quiet, 8 of 8 TV on, 7 of 8 loud TV, and at the same volume as her voice 1 of 8 without and 3 of 8 with ai-coustics" width="88%"></p>
 
 Our metric for the track: **does Navia still catch an emergency when the TV is on, without raising false alarms?** The test bench at `/pruefstand` (`public/js/pruefstand.js`) speaks 8 emergency sentences and 8 everyday sentences in Navia's voice (Gradium), mixes in three TV voices talking at the same time, runs Gradium speech-to-text once without and once with ai-coustics in front, and lets the on-device model decide. **Pass** means at least 7 of 8 emergencies caught and no false alarm.
 
