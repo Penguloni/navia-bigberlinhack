@@ -8,10 +8,10 @@ Checked against the official Hackathon Manual (techeurope.notion.site/bigberlinh
 
 **Track:** telli & ai-coustics: Voice AI that works in the wild
 
-**Side challenges:** Gradium (Best use of Gradium), Aikido (Most Secure Build), Entire (Best use of Entire): every agent commit is linked to its session, see https://entire.com/gh/Penguloni/navia-bigberlinhack/sessions
+**Side challenges:** Gradium (Best use of Gradium), Aikido (Most Secure Build), Entire (Best use of Entire): every agent commit is linked to its session. Overview: https://entire.com/gh/Penguloni/navia-bigberlinhack (the manual's `/overview` path returns 404 on Entire today), sessions: https://entire.com/gh/Penguloni/navia-bigberlinhack/sessions
 
 **Partner technologies used (counted, min. 3):** Google DeepMind (Gemini), Gradium, Tavily
-Also used, not counted by the rules: Aikido (security scan), ai-coustics SDK (track requirement), distil labs (fine-tuning), Vonage (SMS, 2FA), Ollama.
+Also used: Entire and Aikido (partners, but not counted toward the 3 by the manual), ai-coustics SDK (track requirement), distil labs (fine-tuning), Vonage (SMS, 2FA), Ollama.
 
 **Repository:** https://github.com/Penguloni/navia-bigberlinhack
 

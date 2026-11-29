@@ -4,7 +4,7 @@
 
 Built at **BIG BERLIN HACK**, 28 and 29 November 2026, by Lean Zuschlag (CODE University, BME) and Elina (CODE University, Design).
 
-Track: **Voice AI that works in the wild (telli × ai-coustics)**. Partner technologies: Google DeepMind (Gemini), Gradium, Tavily, plus the ai-coustics SDK. Side challenges: Gradium (best use), Aikido (most secure build).
+Track: **Voice AI that works in the wild (telli × ai-coustics)**. Partner technologies: Google DeepMind (Gemini), Gradium, Tavily, plus the ai-coustics SDK. Side challenges: Gradium (best use), Aikido (most secure build), Entire (best use).
 
 ## What it does
 
@@ -39,6 +39,16 @@ Track: **Voice AI that works in the wild (telli × ai-coustics)**. Partner techn
  Anna's app: login with SMS code (Vonage Verify 2FA), live status via server-sent events.
  Only labels leave the flat. Conversations are kept in memory for 30 minutes, never stored.
 ```
+
+## Gradium in five places
+
+Gradium is Navia's ears and voice, not just one API call:
+
+1. **Listening:** live speech-to-text with Gradium's end-of-turn detection. Navia waits 0.9 to 1.4 s after a finished sentence, and a 1.3 s thinking pause in the middle of a sentence no longer cuts Ingrid off (before: fixed 1.1 s silence).
+2. **Speaking:** streaming text-to-speech over a connection that is already open. The first sound plays while Gemini is still finishing its answer. From Ingrid's last word to Navia's voice: about 2 to 2.5 s, before about 5 s (`eval/latenz.md`).
+3. **Offline voice:** fixed sentences (emergency, reminders, the second check) are cached as Gradium audio, so Navia keeps her real voice when the Wi-Fi is down.
+4. **Test bench:** `/pruefstand` speaks 16 test sentences in Navia's Gradium voice, mixes in TV voices and sends them back through Gradium speech-to-text. That is how our noise metric is measured.
+5. **Keyword hints:** names from the family profile (Anna, the device's name) are passed to recognition, so "call Anna" is not misheard.
 
 ## On-device emergency model (works offline)
 
@@ -170,6 +180,14 @@ Full details: [`docs/APIS.md`](docs/APIS.md).
 - Strict Content Security Policy, no inline scripts, same-origin check on every POST, path traversal check on static files, body size limits.
 - No npm dependencies, so no supply chain to attack.
 - Second check against false alarms: before alerting the family, Navia asks back once ("Do you need help? Should I call Anna?"). No cancels it, yes or 15 seconds of silence raise the alarm.
+
+## Built with coding agents, traced with Entire
+
+Two people built Navia in one weekend, with coding agents doing much of the typing. A diff alone does not say why an agent changed something, so we use [Entire](https://entire.com) to keep the reasoning next to the code:
+
+- **Every agent commit links to its session.** Commits made by Claude Code carry an `Entire-Checkpoint` trailer. On Entire you can open the session behind it: the prompt, the tool calls, and the decisions. Example: commit `3ed52ad` (second check against false alarms) links to the session of the same name.
+- **Overview:** https://entire.com/gh/Penguloni/navia-bigberlinhack, all sessions: https://entire.com/gh/Penguloni/navia-bigberlinhack/sessions
+- **Mirror in the EU (Frankfurt).** Navia is about privacy for older people, so our code and agent history also live in an EU region, next to the US primary.
 
 ## What was prepared before the hackathon
 
