@@ -698,12 +698,22 @@ async function leseJson(anfrage) {
   try { return JSON.parse(puffer.toString('utf8') || '{}'); } catch { return {}; }
 }
 
-function dateiSenden(antwort, relativ) {
+function dateiSenden(antwort, relativ, bereich) {
   const ziel = path.normalize(path.join(OEFFENTLICH, relativ));
   if (!ziel.startsWith(OEFFENTLICH + path.sep)) { antwort.writeHead(403); return antwort.end(); } // kein ../
   fs.readFile(ziel, (fehler, inhalt) => {
     if (fehler) { antwort.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }); return antwort.end('Not found'); }
-    antwort.writeHead(200, { 'Content-Type': TYPEN[path.extname(ziel)] || 'application/octet-stream', 'Cache-Control': 'no-cache' });
+    const typ = TYPEN[path.extname(ziel)] || 'application/octet-stream';
+    // Videos: Safari und iPhone fragen nur ein Stück der Datei an (Range). Ohne Antwort 206 spielen sie nicht.
+    const stueck = /^bytes=(\d*)-(\d*)$/.exec(bereich || '');
+    if (stueck && typ.startsWith('video/')) {
+      const anfang = stueck[1] ? Number(stueck[1]) : Math.max(0, inhalt.length - Number(stueck[2]));
+      const ende = stueck[1] && stueck[2] ? Math.min(Number(stueck[2]), inhalt.length - 1) : inhalt.length - 1;
+      if (anfang > ende || anfang >= inhalt.length) { antwort.writeHead(416, { 'Content-Range': `bytes */${inhalt.length}` }); return antwort.end(); }
+      antwort.writeHead(206, { 'Content-Type': typ, 'Content-Range': `bytes ${anfang}-${ende}/${inhalt.length}`, 'Accept-Ranges': 'bytes', 'Content-Length': ende - anfang + 1, 'Cache-Control': 'no-cache' });
+      return antwort.end(inhalt.subarray(anfang, ende + 1));
+    }
+    antwort.writeHead(200, { 'Content-Type': typ, 'Cache-Control': 'no-cache', ...(typ.startsWith('video/') ? { 'Accept-Ranges': 'bytes' } : {}) });
     antwort.end(inhalt);
   });
 }
@@ -752,7 +762,7 @@ async function route(anfrage, antwort) {
   if (methode === 'GET' && weg === '/stimmen') return dateiSenden(antwort, 'stimmen.html'); // Stimmen-Probe für Navia
   if (methode === 'GET' && weg === '/pruefstand') return dateiSenden(antwort, 'pruefstand.html'); // Lärmtest (Messung)
   if (methode === 'GET' && weg === '/verbinden') return dateiSenden(antwort, 'verbinden.html'); // Entwurf: Pop-up zum Verbinden
-  if (methode === 'GET' && !weg.startsWith('/api/')) return dateiSenden(antwort, weg.slice(1));
+  if (methode === 'GET' && !weg.startsWith('/api/')) return dateiSenden(antwort, weg.slice(1), anfrage.headers.range);
 
   if (methode === 'POST' && !gleicheHerkunft(anfrage)) return json(antwort, 403, { fehler: 'Fremde Herkunft' });
 

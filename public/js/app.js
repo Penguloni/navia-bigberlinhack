@@ -170,7 +170,7 @@ $('feldStatus').addEventListener('click', () => zeigeAnsicht('service'));
 $('feldTabletten').addEventListener('click', () => zeigeAnsicht('medizin'));
 $('feldEinrichten').addEventListener('click', () => zeigeAnsicht('einrichten'));
 $('zuEntdecken').addEventListener('click', () => zeigeAnsicht('entdecken'));
-$('feldAktiv').addEventListener('click', () => $('ideeBlock').scrollIntoView({ behavior: 'smooth', block: 'center' }));
+$('feldAktiv').addEventListener('click', () => zeigeAnsicht('entdecken')); // Ideen stehen jetzt unter Entdecken
 // Glocke: die letzten Ereignisse als Blatt
 $('glocke').addEventListener('click', () => oeffneBlatt((ziel) => {
   blattKopf(ziel, t.a.mitteilungen);
@@ -323,7 +323,7 @@ function zeigeStatus(s) {
     gruss.replaceChildren(...neu.map((zeile) => el('span', '', zeile)));
     passeWortAn();
   }
-  const meine = s.geraet?.farbe || 'abendpflaume';
+  const meine = s.geraet?.farbe || 'creme';
   const raum = s.geraet?.raum === 'Wohnzimmer' || !s.geraet?.raum ? t.wohnzimmer : s.geraet.raum;
   const letzte = s.ereignisse[0]?.zeit || s.zuletztGesprochen;
   setze('aktualisiert', [s.geraet?.name || s.navia || 'Navia', raum, letzte ? t.a.aktualisiertUm(uhr(letzte)) : ''].filter(Boolean).join(' · '));
@@ -400,6 +400,7 @@ document.fonts?.ready.then(passeWortAn);
 
 // Idee für den Anruf, Themen zum Antippen
 function zeigeIdee() {
+  if (!$('themen')) return; // Block "Idee für den Anruf" ist entfernt
   const ideen = stand.ideen || [stand.idee];
   const aktiv = ideeGewaehlt ?? Math.max(0, ideen.findIndex((i) => i.en === stand.idee.en));
   setze('idee', ideen[aktiv][lang]);
@@ -423,7 +424,7 @@ function zeigeIdee() {
 
 // ---------- Navia: Ausstellungsraum mit Farben ----------
 function zeigeFarben() {
-  const meine = profil?.farbe || stand?.geraet?.farbe || 'abendpflaume';
+  const meine = profil?.farbe || stand?.geraet?.farbe || 'creme';
   const gewaehlt = vorschau || meine;
   setze('farbTitel', farbName(gewaehlt));
   if (!$('entdeckenWort').childElementCount) $('entdeckenWort').replaceChildren(...t.a.entdeckenWort.map((z) => el('span', '', z)));
@@ -670,7 +671,18 @@ function zeigeTutorials() {
   const such = $('tutorialSuche').value.trim().toLowerCase();
   const treffer = t.a.tutorials.filter((a) => !such || (a.titel + ' ' + a.schritte.join(' ')).toLowerCase().includes(such));
   $('anleitungen').replaceChildren(...treffer.map((a) => {
-    const b = knopf('', 'video-karte', () => oeffneBlatt((ziel) => { blattKopf(ziel, a.titel); schritte(ziel, a.schritte); ziel.append(knopf(t.a.schliessen, 'leise', schliesseBlatt)); }));
+    const b = knopf('', 'video-karte', () => oeffneBlatt((ziel) => {
+      blattKopf(ziel, a.titel);
+      // Kurzes Lernvideo (ohne Ton), danach die Schritte zum Nachlesen
+      const film = document.createElement('video');
+      film.className = 'tutorial-video';
+      film.src = `/video/tutorial-${a.id}.mp4`;
+      film.poster = `/video/tutorial-${a.id}.jpg`;
+      Object.assign(film, { controls: true, autoplay: true, muted: true, playsInline: true, preload: 'auto' });
+      ziel.append(film);
+      schritte(ziel, a.schritte);
+      ziel.append(knopf(t.a.schliessen, 'leise', schliesseBlatt));
+    }));
     b.style.backgroundImage = `url(${BILD('video-' + a.id)})`;
     b.insertAdjacentHTML('beforeend', PLAY);
     b.append(el('b', '', a.titel));
@@ -883,8 +895,18 @@ async function ladeService() {
   $('servicePunkt').classList.toggle('aus', !ok);
   setze('serviceZustand', !s.geraetVerbunden ? t.a.sNichtVerbunden : s.offline ? t.a.sOffline : t.a.sOnline);
   setze('serviceSeit', t.a.sSeit(uhr(s.gestartet)));
-  const zeile = (titel, text, beiKlick, rechts) => {
+  // Kleine Symbole vor den Zeilen (Linien in Braun wie die übrigen Icons)
+  const SYMBOL = {
+    modell: '<rect x="5" y="5" width="14" height="14" rx="3"/><rect x="9" y="9" width="6" height="6" rx="1"/><path d="M9 2v3M15 2v3M9 19v3M15 19v3M2 9h3M2 15h3M19 9h3M19 15h3"/>',
+    wlan: '<path d="M2 8.8a15 15 0 0 1 20 0M5 12.5a10 10 0 0 1 14 0M8.5 16a5 5 0 0 1 7 0"/><circle cx="12" cy="19.5" r="1"/>',
+    ton: '<path d="M11 5 6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/>',
+    buch: '<path d="M4 4.5A2.5 2.5 0 0 1 6.5 2H20v17H6.5A2.5 2.5 0 0 0 4 21.5z"/><path d="M4 21.5A2.5 2.5 0 0 1 6.5 19H20v3H6.5"/>',
+    info: '<circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/>',
+    bt: '<path d="m7 7 10 10-5 5V2l5 5L7 17"/>',
+  };
+  const zeile = (titel, text, beiKlick, rechts, symbol) => {
     const b = beiKlick ? knopf('', 'zeile', beiKlick) : el('div', 'zeile');
+    if (symbol) b.insertAdjacentHTML('beforeend', `<svg class="zeile-symbol" viewBox="0 0 24 24" aria-hidden="true">${SYMBOL[symbol]}</svg>`);
     const sp = el('span'); sp.append(el('b', '', titel), el('small', '', text));
     b.append(sp);
     if (rechts) b.append(rechts);
@@ -895,14 +917,14 @@ async function ladeService() {
     wlan.querySelector('small').textContent = '…';
     const neu = await fetch('/api/familie/service').then((a) => a.json()).catch(() => null);
     wlan.querySelector('small').textContent = neu?.internetMs != null ? t.a.wlanGut(neu.internetMs) : t.a.wlanWeg;
-  });
+  }, null, 'wlan');
   $('serviceListe').replaceChildren(
-    zeile(t.a.modell, s.ollama.modellDa ? t.a.modellAn : t.a.modellAus, null, el('i', 'punkt' + (s.ollama.modellDa ? '' : ' aus'))),
-    zeile(t.a.bluetooth, s.geraetVerbunden ? t.a.bluetoothAn : t.a.bluetoothAus, null, el('i', 'punkt' + (s.geraetVerbunden ? '' : ' aus'))),
+    zeile(t.a.modell, s.ollama.modellDa ? t.a.modellAn : t.a.modellAus, null, el('i', 'punkt' + (s.ollama.modellDa ? '' : ' aus')), 'modell'),
+    zeile(t.a.bluetooth, s.geraetVerbunden ? t.a.bluetoothAn : t.a.bluetoothAus, null, el('i', 'punkt' + (s.geraetVerbunden ? '' : ' aus')), 'bt'),
     wlan,
-    zeile(t.a.testton, t.a.testtonText, async () => { try { await post('/api/familie/testton'); toast(t.a.testtonGesendet); } catch (f) { toast(f.message); } }),
-    zeile(t.a.anleitung, t.a.anleitungText, () => oeffneBlatt((ziel) => { blattKopf(ziel, t.a.handbuch.titel); schritte(ziel, t.a.handbuch.schritte); ziel.append(knopf(t.a.schliessen, 'leise', schliesseBlatt)); })),
-    zeile(t.a.version, t.a.versionText(s.version)),
+    zeile(t.a.testton, t.a.testtonText, async () => { try { await post('/api/familie/testton'); toast(t.a.testtonGesendet); } catch (f) { toast(f.message); } }, null, 'ton'),
+    zeile(t.a.anleitung, t.a.anleitungText, () => oeffneBlatt((ziel) => { blattKopf(ziel, t.a.handbuch.titel); schritte(ziel, t.a.handbuch.schritte); ziel.append(knopf(t.a.schliessen, 'leise', schliesseBlatt)); }), null, 'buch'),
+    zeile(t.a.version, t.a.versionText(s.version), null, null, 'info'),
   );
 
 }

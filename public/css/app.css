@@ -897,3 +897,22 @@ body, button, input, textarea { font-family: var(--text); }
 /* Medizin: Präparat, Stärke, Anzahl und Hinweis */
 .med-dosis { font-size: 13px; font-weight: 700; color: var(--braun); }
 .med-hinweis { font-size: 13px; color: var(--weich); }
+
+/* Runde 14 (Elina): Zeile "Navia · Living room · updated today" auf Heute ausblenden */
+#ansichtHeute .aktualisiert { display: none; }
+
+/* Runde 15: Symbole im Service, Lernvideos in den Tutorials */
+.zeile .zeile-symbol { width: 22px; height: 22px; flex: none; color: var(--braun); fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.zeile > span { flex: 1; }
+.tutorial-video { display: block; width: 100%; aspect-ratio: 4 / 5; border-radius: 18px; background: #F4F2E3; margin: 4px 0 16px; object-fit: cover; }
+
+/* Runde 16 (Elina): alle Icons in Salbei, auch Service und Leiste unten.
+   Ausnahmen: Anruf-Knopf (Creme auf Braun) und Notfall (Rot). */
+.zeile .zeile-symbol, .zeile svg, .icon-knopf, .kopf-knopf svg, #glocke svg, .kachel .symbol,
+.leiste button svg, .leiste button.aktiv svg, .leiste-mitte button svg,
+.verlauf-karte svg, .einblick-karte svg, .feld-karte svg, .f-symbol, .zeile-karte svg, .privat svg, .suche svg { color: var(--salbei-tief); }
+.f-anruf svg { color: var(--logo-creme); }
+.verlauf-karte[data-art="notfall"] svg { color: var(--alarm); }
+
+/* Runde 17 (Elina): Platz oben für die Dynamic Island, Schriftzug und Inhalt rutschen darunter */
+.app { padding-top: calc(18px + max(env(safe-area-inset-top), 38px)); }
