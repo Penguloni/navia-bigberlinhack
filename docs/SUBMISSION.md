@@ -37,7 +37,7 @@ Every sentence is also checked on the device by a small model we fine-tuned at t
 
 - [x] `eval/pruefstand.md` filled with real numbers (with and without ai-coustics)
 - [x] README: setup, every API and tool, technical documentation, results
-- [x] Demo video (1:47): explanation plus walkthrough of the key features
+- [x] Demo video (1:46): explanation plus walkthrough of the key features
 - [ ] Video uploaded (Loom or unlisted YouTube), link added to the form and to the README
 - [ ] Aikido screenshot (number and categories of issues) in `docs/SECURITY.md`
 - [ ] Repo public, fonts and model weights not included (see `.gitignore`)

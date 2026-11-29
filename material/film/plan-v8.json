@@ -1,0 +1,5 @@
+[
+ {"name": "n115-modell", "html": "/tmp/film/modell.html"},
+ {"name": "n12-test", "html": "/tmp/film/film5-motion.html", "stuecke": [[55.9, 63.2, 1.0]]},
+ {"name": "n13-technik", "html": "/tmp/film/film5-motion.html", "stuecke": [[67.6, 75.5, 1.0]]}
+]

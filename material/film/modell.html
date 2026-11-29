@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Navia: trainiertes Modell (Szene für das Video)</title>
+<style>
+  /* Gleiche Schriften und Farben wie film5-motion.html (Szene "We tested it with the TV on") */
+  @font-face { font-family: "Neu"; src: url("a/bricolage-grotesque.woff2"); font-weight: 200 800; }
+  @font-face { font-family: "Manrope"; src: url("a/manrope-variable.woff2"); font-weight: 200 800; }
+  :root { --creme: #F8F4EC; --salbei-tief: #55664F; --braun: #432712; --weich: #7A6650; --beige: #D9C7A9; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 1920px; height: 1080px; overflow: hidden; background: var(--creme); }
+  #buehne { position: absolute; inset: 0; background: radial-gradient(ellipse 70% 60% at 30% 20%, #FFFDF8, var(--creme)); }
+  .titel { position: absolute; left: 110px; top: 80px; font: 800 84px/1 "Neu"; letter-spacing: -2px; color: var(--braun); white-space: nowrap; }
+  .titel .w { display: inline-block; opacity: 0; transform-origin: 50% 85%; }
+  .unter { position: absolute; left: 112px; top: 190px; font: 600 26px "Manrope"; color: var(--weich); opacity: 0; }
+  .zeile { position: absolute; left: 110px; width: 1700px; height: 150px; }
+  .name { font: 700 30px "Manrope"; color: var(--braun); height: 44px; }
+  .spur { position: relative; height: 84px; }
+  .balken { position: absolute; left: 0; top: 0; height: 84px; border-radius: 0 16px 16px 0; width: 0; }
+  .wert { position: absolute; top: 8px; font: 800 64px/1 "Neu"; letter-spacing: -1px; color: var(--braun); white-space: nowrap; }
+  .notiz { position: absolute; top: 26px; font: 600 26px "Manrope"; color: var(--weich); white-space: nowrap; opacity: 0; }
+  .schluss { position: absolute; left: 112px; top: 930px; font: 700 34px "Manrope"; color: var(--braun); opacity: 0; }
+</style>
+</head>
+<body>
+<div id="buehne">
+  <div class="titel" id="titel">Trained to hear an emergency.</div>
+  <div class="unter" id="unter">144 sentences it never saw in training, 36 of them emergencies</div>
+  <div class="zeile" style="top:300px"><div class="name">Keyword list</div><div class="spur"><div class="balken" id="b0" style="background:var(--beige)"></div><div class="wert" id="w0"></div><div class="notiz" id="n0">misses 12 emergencies, 11 false alarms</div></div></div>
+  <div class="zeile" style="top:490px"><div class="name">Same small model, untrained</div><div class="spur"><div class="balken" id="b1" style="background:var(--beige)"></div><div class="wert" id="w1"></div><div class="notiz" id="n1"></div></div></div>
+  <div class="zeile" style="top:680px"><div class="name">Navia, trained with distil labs</div><div class="spur"><div class="balken" id="b2" style="background:var(--salbei-tief)"></div><div class="wert" id="w2"></div><div class="notiz" id="n2">misses 1 of 36, no false alarm</div></div></div>
+  <div class="schluss" id="schluss">Runs on the device in about 130 ms. No internet needed.</div>
+</div>
+<script>
+// Szene mit fester Zeit: render(t) zeichnet den Zustand zur Sekunde t (für das Video Bild für Bild)
+window.DAUER = 5.6;
+const $ = (id) => document.getElementById(id);
+const klemm = (x) => Math.min(1, Math.max(0, x));
+const raus = (x) => 1 - Math.pow(1 - x, 3);
+const BALKEN = [ // Wert in Prozent, Start und Ende des Wachsens (Sekunden)
+  { wert: 67, von: .55, bis: 1.35 },
+  { wert: 26, von: .95, bis: 1.6 },
+  { wert: 96, von: 1.45, bis: 2.55 },
+];
+const VOLL = 1120; // Breite in Pixel für 100 %
+// Titel in einzelne Wörter zerlegen
+const titel = $('titel'); titel.innerHTML = titel.textContent.split(' ').map((w) => `<span class="w">${w}</span>`).join(' ');
+window.render = (t) => {
+  titel.querySelectorAll('.w').forEach((w, i) => {
+    const p = raus(klemm((t - i * .07) / .32));
+    w.style.opacity = p; w.style.transform = `translateY(${(1 - p) * 30}px) scale(${.92 + .08 * p})`;
+  });
+  $('unter').style.opacity = klemm((t - .35) / .3);
+  BALKEN.forEach((b, i) => {
+    const p = raus(klemm((t - b.von) / (b.bis - b.von)));
+    const breite = VOLL * b.wert / 100 * p;
+    $('b' + i).style.width = `${breite}px`;
+    const w = $('w' + i); w.textContent = `${Math.round(b.wert * p)} %`; w.style.left = `${breite + 24}px`;
+    w.style.opacity = klemm((t - b.von) / .15);
+    const n = $('n' + i); n.style.left = `${breite + 230}px`; n.style.opacity = klemm((t - b.bis - .1) / .3);
+  });
+  $('schluss').style.opacity = klemm((t - 2.9) / .35);
+};
+render(0);
+</script>
+</body>
+</html>

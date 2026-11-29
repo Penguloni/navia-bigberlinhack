@@ -282,14 +282,13 @@ SZENEN.montage = { dauer: MONTAGE.length * .4, async render(t) {
 
 // 7 Echter Teil am Stück, nur harte Schnitte: Elina, die Frage, der Sturz, Navia hört, Tablette
 const ECHT = [
-  { typ: 'clip', k: 1, stuecke: [[0.3, 5.5, 1]], seite: 'links', zeile: 'z1', sprech: [0.5, 5.25], quelle: true },
+  { typ: 'clip', k: 1, stuecke: [[0.42, 5.5, 1.25]], seite: 'links', zeile: 'z1', sprech: [0.5, 5.25], quelle: true },
   { typ: 'clip', k: 2, stuecke: [[0.75, 3.06, 1]], seite: 'rechts', zeile: 'z2', sprech: [1.2, 2.8] },
   { typ: 'clip', k: 3, stuecke: [[2.75, 6.27, 1]], seite: 'links', zeile: 'z3', sprech: [3.6, 5.9] },
   { typ: 'clip', k: 6, stuecke: [[0.2, 3.97, 1]], seite: 'rechts', zeile: 'z4', sprech: [0.55, 2.75] },
   { typ: 'frage', dauer: 1.9 },
   { typ: 'sturz', dauer: 2.2 },
   { typ: 'hoert', dauer: 1.99 + 2.6 },
-  { typ: 'clip', k: 5, stuecke: [[2.0, 5.55, 1]], seite: 'links', zeile: 'z5', sprech: [2.2, 5.3] },
 ];
 let echtSumme = 0; for (const s of ECHT) { s.dauer = s.dauer || dauerVon(s.stuecke); s.start = echtSumme; echtSumme += s.dauer; }
 const ECHT_POS = { links: [424, 830], rechts: [1496, 120] };
