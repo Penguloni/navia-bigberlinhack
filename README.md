@@ -2,6 +2,16 @@
 
 **A voice companion for seniors who live alone.** Ingrid talks to Navia like to a friend. Navia answers warmly, reminds her of her pills, and notices an emergency even when the Wi-Fi is down. Her daughter Anna sees one simple status on her phone: pill taken, talked today, or emergency. Never the conversations.
 
+![Navia: the knitted voice companion and the family app](docs/navia-hero.jpg)
+
+**In numbers**
+
+- **35 of 36** emergencies caught on 144 sentences the model never saw, **0 false alarms** (keyword list: 12 missed, 11 false alarms)
+- **About 130 ms** to recognise an emergency on the device, **no internet needed**
+- **8 of 8** emergencies caught with the TV on, and at full TV volume **ai-coustics triples** the hits (1 of 8 to 3 of 8)
+- **About 2 s** from Ingrid's last word to Navia's voice (before: about 5 s)
+- **Second check:** before Navia alerts the family, she asks once. "No" cancels, "yes" or 15 seconds of silence raise the alarm
+
 Built at **BIG BERLIN HACK**, 28 and 29 November 2026, by Lean Zuschlag (CODE University, BME) and Elina (CODE University, Design).
 
 Track: **Voice AI that works in the wild (telli × ai-coustics)**. Partner technologies: Google DeepMind (Gemini), Gradium, Tavily, plus the ai-coustics SDK. Side challenges: Gradium (best use), Aikido (most secure build), Entire (best use).

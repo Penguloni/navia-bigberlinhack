@@ -1,6 +1,6 @@
 # Sprechhilfe für Elinas Voice-Over: Video ohne Sprecher, der neue Text läuft als Karaoke im Bild mit.
 # Elina schaut das Video mit Kopfhörern und spricht jede Zeile, sobald die Wörter hell werden.
-import json, subprocess
+import json
 
 # Neuer Sprechertext (Englisch, für die Jury). Startzeit in Sekunden im fertigen Film.
 TEXT = [
