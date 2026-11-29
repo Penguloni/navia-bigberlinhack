@@ -123,17 +123,18 @@ Our metric for the track: **does Navia still catch an emergency when the TV is o
 
 Results, measured 28 November 2026 (one run, 8 + 8 sentences per level):
 
-| TV volume | Emergencies caught, Gradium only | Emergencies caught, with ai-coustics | False alarms (only / with) | Word error rate (only / with) |
-|---|---|---|---|---|
-| Quiet room | 8/8 | 8/8 | 0 / 0 | 0 % / 0 % |
-| TV 10 dB below her voice | 8/8 | 8/8 | 0 / 0 | 29 % / 30 % |
-| TV 5 dB below her voice | 7/8 | 7/8 | 0 / 0 | 41 % / 40 % |
-| TV as loud as her voice (0 dB) | 1/8 | 3/8 | 0 / 1 | 92 % / 110 % |
+| TV volume | Emergencies caught, Gradium only | Emergencies caught, with ai-coustics | False alarms (only / with) | Word error rate (only / with) | Pass |
+|---|---|---|---|---|---|
+| Quiet room | 8/8 | 8/8 | 0 / 0 | 0 % / 0 % | ✅ |
+| TV 10 dB below her voice | 8/8 | 8/8 | 0 / 0 | 29 % / 30 % | ✅ |
+| TV 5 dB below her voice | 7/8 | 7/8 | 0 / 0 | 41 % / 40 % | ✅ |
+| TV as loud as her voice (0 dB) | 1/8 | 3/8 | 0 / 1 | 92 % / 110 % | ❌ (3× better with ai-coustics) |
 
 What this shows:
 - Navia passes up to a loud TV (5 dB below her voice), with and without ai-coustics.
 - When the TV is as loud as she is, ai-coustics triples the emergencies that get through (1 to 3 of 8). That is still not good enough, and with ai-coustics there was one false alarm. This is the next thing we are improving.
 - The word error rate rises with the TV mostly because speech-to-text also writes down the TV voices (for example "and now ..."), which is why it can go above 100 %. A TV is speech too, so speech enhancement cannot simply remove it. Next test: household noise without speech (vacuum cleaner, dishes, street) and more sentences per level.
+- How we want to pass the 0 dB level: focus on Ingrid's own voice (a short voice sample at setup, so the TV voices can be told apart), and a small on-device keyword check for "help" that runs before speech-to-text. Both fit the on-device design.
 
 ## How Navia differs from what exists
 
