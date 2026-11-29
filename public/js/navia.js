@@ -564,7 +564,8 @@
         leer = 0;
         const ergebnis = await verarbeite(text, { unterbrechbar: modus === 'gradium' });
         if (ergebnis === 'notfall') break; // Alarm bleibt sichtbar, Anna wird benachrichtigt
-        if (ergebnis === 'unterbrochen') mitVorlauf = true; // den Anfang des Reinredens mitnehmen
+        if (ergebnis === 'unterbrochen') mitVorlauf = !knopfUnterbrochen; // den Anfang des Reinredens mitnehmen
+        knopfUnterbrochen = false;
       }
     } finally {
       gespraech = false;
@@ -583,10 +584,16 @@
     if (stoppeAktuell) stoppeAktuell();
   }
 
+  let knopfUnterbrochen = false; // Navia wurde per Knopf unterbrochen (dann ohne Vorlauf zuhören: der wäre nur ihr eigenes Echo)
   function knopfGedrueckt() {
     audioErlaubt = true;
     try { tonKontext(); } catch { /* egal */ }
-    if (gespraech) { beendeGespraech(); return; }
+    if (gespraech) {
+      // Navia spricht gerade: Knopf heißt "Stopp, jetzt rede ich". Sie hört sofort auf und hört zu, statt das Gespräch zu beenden.
+      if (koerper.dataset.zustand === 'spricht' && stoppeAktuell) { knopfUnterbrochen = true; stoppeAktuell(); return; }
+      beendeGespraech();
+      return;
+    }
     if (koerper.dataset.zustand === 'alarm') zustand('ruhe');
     starteGespraech();
   }

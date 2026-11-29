@@ -66,12 +66,12 @@ window.Aufnahme = (function () {
   // Einen Satz aufnehmen. Endet von selbst nach stilleMs Ruhe, nach 8 s ohne Sprache (dann null) oder nach 30 s.
   // Mit Live-Erkennung beendet meist Gradium den Satz früher (beende), weil es hört, dass der Satz zu Ende ist.
   // Die Ruhe-Regel ist dann nur noch der Notnagel und darf lang sein, damit Denkpausen nicht abschneiden.
-  // mitVorlauf: die letzten 0,7 s vor dem Start mitnehmen (nach dem Reinreden)
+  // mitVorlauf: die letzten 1,2 s vor dem Start mitnehmen (nach dem Reinreden)
   // beiStueck(pcm): bekommt den Ton sofort, z.B. für die Live-Erkennung
   // abNr: alles ab diesem Stück mitnehmen (Nummer von jetzt(), z.B. gemerkt, als Navia aufgehört hat zu sprechen)
   function satz({ mitVorlauf = false, abNr = null, beiStueck = null, stilleMs: stilleGrenze = 1500 } = {}) {
     const frueher = mitVorlauf
-      ? vorlauf.slice(-35) // die letzten 0,7 s vor dem Reinreden
+      ? vorlauf.slice(-60) // die letzten 1,2 s vor dem Reinreden (die Erkennung braucht selbst gut 0,5 s)
       : abNr !== null ? vorlauf.filter((v) => v.nr >= abNr) : [];
     const teile = frueher.map((v) => v.pcm);
     if (beiStueck) teile.forEach((t) => beiStueck(t));
@@ -134,20 +134,21 @@ window.Aufnahme = (function () {
     let lautMs = 0;
     function hoere(pcm, pegel) {
       const aus = ausgabe ? ausgabe.pegel() : null;
-      const grund = Math.max(0.08, sprachSchwelle() * 2);
+      // Empfindlicher als vorher (0,08 / 2,5-fach / 0,7 s): am Laptop-Mikrofon griff Reinreden sonst kaum
+      const grund = Math.max(0.06, sprachSchwelle() * 2);
       if (aus === null) {
         // Ersatzweg ohne Vergleichswert: wie früher, aber vorsichtiger
-        if (messMs < 1200) { messMs += 20; echoMax = Math.max(echoMax, pegel); return; }
+        if (messMs < 800) { messMs += 20; echoMax = Math.max(echoMax, pegel); return; }
         if (pegel > Math.max(grund, echoMax * 2.2)) lautMs += 20; else lautMs = Math.max(0, lautMs - 40);
       } else {
-        if (messMs < 1200) {
+        if (messMs < 800) {
           if (aus > 0.01) { messMs += 20; verhaeltnis = Math.max(verhaeltnis, pegel / aus); }
           return;
         }
         const echo = verhaeltnis * aus;
-        if (pegel > Math.max(grund, echo * 2.5)) lautMs += 20; else lautMs = Math.max(0, lautMs - 40);
+        if (pegel > Math.max(grund, echo * 2.2)) lautMs += 20; else lautMs = Math.max(0, lautMs - 30);
       }
-      if (lautMs >= 700) { zuhoerer.delete(hoere); beiUnterbrechung(); }
+      if (lautMs >= 500) { zuhoerer.delete(hoere); beiUnterbrechung(); }
     }
     zuhoerer.add(hoere);
     return () => zuhoerer.delete(hoere);
