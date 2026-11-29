@@ -74,7 +74,7 @@ Aikido's AI code analysis found 16 grouped issues (33 single findings) that the 
 | Login revealed the registered number | Low | Same answer for every number; rate limit before the check |
 | LAN clients could read live data and use the device API | Medium | In Wi-Fi mode other devices only get the family app |
 | Reminder queue shared between test and real profile | Medium | Reminders and voice choice live in the profile's own data folder |
-| Prompt injection could create reminders | Medium | Reminders only when Ingrid's own sentence asks for one |
+| Prompt injection could create reminders | Medium | Only on an explicit request ("remind me"), never in a turn with web search or news, the text must come from her own words, and Navia asks "Shall I remind you ...?" and saves only after her "yes" |
 | "No, don't call" read as yes | Low | Explicit "don't call" wins in the answer to the second check |
 | Live demo: negation and past tense applied to the whole sentence | Medium | Each clause is checked on its own |
 | Microphone delegated to any local port in the pitch deck | Medium | Only `localhost:3333`, set as the iframe's allow list |

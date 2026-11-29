@@ -461,6 +461,23 @@ function ladeTermine() { try { return JSON.parse(fs.readFileSync(TERMINE_DATEI, 
 function speichereTermine(liste) {
   try { fs.mkdirSync(path.dirname(TERMINE_DATEI), { recursive: true }); fs.writeFileSync(TERMINE_DATEI, JSON.stringify(liste, null, 1)); } catch { /* egal */ }
 }
+// Vorgemerkte Erinnerung: wird erst gespeichert, wenn Ingrid im nächsten Satz "ja" sagt (höchstens 2 Minuten)
+let offeneErinnerung = null; // { zeit, text, sprache, bis, wannText }
+function erinnerungVormerken({ zeit, text, sprache: lang }) {
+  const pruefung = pruefeTermin({ zeit, text, sprache: lang });
+  if (!pruefung.ok) return pruefung;
+  offeneErinnerung = { zeit, text, sprache: lang, bis: Date.now() + 2 * 60000, wannText: pruefung.wann, neu: true };
+  return { ok: true, wartetAufJa: true, wann: pruefung.wann, hinweis: 'Not saved yet. The device asks her to confirm with yes.' };
+}
+function pruefeTermin({ zeit, text, sprache: lang }) {
+  const wann = new Date(String(zeit || ''));
+  if (Number.isNaN(wann.getTime())) return { ok: false, grund: 'Zeit nicht verstanden' };
+  if (wann.getTime() < Date.now() - 60000) return { ok: false, grund: 'Zeit liegt in der Vergangenheit' };
+  if (wann.getTime() > Date.now() + 31 * 24 * 3600 * 1000) return { ok: false, grund: 'höchstens einen Monat im Voraus' };
+  if (!String(text || '').trim()) return { ok: false, grund: 'kein Text' };
+  return { ok: true, wann: wann.toLocaleString(lang === 'de' ? 'de-DE' : 'en-US', { timeZone: 'Europe/Berlin', weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }) };
+}
+
 function neuerTermin({ zeit, text, sprache: lang }) {
   // Gemini schickt Berliner Ortszeit "YYYY-MM-DDTHH:MM"; der Laptop läuft in derselben Zeitzone
   const wann = new Date(String(zeit || ''));
@@ -539,7 +556,7 @@ async function verarbeiteSatz(text, geraetSprache = null) {
         verlauf, text, profil: speicher.holeProfil(), status: speicher.holeStatus(), sprache: lang,
         // Sucht Gemini im Netz, sagt das Gerät sofort einen kurzen Satz, statt still zu warten
         beiSuche: () => { if (!sicherheitFertig || sicherheitFertig === 'PLAUDERN') sende('geraet', 'warte', { text: sprache.satz('moment', lang, n), sprache: lang }); },
-        beiErinnerung: (wunsch) => neuerTermin(wunsch),
+        beiErinnerung: (wunsch) => erinnerungVormerken(wunsch),
       });
       return { ergebnis };
     } catch (fehler) {
@@ -573,8 +590,24 @@ async function verarbeiteSatz(text, geraetSprache = null) {
   let antwort;
   let herkunft = 'fest';
 
+  // Bestätigung einer vorgemerkten Erinnerung ("Soll ich dich ... erinnern?"): nur wenn kein Notfall im Spiel ist
+  if (offeneErinnerung && !rueckfrage && erkannt.label !== 'NOTFALL' && erkannt.label !== 'TABLETTE_GENOMMEN') {
+    const offen = offeneErinnerung; offeneErinnerung = null;
+    const art = offen.bis > Date.now() ? sprache.antwortAufRueckfrage(text) : null;
+    if (art === 'ja') {
+      const r = neuerTermin(offen);
+      antwort = r.ok ? (lang === 'de' ? `Gut, ich erinnere dich ${r.wann}.` : `Okay, I'll remind you on ${r.wann}.`) : (lang === 'de' ? 'Das hat leider nicht geklappt.' : "Sorry, that didn't work.");
+      erkannt.label = 'PLAUDERN';
+    } else if (art === 'nein') {
+      antwort = lang === 'de' ? 'In Ordnung, dann lasse ich das.' : "All right, I won't set it.";
+      erkannt.label = 'PLAUDERN';
+    }
+  }
+
   // Zweite Sicherung, Teil 2: Das ist die Antwort auf "Soll ich Anna anrufen?"
-  if (rueckfrage) {
+  if (antwort) {
+    // schon beantwortet (Erinnerung bestätigt oder abgelehnt)
+  } else if (rueckfrage) {
     const art = erkannt.label === 'NOTFALL' ? 'ja' : sprache.antwortAufRueckfrage(text);
     if (art === 'nein') {
       beendeRueckfrage();
@@ -633,6 +666,13 @@ async function verarbeiteSatz(text, geraetSprache = null) {
     if (ergebnis) {
       antwort = ergebnis.text || sprache.satz('fehler', lang, n);
       herkunft = 'gemini';
+      // Gemini hat eine Erinnerung vorgemerkt: Navia fragt mit festen Worten nach, gespeichert wird erst nach "ja"
+      if (offeneErinnerung && offeneErinnerung.neu) {
+        offeneErinnerung.neu = false;
+        const e = offeneErinnerung;
+        antwort = lang === 'de' ? `Soll ich dich ${e.wannText} erinnern: ${e.text}? Sag einfach ja.` : `Shall I remind you on ${e.wannText}: ${e.text}? Just say yes.`;
+        herkunft = 'fest';
+      }
     } else {
       if (!fehler.offline) console.log('Gemini:', fehler.message);
       // Ohne Gemini: kurze Antwort aus dem Familienprofil, damit das Gespräch weitergeht
