@@ -11,6 +11,10 @@ vorlage = open(os.path.join(HIER, 'elina-schnitt.py')).read().split('plan, ende_
 exec(vorlage)   # ZEILEN, lies, inseln, ROH, SR, ARBEIT aus dem Schnitt-Skript
 
 ZIEL = f'{ARBEIT}/v7/elina-original'
+# Aufnahmen direkt aus den Original-m4a, je der klarere der zwei Handy-Kanäle (beim Mischen auf Mono löschen sich die Höhen aus)
+ROH = f'{ARBEIT}/v7/elina-roh-kanal'
+# Zeile 11 endet nach "Eight out of eight." (der Satz über ai-coustics entfällt, ai-coustics ist an diesem Wochenende kein Partner)
+ZEILEN[10] = ('11', 0.0, 4.87, ZEILEN[10][3], ZEILEN[10][4], "We tested it with the TV on. Eight out of eight.")
 os.makedirs(ZIEL, mode=0o700, exist_ok=True)
 ENG = {1, 2, 3, 4}          # hier Pausen zwischen Wörtern auf höchstens 0,2 s kürzen
 NAVIA = [(40.67, 42.62), (56.90, 60.50)]   # Navia spricht selbst: hier darf Elina nicht reden
