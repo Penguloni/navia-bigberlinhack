@@ -4,6 +4,8 @@
 
 ![Navia: the knitted voice companion and the family app](docs/navia-hero.jpg)
 
+**Demo video (1:47):** https://youtu.be/acb9Qy6Lzxs
+
 **In numbers**
 
 - **35 of 36** emergencies caught on 144 sentences the model never saw, **0 false alarms** (keyword list: 12 missed, 11 false alarms)
