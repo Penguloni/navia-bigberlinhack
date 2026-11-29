@@ -169,6 +169,7 @@ Full details: [`docs/APIS.md`](docs/APIS.md).
 - Session cookie: random 256 bit, `HttpOnly`, `SameSite=Strict`.
 - Strict Content Security Policy, no inline scripts, same-origin check on every POST, path traversal check on static files, body size limits.
 - No npm dependencies, so no supply chain to attack.
+- Second check against false alarms: before alerting the family, Navia asks back once ("Do you need help? Should I call Anna?"). No cancels it, yes or 15 seconds of silence raise the alarm.
 
 ## What was prepared before the hackathon
 
