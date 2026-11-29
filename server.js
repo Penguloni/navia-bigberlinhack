@@ -753,6 +753,9 @@ let letzteHostWarnung = 0;
 function hostErlaubt(anfrage) {
   const host = String(anfrage.headers.host || '').trim().toLowerCase();
   if (ERLAUBTE_HOSTS.has(host)) return true;
+  // Oma-Test: Lean öffnet bewusst einen VS-Code-Tunnel (Port 3333 weiterleiten). Dessen Adresse ist vorher
+  // nicht bekannt, darum ist sie nur in diesem Modus erlaubt. Von außen ist dort ohnehin nur die Navia-Seite erreichbar.
+  if (S.omaTest && /^[a-z0-9-]+-3333\.[a-z0-9-]+\.devtunnels\.ms$/.test(host)) return true;
   // Höchstens einmal pro Minute im Startfenster melden
   if (Date.now() - letzteHostWarnung > 60000) {
     letzteHostWarnung = Date.now();

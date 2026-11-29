@@ -39,7 +39,7 @@ Track: **Voice AI that works in the wild (telli × ai-coustics)**. Partner techn
  Only labels leave the flat. Conversations are kept in memory for 30 minutes, never stored.
 ```
 
-## Going Offline: the trained model
+## On-device emergency model (works offline)
 
 The emergency check is a small model that runs on the device, so it works without internet.
 
