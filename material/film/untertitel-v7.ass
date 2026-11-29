@@ -1,0 +1,44 @@
+[Script Info]
+ScriptType: v4.00+
+PlayResX: 1920
+PlayResY: 1080
+WrapStyle: 2
+ScaledBorderAndShadow: yes
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: Hell,Navia Neu,58,&H00EFF6FB,&H9CEFF6FB,&H00000000,&H00000000,-1,0,0,0,100,100,0,0,1,0,0,2,40,40,52,1
+Style: Dunkel,Navia Neu,58,&H00061631,&H9C061631,&H00000000,&H00000000,-1,0,0,0,100,100,0,0,1,0,0,2,40,40,52,1
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+Dialogue: 0,0:00:32.12,0:00:33.27,Hell,,0,0,0,,{\pos(1350,1028)\fad(70,90)\fscx94\fscy94\t(0,110,\fscx100\fscy100)}{\k8}{\k15}It {\k27}comes {\k15}in {\k20}six {\k40}colours,
+Dialogue: 0,0:00:33.29,0:00:35.10,Hell,,0,0,0,,{\pos(1350,1028)\fad(70,90)\fscx94\fscy94\t(0,110,\fscx100\fscy100)}{\k8}{\k36}knitted {\k19}for {\k19}the {\k32}living {\k27}room.
+Dialogue: 0,0:00:35.60,0:00:36.93,Hell,,0,0,0,,{\pos(560,1028)\fad(70,90)\fscx94\fscy94\t(0,110,\fscx100\fscy100)}{\k8}{\k20}Anna {\k19}sets {\k13}it {\k13}up {\k13}in {\k9}a {\k30}minute,
+Dialogue: 0,0:00:36.95,0:00:38.06,Hell,,0,0,0,,{\pos(560,1028)\fad(70,90)\fscx94\fscy94\t(0,110,\fscx100\fscy100)}{\k8}{\k17}and {\k17}can {\k21}even {\k20}name {\k14}it {\k24}after
+Dialogue: 0,0:00:38.08,0:00:39.74,Hell,,0,0,0,,{\pos(560,1028)\fad(70,90)\fscx94\fscy94\t(0,110,\fscx100\fscy100)}{\k8}{\k17}one {\k13}of {\k36}Ingrid's {\k17}old {\k35}friends.
+Dialogue: 0,0:00:40.15,0:00:41.13,Hell,,0,0,0,,{\pos(960,1028)\fad(70,90)\fscx94\fscy94\t(0,110,\fscx100\fscy100)}{\k8}{\k35}Ingrid {\k25}just {\k40}presses
+Dialogue: 0,0:00:41.15,0:00:42.34,Hell,,0,0,0,,{\pos(960,1028)\fad(70,90)\fscx94\fscy94\t(0,110,\fscx100\fscy100)}{\k8}{\k21}the {\k35}button {\k21}and {\k34}talks,
+Dialogue: 0,0:00:42.36,0:00:43.63,Hell,,0,0,0,,{\pos(960,1028)\fad(70,90)\fscx94\fscy94\t(0,110,\fscx100\fscy100)}{\k8}{\k16}and {\k20}even {\k20}with {\k17}the {\k13}TV {\k16}on,
+Dialogue: 0,0:00:43.65,0:00:45.51,Hell,,0,0,0,,{\pos(960,1028)\fad(70,90)\fscx94\fscy94\t(0,110,\fscx100\fscy100)}{\k8}{\k28}Navia {\k38}listens {\k19}for {\k20}her {\k33}voice.
+Dialogue: 0,0:00:47.50,0:00:48.57,Hell,,0,0,0,,{\pos(1340,1028)\fad(70,90)\fscx94\fscy94\t(0,110,\fscx100\fscy100)}{\k8}{\k24}Anna {\k25}sees {\k20}how {\k20}her {\k20}mum
+Dialogue: 0,0:00:48.59,0:00:49.90,Hell,,0,0,0,,{\pos(1340,1028)\fad(70,90)\fscx94\fscy94\t(0,110,\fscx100\fscy100)}{\k8}{\k16}is {\k28}doing {\k16}at {\k11}a {\k37}glance,
+Dialogue: 0,0:00:49.92,0:00:50.77,Hell,,0,0,0,,{\pos(1340,1028)\fad(70,90)\fscx94\fscy94\t(0,110,\fscx100\fscy100)}{\k8}{\k33}without {\k21}ever {\k33}reading
+Dialogue: 0,0:00:50.79,0:00:52.11,Hell,,0,0,0,,{\pos(1340,1028)\fad(70,90)\fscx94\fscy94\t(0,110,\fscx100\fscy100)}{\k8}{\k10}a {\k29}single {\k55}conversation.
+Dialogue: 0,0:00:52.45,0:00:53.70,Dunkel,,0,0,0,,{\pos(960,1028)\fad(70,90)\fscx94\fscy94\t(0,110,\fscx100\fscy100)}{\k8}{\k22}She {\k32}sends {\k13}a {\k46}message,
+Dialogue: 0,0:00:53.72,0:00:55.58,Dunkel,,0,0,0,,{\pos(960,1028)\fad(70,90)\fscx94\fscy94\t(0,110,\fscx100\fscy100)}{\k8}{\k19}and {\k28}Navia {\k28}reads {\k16}it {\k19}out {\k28}loud.
+Dialogue: 0,0:00:57.19,0:00:57.64,Hell,,0,0,0,,{\pos(555,1028)\fad(70,90)\fscx94\fscy94\t(0,110,\fscx100\fscy100)}{\k8}{\k19}At {\k28}six,
+Dialogue: 0,0:00:57.66,0:00:59.93,Hell,,0,0,0,,{\pos(555,1028)\fad(70,90)\fscx94\fscy94\t(0,110,\fscx100\fscy100)}{\k8}{\k34}Navia {\k44}reminds {\k24}her {\k19}of {\k23}her {\k35}pill.
+Dialogue: 0,0:01:05.09,0:01:06.09,Dunkel,,0,0,0,,{\pos(960,1028)\fad(70,90)\fscx94\fscy94\t(0,110,\fscx100\fscy100)}{\k8}{\k16}If {\k21}she {\k31}still {\k34}hasn't
+Dialogue: 0,0:01:06.11,0:01:07.29,Dunkel,,0,0,0,,{\pos(960,1028)\fad(70,90)\fscx94\fscy94\t(0,110,\fscx100\fscy100)}{\k8}{\k30}taken {\k17}it {\k16}by {\k35}seven,
+Dialogue: 0,0:01:07.31,0:01:08.68,Dunkel,,0,0,0,,{\pos(960,1028)\fad(70,90)\fscx94\fscy94\t(0,110,\fscx100\fscy100)}{\k8}{\k27}Anna {\k26}gets {\k13}a {\k31}text.
+Dialogue: 0,0:01:09.62,0:01:10.79,Hell,,0,0,0,,{\pos(960,1028)\fad(70,90)\fscx94\fscy94\t(0,110,\fscx100\fscy100)}{\k8}{\k24}And {\k19}if {\k24}she {\k39}falls,
+Dialogue: 0,0:01:10.81,0:01:11.97,Hell,,0,0,0,,{\pos(960,1028)\fad(70,90)\fscx94\fscy94\t(0,110,\fscx100\fscy100)}{\k8}{\k27}Navia {\k48}recognises {\k20}her {\k23}call
+Dialogue: 0,0:01:11.99,0:01:13.56,Hell,,0,0,0,,{\pos(960,1028)\fad(70,90)\fscx94\fscy94\t(0,110,\fscx100\fscy100)}{\k8}{\k19}for {\k23}help {\k28}right {\k15}on {\k19}the {\k35}device,
+Dialogue: 0,0:01:13.58,0:01:15.41,Hell,,0,0,0,,{\pos(1360,1028)\fad(70,90)\fscx94\fscy94\t(0,110,\fscx100\fscy100)}{\k8}{\k14}in {\k97}131 {\k58}milliseconds,
+Dialogue: 0,0:01:15.43,0:01:17.11,Hell,,0,0,0,,{\pos(1360,1028)\fad(70,90)\fscx94\fscy94\t(0,110,\fscx100\fscy100)}{\k8}{\k17}and {\k24}calls {\k20}Anna {\k35}straight {\k24}away.
+Dialogue: 0,0:01:20.77,0:01:21.46,Dunkel,,0,0,0,,{\pos(960,1028)\fad(70,90)\fscx94\fscy94\t(0,110,\fscx100\fscy100)}{\k26}{\k25}Navia {\k29}caught
+Dialogue: 0,0:01:21.48,0:01:23.30,Dunkel,,0,0,0,,{\pos(960,1028)\fad(70,90)\fscx94\fscy94\t(0,110,\fscx100\fscy100)}{\k8}{\k25}8 {\k18}out {\k13}of {\k26}8 {\k51}emergencies.
+Dialogue: 0,0:01:30.67,0:01:31.52,Hell,,0,0,0,,{\pos(960,1028)\fad(70,90)\fscx94\fscy94\t(0,110,\fscx100\fscy100)}{\k8}{\k29}This {\k18}is {\k40}Navia,
+Dialogue: 0,0:01:31.54,0:01:32.52,Hell,,0,0,0,,{\pos(960,1028)\fad(70,90)\fscx94\fscy94\t(0,110,\fscx100\fscy100)}{\k8}{\k19}so {\k39}nobody {\k23}has {\k19}to
+Dialogue: 0,0:01:32.54,0:01:34.14,Hell,,0,0,0,,{\pos(960,1028)\fad(70,90)\fscx94\fscy94\t(0,110,\fscx100\fscy100)}{\k8}{\k29}feel {\k34}alone {\k49}anymore.

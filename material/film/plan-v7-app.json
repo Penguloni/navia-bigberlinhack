@@ -1,0 +1,8 @@
+[
+ {"name": "n03-farben", "html": "/tmp/app/demo6.html", "vorher": "setzeSzene('farben')"},
+ {"name": "n04-einrichten", "html": "/tmp/app/demo6.html", "vorher": "setzeSzene('einrichten')"},
+ {"name": "n06-blick", "html": "/tmp/app/demo6.html", "vorher": "setzeSzene('blick')"},
+ {"name": "n08-medizin", "html": "/tmp/app/demo6.html", "vorher": "setzeSzene('medizin')"},
+ {"name": "n11-alarm", "html": "/tmp/app/demo6.html", "vorher": "setzeSzene('alarm')"},
+ {"name": "n14-outro", "html": "/tmp/app/demo6.html", "vorher": "setzeSzene('outro')"}
+]

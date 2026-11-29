@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Navia Demo v6</title>
+<style>
+  @font-face { font-family: "Neu"; src: url("/tmp/live/a/bricolage-grotesque.woff2"); font-weight: 200 800; }
+  @font-face { font-family: "Manrope"; src: url("/tmp/live/a/manrope-variable.woff2"); font-weight: 200 800; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 1920px; height: 1080px; overflow: hidden; background: #432712; }
+  #buehne { position: absolute; inset: 0; overflow: hidden; background: #432712; }
+  .wolke { position: absolute; left: 0; top: 0; width: 1500px; height: 1500px; border-radius: 50%; }
+  #schein { position: absolute; width: 1100px; height: 1100px; border-radius: 50%; opacity: 0; }
+  /* Telefon mit der echten App */
+  #telefon { position: absolute; left: 0; top: 0; width: 472px; height: 990px; border-radius: 66px; background: #1b0f07; padding: 14px;
+    box-shadow: 0 60px 120px -40px rgba(10, 5, 1, .8), 0 0 0 2px rgba(255, 240, 220, .08); transform-origin: 50% 50%; }
+  #schirmrahmen { position: relative; width: 444px; height: 962px; border-radius: 52px; overflow: hidden; background: #F8F2EB; }
+  #schirm { position: absolute; left: 0; top: 0; width: 100%; height: 100%; object-fit: cover; transform-origin: 50% 30%; }
+  #insel { position: absolute; left: 50%; top: 12px; width: 118px; height: 32px; margin-left: -59px; border-radius: 20px; background: #000; }
+  .titel { position: absolute; font: 800 128px/1.0 "Neu"; letter-spacing: -4.5px; color: #F8F4EC; visibility: hidden; }
+  .titel .w { display: inline-block; }
+  .klein { position: absolute; font: 700 38px/1.3 "Manrope"; color: #DFCDAE; visibility: hidden; }
+  #farbname { position: absolute; font: 800 64px "Neu"; letter-spacing: -1.5px; visibility: hidden; }
+  #chips { position: absolute; display: flex; gap: 18px; visibility: hidden; }
+  #chips i { width: 54px; height: 54px; border-radius: 50%; display: block; box-shadow: 0 0 0 3px rgba(248, 244, 236, .25); transition: none; }
+  /* Datenschutz-Karte */
+  #karte { position: absolute; width: 760px; visibility: hidden; }
+  #blase { position: relative; background: #F8F2EB; color: #432712; border-radius: 34px 34px 34px 10px; padding: 34px 40px; font: 700 44px/1.25 "Manrope"; }
+  #blase .wer { display: block; font: 700 24px "Manrope"; color: #8D9C8C; margin-bottom: 8px; text-transform: none; }
+  #balken { position: absolute; left: 40px; top: 78px; height: 116px; background: #120a05; border-radius: 6px; width: 0; }
+  #etiketten { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 30px; }
+  #etiketten span { background: rgba(248, 244, 236, .12); color: #F8F4EC; border-radius: 40px; padding: 14px 26px; font: 700 30px "Manrope"; opacity: 0; }
+  #etiketten span b { color: #A6DA9F; font-weight: 800; margin-right: 10px; }
+  /* Schluss mit Bildern */
+  #bild { position: absolute; overflow: hidden; border-radius: 28px; visibility: hidden; box-shadow: 0 50px 100px -40px rgba(10, 5, 1, .8); }
+  #bild img { position: absolute; left: 0; top: 0; width: 100%; height: 100%; object-fit: cover; transform-origin: 50% 40%; }
+  #korn { position: absolute; inset: -60px; background: url("/tmp/live/a/korn.png"); mix-blend-mode: overlay; opacity: .07; pointer-events: none; }
+  #vignette { position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 50%, transparent 45%, rgba(0,0,0,.35)); pointer-events: none; }
+</style>
+</head>
+<body>
+<div id="buehne">
+  <div class="wolke" id="wo1"></div><div class="wolke" id="wo2"></div>
+  <div id="schein"></div>
+  <div id="bild"><img id="bildimg" src="" alt=""></div>
+  <div id="telefon"><div id="schirmrahmen"><img id="schirm" src="" alt=""><div id="insel"></div></div></div>
+  <div class="titel" id="t1"></div>
+  <div class="titel" id="t2"></div>
+  <div class="klein" id="k1"></div>
+  <div id="farbname"></div>
+  <div id="chips"></div>
+  <div id="karte"><div id="blase"><span class="wer">Ingrid, 18:42</span>Paul scored twice on Saturday, can you believe it?<div id="balken"></div></div>
+    <div id="etiketten"><span><b>●</b>Chatted 18 min</span><span><b>●</b>Pill taken 18:04</span><span><b>●</b>All ok</span></div></div>
+  <div id="vignette"></div>
+  <div id="korn"></div>
+</div>
+<script>
+const $ = (id) => document.getElementById(id);
+const klemm = (x) => Math.max(0, Math.min(1, x));
+const glatt = (x) => { x = klemm(x); return x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; };
+const raus = (x) => { x = klemm(x); return 1 - Math.pow(1 - x, 4); };
+const mix = (a, b, x) => a + (b - a) * x;
+const zufall = (n) => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
+const RATE = 30;
+const ANZ = { farben: 292, einrichten: 202, alarm: 298, medizin: 208 };
+const FARBEN = [['Cream', '#DFCDAE'], ['Evening plum', '#7A4A6C'], ['Burgundy', '#93404A'], ['Forest velvet', '#4F7A5A'], ['Deep sea', '#3B7C86'], ['Midnight', '#5A6B95']];
+const TIPPS_FARBEN = [1.277, 2.644, 4.011, 5.379, 6.732, 8.093];
+
+async function zeigeApp(name, src) {
+  const nr = Math.max(1, Math.min(ANZ[name], Math.floor(src * RATE + 1e-6) + 1));
+  const e = $('schirm'); const datei = `f-${name}/${String(nr).padStart(4, '0')}.jpg`;
+  if (!e.src.endsWith(datei)) { e.src = datei; await e.decode().catch(() => {}); }
+}
+function telefon(x, y, skala = 1, kipp = 0) {
+  const e = $('telefon'); e.style.visibility = 'visible';
+  e.style.transform = `translate(${x - 236}px, ${y - 495}px) rotate(${kipp}deg) scale(${skala})`;
+}
+function schirmZoom(z, ursprung = '50% 30%') { const e = $('schirm'); e.style.transformOrigin = ursprung; e.style.transform = `scale(${z})`; }
+function hintergrund(t, farbe = '#432712', licht = .06) {
+  $('buehne').style.background = farbe;
+  for (const [id, ph, sx, sy] of [['wo1', 0, 380, 260], ['wo2', 2.4, 1250, 520]]) {
+    const e = $(id); e.style.background = `radial-gradient(circle at 50% 50%, rgba(255,236,210,${licht}), transparent 62%)`;
+    e.style.transform = `translate(${sx - 750 + Math.sin(t * .23 + ph) * 160}px, ${sy - 750 + Math.cos(t * .19 + ph) * 120}px)`;
+  }
+  const n = Math.floor(t * RATE); $('korn').style.backgroundPosition = `${Math.floor(zufall(n) * 512)}px ${Math.floor(zufall(n + 7) * 512)}px`;
+}
+// Großer Titel: Wörter springen nacheinander rein (kein Wischen)
+function titel(id, text, x, y, l, an = 0, farbe = '#F8F4EC', groesse = 128) {
+  const e = $(id);
+  if (e.dataset.text !== text) { e.dataset.text = text; e.innerHTML = text.split(' ').map((w) => `<span class="w">${w}</span>`).join(' '); }
+  e.style.visibility = l >= an ? 'visible' : 'hidden'; e.style.color = farbe; e.style.fontSize = groesse + 'px';
+  e.style.transform = `translate(${x}px, ${y}px)`;
+  e.querySelectorAll('.w').forEach((w, i) => { const p = klemm((l - an - i * .07) / .12); w.style.opacity = p > 0 ? 1 : 0; w.style.transform = `scale(${mix(1.25, 1, raus(p))})`; });
+}
+function klein(id, text, x, y, l, an) { const e = $(id); e.textContent = text; e.style.visibility = l >= an ? 'visible' : 'hidden'; e.style.transform = `translate(${x}px, ${y + (1 - raus(klemm((l - an) / .25))) * 16}px)`; e.style.opacity = klemm((l - an) / .2); }
+function allesAus() {
+  for (const id of ['t1', 't2', 'k1', 'farbname', 'chips', 'karte', 'bild', 'telefon']) $(id).style.visibility = 'hidden';
+  $('schein').style.opacity = 0; schirmZoom(1);
+}
+
+const SZENEN = {};
+// Sechs Farben: echte App, Finger tippt die Farben durch
+SZENEN.farben = { dauer: 3.75, async render(l) {
+  hintergrund(l); const src = .3 + l * 2.5; await zeigeApp('farben', src);
+  telefon(560, 540, l < .2 ? mix(1.04, 1, raus(l / .2)) : 1);
+  schirmZoom(mix(1.0, 1.06, l / 3.75), '50% 40%');
+  const k = TIPPS_FARBEN.filter((x) => x + .25 <= src).length;   // wie viele Farben schon gewählt
+  const ki = k % 6; const [name, hex] = FARBEN[ki];
+  const s = $('schein'); s.style.opacity = .55; s.style.background = `radial-gradient(circle, ${hex}, transparent 65%)`; s.style.transform = `translate(${560 - 550}px, ${540 - 550}px)`;
+  titel('t1', 'Six colours.', 900, 330, l, .05);
+  const f = $('farbname'); f.style.visibility = 'visible'; f.textContent = name; f.style.color = hex === '#DFCDAE' ? '#F8F4EC' : hex;
+  f.style.transform = `translate(906px, 500px)`; f.style.filter = 'brightness(1.35)';
+  const c = $('chips'); c.style.visibility = 'visible'; c.style.transform = 'translate(910px, 620px)';
+  if (!c.children.length) c.innerHTML = FARBEN.map(([, h]) => `<i style="background:${h}"></i>`).join('');
+  [...c.children].forEach((ch, i) => { const order = [1, 2, 3, 4, 5, 0][i] ?? i; ch.style.transform = `scale(${ki === i ? 1.25 : 1})`; ch.style.boxShadow = ki === i ? '0 0 0 5px #F8F4EC' : '0 0 0 3px rgba(248,244,236,.25)'; });
+} };
+// Einrichten: Name und Stimme
+SZENEN.einrichten = { dauer: 4.6, async render(l) {
+  hintergrund(l); const src = .4 + l * 1.35; await zeigeApp('einrichten', src);
+  telefon(1360, 540, l < .2 ? mix(1.04, 1, raus(l / .2)) : 1);
+  schirmZoom(src > 2.3 && src < 3.6 ? mix(1, 1.18, glatt((src - 2.3) / .4)) * 1 : (src >= 3.6 ? mix(1.18, 1, glatt((src - 3.6) / .4)) : 1), '50% 32%');
+  titel('t1', 'Set up', 140, 300, l, .05); titel('t2', 'in a minute.', 140, 430, l, .2);
+  klein('k1', 'Name her after an old friend. Pick a voice.', 146, 600, l, 1.3);
+} };
+// Auf einen Blick, nie das Gespräch
+SZENEN.blick = { dauer: 4.8, async render(l) {
+  hintergrund(l); await zeigeApp('medizin', .3);
+  telefon(520, 540, l < .2 ? mix(1.04, 1, raus(l / .2)) : 1);
+  schirmZoom(mix(1.0, 1.12, glatt(l / 4.8)), '50% 72%');
+  if (l < 2.1) { titel('t1', 'At a glance.', 860, 380, l, .05); }
+  else {
+    const k = $('karte'); k.style.visibility = 'visible'; k.style.transform = `translate(860px, 300px)`;
+    const b = $('balken'); b.style.width = `${raus(klemm((l - 2.35) / .5)) * 680}px`;
+    [...$('etiketten').children].forEach((s, i) => { s.style.opacity = klemm((l - 3.0 - i * .18) / .15); });
+    titel('t2', 'Never the conversation.', 860, 120, l, 2.95, '#F8F4EC', 76);
+  }
+} };
+// Tabletten in der App
+SZENEN.medizin = { dauer: 3.95, async render(l) {
+  hintergrund(l); const src = .9 + l * 1.5; await zeigeApp('medizin', src);
+  telefon(1360, 540, l < .2 ? mix(1.04, 1, raus(l / .2)) : 1);
+  schirmZoom(src > 3.3 ? mix(1, 1.1, glatt((src - 3.3) / .5)) : 1, '12% 22%');
+  titel('t1', 'Reminders', 140, 330, l, .05); titel('t2', 'that follow up.', 140, 460, l, .2);
+} };
+// Navia ruft Anna an: echter Anruf-Bildschirm der App
+SZENEN.alarm = { dauer: 4.65, async render(l) {
+  hintergrund(l); const src = 1.1 + l * 1.4; await zeigeApp('alarm', src);
+  telefon(560, 540, l < .2 ? mix(1.04, 1, raus(l / .2)) : 1);
+  schirmZoom(1);
+  titel('t1', 'Navia calls', 900, 330, l, .1); titel('t2', 'Anna.', 900, 460, l, .3);
+  klein('k1', src > 6.0 ? 'She sees what happened, then calls Mum.' : 'In the product, a real phone call.', 906, 620, l, .9);
+} };
+// Schluss: erst allein, dann nicht mehr
+const BILDER = [['/home/claude/navia-bigberlinhack/public/img/entdecken/video-start.jpg', 1.05, 1], ['/home/claude/navia-bigberlinhack/public/img/entdecken/video-stimme.jpg', 1.0, 1],
+  ['/home/claude/navia-bigberlinhack/public/img/entdecken/karte-medizin.jpg', 1.25, 0], ['/home/claude/navia-bigberlinhack/public/img/entdecken/karte-zuhoeren.jpg', 1.1, 0],
+  ['/home/claude/navia-bigberlinhack/public/img/entdecken/karte-familie.jpg', 1.2, 0]];
+SZENEN.outro = { dauer: BILDER.reduce((s, b) => s + b[1], 0), async render(l) {
+  let s0 = 0, i = 0; while (i < BILDER.length - 1 && l >= s0 + BILDER[i][1]) { s0 += BILDER[i][1]; i++; }
+  const [pfad, d, allein] = BILDER[i]; const lok = l - s0;
+  hintergrund(l, allein ? '#1c140f' : '#432712', allein ? .02 : .07);
+  const e = $('bildimg'); if (!e.src.endsWith(pfad)) { e.src = 'file://' + pfad; await e.decode().catch(() => {}); }
+  const b = $('bild'); b.style.visibility = 'visible';
+  const quer = pfad.includes('karte'); const w = quer ? 1240 : 760, h = quer ? 760 : 820;
+  b.style.width = w + 'px'; b.style.height = h + 'px'; b.style.transform = `translate(${960 - w / 2}px, ${540 - h / 2}px)`;
+  e.style.transform = `scale(${mix(1.0, 1.08, lok / d)})`;
+  e.style.filter = allein ? 'grayscale(.55) brightness(.82) contrast(1.08)' : 'saturate(1.05) brightness(1.04)';
+} };
+
+let AKTIV = SZENEN.farben;
+window.setzeSzene = (n) => { AKTIV = SZENEN[n]; window.DAUER = AKTIV.dauer; };
+window.DAUER = AKTIV.dauer;
+window.render = async (t) => { allesAus(); await AKTIV.render(t); };
+render(0);
+</script>
+</body>
+</html>

@@ -1,0 +1,10 @@
+[
+ {"name": "n02-reveal", "html": "/tmp/film/film5-motion.html", "stuecke": [[7.45, 9.75, 1.0], [9.75, 11.65, 0.8]]},
+ {"name": "n05-sprechen", "html": "/tmp/film/film5-motion.html", "stuecke": [[11.65, 16.0, 1.0], [16.0, 19.5, 1.4]]},
+ {"name": "n07-nachricht", "html": "/tmp/film/film5-motion.html", "stuecke": [[27.0, 34.75, 1.6]]},
+ {"name": "n09-pille", "html": "/tmp/film/film5-motion.html", "stuecke": [[35.1, 44.95, 1.35]]},
+ {"name": "n10-notfall", "html": "/tmp/film/film5-motion.html", "stuecke": [[44.95, 50.45, 1.0]]},
+ {"name": "n12-test", "html": "/tmp/film/film5-motion.html", "stuecke": [[55.9, 61.0, 1.15]]},
+ {"name": "n13-technik", "html": "/tmp/film/film5-motion.html", "stuecke": [[67.6, 72.0, 1.0], [72.0, 74.0, 2.0]]},
+ {"name": "n15-ende", "html": "/tmp/film/film5-motion.html", "stuecke": [[79.8, 84.0, 1.0]], "halten": 1.4}
+]
