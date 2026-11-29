@@ -13,7 +13,8 @@ Track: **Voice AI that works in the wild (telli × ai-coustics)**. Partner techn
 | "Wie wird das Wetter morgen?" | Gemini answers, using Tavily for today's weather. Gradium speaks the answer. |
 | "So, meine Abendtablette hab ich genommen." | Ticks the pill off. Anna's app shows "Pill 18:02". |
 | *(18:00, no answer)* | Navia asks. After 30 minutes it asks again. After 60 minutes Anna gets a message. |
-| "Ich komm vom Boden nicht mehr hoch." | Emergency. Navia calls Anna (Vonage Voice) and sends an SMS right away. Works offline: the check runs on the device, the call goes out as soon as the line is back. |
+| "Ich komm vom Boden nicht mehr hoch." | Possible emergency. Navia first asks back: "Do you need help? Should I call Anna?" On "yes", a call for help, or no answer within 15 seconds, it calls Anna (Vonage Voice, otherwise Anna's app rings) and sends an SMS. Works offline: the check runs on the device, the call goes out as soon as the line is back. |
+| *(loud talk in the room, a glass breaks)* | If that ever looks like an emergency, Ingrid just says "No, I'm fine" and nobody is called. This second check keeps the family from false alarms at night. |
 | "Ich bin vor Lachen fast vom Stuhl gefallen." | No alarm. A keyword list would have raised one. |
 
 ## How it works

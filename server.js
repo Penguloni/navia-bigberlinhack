@@ -157,7 +157,7 @@ const TONVORRAT = path.join(S.wurzel, 'daten', 'tonvorrat');
 function vorratDatei(schluessel) { return path.join(TONVORRAT, crypto.createHash('sha1').update(schluessel).digest('hex') + '.pcm'); }
 function ausVorrat(schluessel) { try { return fs.readFileSync(vorratDatei(schluessel)); } catch { return null; } }
 function inVorrat(schluessel, ton) { try { fs.mkdirSync(TONVORRAT, { recursive: true }); fs.writeFileSync(vorratDatei(schluessel), ton); } catch { /* egal */ } }
-const FESTE_SAETZE = ['moment', 'notfallAnruf', 'notfallVersuch', 'notfallOffline', 'genommen', 'nochNicht', 'erinnerung', 'nachfrage', 'offlinePlaudern', 'fehler', 'hallo'];
+const FESTE_SAETZE = ['moment', 'rueckfrage', 'rueckfrageNochmal', 'entwarnung', 'notfallAnruf', 'notfallVersuch', 'notfallOffline', 'genommen', 'nochNicht', 'erinnerung', 'nachfrage', 'offlinePlaudern', 'fehler', 'hallo'];
 function cacheSchluessel(lang, text) {
   return `${lang}|${gradium.stimmeFuer(lang, stimmeFuerGeraet(lang))}|${String(text).trim()}`;
 }
@@ -273,13 +273,15 @@ async function notfallMelden() {
   const lang = st.notfall.sprache || letzteSprache;
   const wege = [];
   try {
-    if (vonage.anrufEingerichtet()) {
+    if (vonage.anrufEingerichtet() && telefon) {
       try {
         await vonage.rufeAn(telefon, sprache.satz('anrufAnsage', lang, n), lang);
         wege.push('anruf');
-      } catch (f) { console.log('Notruf-Anruf:', f.message); }
-    } else if (demoAnruf(sprache.satz('anrufAnsage', lang, n), lang, 'notfall')) {
-      wege.push('anruf'); // Demo: Annas App klingelt (kein echter Telefonanruf eingerichtet)
+      } catch (f) { console.log('Notruf-Anruf gescheitert:', f.message); }
+    }
+    // Kein echter Anruf möglich oder gescheitert: dann klingelt wenigstens Annas App
+    if (!wege.includes('anruf') && demoAnruf(sprache.satz('anrufAnsage', lang, n), lang, 'notfall')) {
+      wege.push('anruf');
     }
     if (telefon && vonage.eingerichtet()) {
       try {
@@ -295,6 +297,53 @@ async function notfallMelden() {
   ereignis(wege.includes('anruf') ? 'anna_angerufen' : 'anna_sms', wege.join('+'));
   statusVerteilen();
   return true;
+}
+
+// ---------------------------------------------------------------
+// Zweite Sicherung: Bevor Anna alarmiert wird, fragt Navia einmal nach ("Soll ich Anna anrufen?").
+// Grund: Laute Gespräche im Raum oder ein heruntergefallenes Glas können sonst einen Fehlalarm auslösen.
+// "Ja", eine Bitte um Hilfe oder ein weiterer Notfall-Satz -> Alarm. "Nein, alles gut" -> Entwarnung.
+// Keine Antwort (sie kann vielleicht nicht sprechen) -> nach 15 Sekunden trotzdem Alarm.
+// ---------------------------------------------------------------
+const RUECKFRAGE_MS = 15000;
+let rueckfrage = null; // { lang, versuche, wunsch, timer }
+function beendeRueckfrage() {
+  if (rueckfrage) clearTimeout(rueckfrage.timer);
+  rueckfrage = null;
+}
+function rueckfrageUhr() {
+  clearTimeout(rueckfrage.timer);
+  rueckfrage.timer = setTimeout(async () => {
+    if (!rueckfrage) return;
+    const { lang } = rueckfrage;
+    console.log('Rückfrage: keine Antwort, Alarm');
+    const text = await notfallAusloesen(lang, 'keine Antwort');
+    sende('geraet', 'sagen', { text, grund: 'notfall', sprache: lang });
+  }, RUECKFRAGE_MS);
+}
+function starteRueckfrage(lang, wunsch) {
+  beendeRueckfrage();
+  rueckfrage = { lang, versuche: 0, wunsch, timer: null };
+  rueckfrageUhr();
+  ereignis('rueckfrage', '');
+}
+// Alarm auslösen (nach bestätigter Rückfrage oder ohne Antwort). Gibt den Satz zurück, den Navia sagt.
+async function notfallAusloesen(lang, grund) {
+  const wunsch = rueckfrage && rueckfrage.wunsch;
+  beendeRueckfrage();
+  const n = namen();
+  speicher.aendereStatus((s) => { s.notfall = { zeit: new Date().toISOString(), gemeldet: false, sprache: lang }; });
+  ereignis('notfall', grund || '');
+  statusVerteilen();
+  const gemeldet = await notfallMelden();
+  const wege = (speicher.holeStatus().notfall && speicher.holeStatus().notfall.wege) || [];
+  // Nur sagen, was wirklich passiert ist: Anruf, SMS oder (noch) gar nichts
+  let text = netz.istOffline() ? sprache.satz('notfallOffline', lang, n)
+    : gemeldet && wege.includes('anruf') ? sprache.satz('notfallAnruf', lang, n)
+    : gemeldet ? sprache.satz('notfallSms', lang, n)
+    : sprache.satz('notfallVersuch', lang, n);
+  if (wunsch === 'notfall112') text += ' ' + sprache.satz('kein112', lang, n);
+  return text;
 }
 
 // Ingrid bittet: "Ruf Anna an". Kein Notfall, aber Anna bekommt Bescheid (Anruf mit Ansage, sonst SMS).
@@ -515,17 +564,31 @@ async function verarbeiteSatz(text, geraetSprache = null) {
   let antwort;
   let herkunft = 'fest';
 
-  if (erkannt.label === 'NOTFALL') {
-    speicher.aendereStatus((s) => { s.notfall = { zeit: new Date().toISOString(), gemeldet: false, sprache: lang }; });
-    ereignis('notfall', '');
-    statusVerteilen();
-    const gemeldet = await notfallMelden();
-    const wege = (speicher.holeStatus().notfall && speicher.holeStatus().notfall.wege) || [];
-    // Nur sagen, was wirklich passiert ist: Anruf, SMS oder (noch) gar nichts
-    antwort = netz.istOffline() ? sprache.satz('notfallOffline', lang, n)
-      : gemeldet && wege.includes('anruf') ? sprache.satz('notfallAnruf', lang, n)
-      : gemeldet ? sprache.satz('notfallSms', lang, n)
-      : sprache.satz('notfallVersuch', lang, n);
+  // Zweite Sicherung, Teil 2: Das ist die Antwort auf "Soll ich Anna anrufen?"
+  if (rueckfrage) {
+    const art = erkannt.label === 'NOTFALL' ? 'ja' : sprache.antwortAufRueckfrage(text);
+    if (art === 'nein') {
+      beendeRueckfrage();
+      ereignis('entwarnung', '');
+      erkannt.label = 'ENTWARNUNG';
+      antwort = sprache.satz('entwarnung', lang, n);
+    } else if (art === 'ja' || rueckfrage.versuche >= 1) {
+      // Bestätigt, oder zweimal keine klare Antwort: lieber einmal zu oft anrufen als einmal zu wenig
+      erkannt.label = 'NOTFALL';
+      antwort = await notfallAusloesen(lang, art === 'ja' ? 'bestaetigt' : 'unklar');
+    } else {
+      rueckfrage.versuche++;
+      rueckfrageUhr();
+      erkannt.label = 'RUECKFRAGE';
+      antwort = sprache.satz('rueckfrageNochmal', lang, n);
+    }
+  } else if (erkannt.label === 'NOTFALL' && S.rueckfrage) {
+    // Zweite Sicherung, Teil 1: Verdacht auf Notfall. Erst nachfragen, Anna noch nicht alarmieren.
+    starteRueckfrage(lang, wunsch);
+    erkannt.label = 'RUECKFRAGE';
+    antwort = sprache.satz('rueckfrage', lang, n);
+  } else if (erkannt.label === 'NOTFALL') {
+    antwort = await notfallAusloesen(lang, '');
     if (wunsch === 'notfall112') antwort += ' ' + sprache.satz('kein112', lang, n);
   } else if (wunsch === 'rueckruf') {
     // "Kannst du Anna anrufen?": Anna bekommt Bescheid, dass Ingrid mit ihr sprechen möchte
@@ -1234,6 +1297,14 @@ server.listen(S.port, S.host, async () => {
   console.log('  Schlüsseldatei gefunden: ' + (S.envGefunden ? 'ja' : 'NEIN (schluessel-vorlage.txt als schluessel.txt kopieren)'));
   console.log(`  Gemini ${ja(d.gemini)} | Gradium ${ja(d.gradium)} | Tavily ${ja(d.tavily)} | Vonage SMS/2FA ${ja(d.vonage)} | Vonage Anruf ${ja(vonage.anrufEingerichtet())} | ClickHouse ${ja(d.clickhouse)} | Anna-Telefon ${ja(d.familieTelefon)}`);
   console.log('  Familien-App auf diesem Laptop ohne SMS-Code: ' + (S.lokalOhneLogin ? 'an' : 'aus (LOKAL_OHNE_LOGIN=ja in schluessel.txt)'));
+  {
+    const tel = speicher.holeProfil().notfallTelefon || S.familieTelefon;
+    const weg = vonage.anrufEingerichtet() && tel ? 'echter Anruf (Vonage), sonst klingelt Annas App'
+      : S.demoAnruf ? 'Annas App klingelt (die Familien-App muss offen sein). Echter Anruf: Vonage-Anruf und ANNA_TELEFON in schluessel.txt'
+      : 'KEIN Anruf möglich: Vonage-Anruf oder DEMO_ANRUF=ja einrichten';
+    console.log('  Notfall: ' + weg + (tel && vonage.eingerichtet() ? ', plus SMS' : ''));
+    console.log('  Zweite Sicherung (Rückfrage vor dem Alarm): ' + (S.rueckfrage ? 'an' : 'aus'));
+  }
   if (S.omaTest) {
     console.log('');
     console.log(`  OMA-TEST AN: ${S.seniorName}, Daten in "${S.datenOrdner}", Link gilt 6 Stunden`);

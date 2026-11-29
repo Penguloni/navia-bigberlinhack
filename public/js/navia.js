@@ -538,6 +538,7 @@
           wartendeAnsage = null;
           $('ingrid').hidden = true;
           $('naviaText').textContent = a.text;
+          if (a.grund === 'notfall') { zustand('alarm'); await vorlesen(a.text, a.sprache); break; } // keine Antwort auf die Rückfrage: Alarm
           if (a.grund === 'erinnerung' || a.grund === 'nachfrage' || a.grund === 'termin') await gong();
           // Nachrichten von Anna immer ganz vorlesen: ein Geräusch im Raum soll sie nicht abschneiden
           await vorlesen(a.text, a.sprache, { unterbrechbar: modus === 'gradium' && a.grund !== 'nachricht' });
@@ -625,13 +626,14 @@
     }
     $('ingrid').hidden = true;
     $('naviaText').textContent = text;
+    if (grund === 'notfall') zustand('alarm'); // keine Antwort auf die Rückfrage: Alarm sichtbar machen
     if (beschaeftigt) return;
     beschaeftigt = true;
     // Erinnerung: erst ein sanfter Gong, dann spricht Navia von selbst
     if (grund === 'erinnerung' || grund === 'nachfrage' || grund === 'termin') await gong();
     await vorlesen(text, sprache);
     beschaeftigt = false;
-    zustand('ruhe');
+    if (grund !== 'notfall') zustand('ruhe');
     // Nach einer Erinnerung direkt zuhören, damit Ingrid antworten kann
     if (modus !== 'tippen' && audioErlaubt && (grund === 'erinnerung' || grund === 'nachfrage' || grund === 'termin')) starteGespraech();
   });

@@ -6,7 +6,7 @@ Navia runs in the home of an older person and talks to her family. A mistake her
 
 | Asset | Why it matters | How we protect it |
 |---|---|---|
-| The emergency alarm | Must fire when needed, must not be faked | Only the on-device classifier can raise it, never the LLM. Prompt injection cannot trigger or suppress it (`eval/stresstest.md`) |
+| The emergency alarm | Must fire when needed, must not be faked, must not wake the family for nothing | Only the on-device classifier can raise it, never the LLM. Prompt injection cannot trigger or suppress it (`eval/stresstest.md`). Second check: Navia asks back once before alerting; "no" cancels, "yes" or silence for 15 seconds raises the alarm |
 | What Ingrid says | Health and private life | Conversations stay in memory for 30 minutes and are never stored. Only labels with a time leave the device |
 | The family app | Shows status and lets the family send a message to the device | SMS code (Vonage Verify) for the one registered number, 3 codes per 10 minutes, 3 wrong tries, 256 bit session cookie, HttpOnly, SameSite=Strict |
 | API keys and credit | Gemini, Gradium, Tavily cost money | Keys only in `schluessel.txt` (git-ignored). Test endpoints only from the device itself |
