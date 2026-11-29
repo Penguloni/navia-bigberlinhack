@@ -211,6 +211,69 @@ button { cursor: pointer; }
 .d-handy { align-self: center; width: 380px; height: min(800px, calc(100vh - 40px)); padding: 12px; border-radius: 48px; background: #0B080B; box-shadow: 0 0 0 1px rgba(255, 255, 255, .12), 0 30px 60px rgba(0, 0, 0, .6); }
 .d-handy iframe { width: 100%; height: 100%; border-radius: 36px; background: var(--creme); }
 
+/* =========================================================
+   Helle Variante für das Pitch-Deck (?thema=creme):
+   Creme statt Abendpflaume, Navia im Strick, Zustand als farbiger Lichtring.
+   ========================================================= */
+.g-marke-braun, .g-strick, .g-strick-ring { display: none; }
+
+.demo.thema-creme { background: var(--creme); }
+.thema-creme .d-geraet { background: var(--papier); box-shadow: 0 0 0 1px var(--linie), 0 24px 50px -30px rgba(67, 39, 18, .35); }
+.thema-creme .d-handy { box-shadow: 0 0 0 1px rgba(67, 39, 18, .12), 0 30px 60px -20px rgba(67, 39, 18, .35); }
+
+.thema-creme.geraet {
+  --text-hell: var(--braun);
+  --text-leise: var(--weich);
+  --schein: #E9A15F;
+  background: radial-gradient(ellipse 90% 80% at 50% 42%, var(--papier), var(--creme) 75%);
+}
+.thema-creme.geraet[data-zustand="hoert"] { --schein: #D9772E; }
+.thema-creme.geraet[data-zustand="denkt"] { --schein: #C9A27A; }
+.thema-creme.geraet[data-zustand="spricht"] { --schein: #6F8A6A; }
+.thema-creme.geraet[data-zustand="alarm"] { --schein: var(--alarm); }
+.thema-creme.offline.geraet { background: radial-gradient(ellipse 90% 80% at 50% 42%, #F6F4EF, #ECE8E0 75%); }
+
+.thema-creme .g-marke { display: none; }
+.thema-creme .g-marke-braun { display: block; opacity: 1; }
+.thema-creme .g-neu:hover { color: var(--braun); }
+
+/* Gerät: Foto im Strick statt Cord, Seitenverhältnis wie das Bild */
+.thema-creme .g-zylinder.mit-bild { --groesse: min(45vh, 50vw); width: calc(var(--groesse) * 274 / 384); height: var(--groesse); aspect-ratio: auto; }
+.thema-creme .g-zylinder.mit-bild::before { inset: -18% -40% 40%; }
+.thema-creme .g-zylinder::before {
+  background: radial-gradient(circle, color-mix(in srgb, var(--schein) 34%, transparent) 0%, color-mix(in srgb, var(--schein) 10%, transparent) 40%, transparent 70%);
+}
+.thema-creme .g-foto, .thema-creme .g-ringschein { display: none; }
+.thema-creme .g-strick { display: block; position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; pointer-events: none; user-select: none; filter: drop-shadow(0 26px 24px rgba(67, 39, 18, .22)); }
+.thema-creme .g-strick-ring {
+  display: block; position: absolute; left: 10.2%; width: 78.8%; top: .4%; height: 15.8%; border-radius: 50%; pointer-events: none;
+  border: calc(var(--groesse) * .012) solid var(--schein);
+  box-shadow: 0 0 calc(var(--groesse) * .05) var(--schein), inset 0 0 calc(var(--groesse) * .02) var(--schein);
+  opacity: .55; transition: border-color .4s, box-shadow .4s, opacity .4s;
+}
+.thema-creme[data-zustand="ruhe"] .g-strick-ring { animation: schein-ruhe-ring 4s ease-in-out infinite; }
+.thema-creme[data-zustand="hoert"] .g-strick-ring { opacity: 1; animation: pegel 1s ease-in-out infinite; }
+.thema-creme[data-zustand="denkt"] .g-strick-ring { opacity: 1; border-style: dashed; }
+.thema-creme[data-zustand="spricht"] .g-strick-ring { opacity: 1; animation: atmen 1.8s ease-in-out infinite; }
+.thema-creme[data-zustand="alarm"] .g-strick-ring { opacity: 1; animation: atmen .9s ease-in-out infinite; }
+@keyframes schein-ruhe-ring { 0%, 100% { opacity: .35; } 50% { opacity: .7; } }
+.thema-creme[data-zustand="alarm"] .g-zustand { color: var(--alarm); }
+
+/* Untertitel, Leiste und Schalter auf hellem Grund */
+.thema-creme .g-ingrid .wer { color: var(--rost); }
+.thema-creme .g-erinnerung { border-color: var(--linie); background: var(--papier); }
+.thema-creme .g-erinnerung::before { background: var(--rost); }
+.thema-creme .g-erinnerung:hover { background: #fff; }
+.thema-creme .g-schalter { border-color: var(--linie); background: var(--papier); box-shadow: 0 10px 24px -16px rgba(67, 39, 18, .4); }
+.thema-creme .g-schalter .text small { color: var(--salbei-tief); }
+.thema-creme .g-schalter .spur { background: var(--salbei); box-shadow: inset 0 2px 5px rgba(67, 39, 18, .25); }
+.thema-creme .g-schalter .griff { background: radial-gradient(circle at 40% 35%, #fff, #EFE6D6); box-shadow: 0 3px 8px rgba(67, 39, 18, .3); }
+.thema-creme .g-schalter[aria-checked="false"] { background: #F7E9DC; border-color: var(--rost); }
+.thema-creme .g-schalter[aria-checked="false"] .spur { background: var(--rost); }
+.thema-creme .g-schalter[aria-checked="false"] .text small { color: var(--rost); }
+.thema-creme .g-offline-schild { background: var(--papier); border-color: var(--rost); color: var(--braun); box-shadow: 0 14px 30px -18px rgba(67, 39, 18, .45); }
+.thema-creme .g-offline-schild svg { stroke: var(--rost); }
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }

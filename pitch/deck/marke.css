@@ -596,7 +596,7 @@ body.m11 .hintergrund { display: none; }
 .folie[data-name=problem] .m-fakten { border-top: 0; padding-top: 0; gap: 30px; }
 .folie[data-name=problem] .m-fakten > div { display: flex; flex-direction: column; align-items: flex-start; }
 .folie[data-name=problem] .m-fakten b {
-  display: grid; place-items: center; width: 250px; height: 250px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center; width: 250px; height: 250px; border-radius: 50%;
   background: var(--m-rost); color: var(--m-creme); font-size: 60px; letter-spacing: -.01em;
 }
 .folie[data-name=problem] .m-fakten p { margin-top: 20px; max-width: 300px; }

@@ -347,7 +347,7 @@
   function pruefeDemo() {
     demoErreichbar().then(function (ok) {
       if (folien[aktuell] !== demoFolie) return;
-      if (ok && !demoLive) { frameDemo.setAttribute('allow', 'microphone ' + DEMO + '; autoplay ' + DEMO + '; fullscreen'); frameDemo.setAttribute('src', DEMO + '/demo/'); demoEingebettet = false; }
+      if (ok && !demoLive) { frameDemo.setAttribute('allow', 'microphone ' + DEMO + '; autoplay ' + DEMO + '; fullscreen'); frameDemo.setAttribute('src', DEMO + '/demo/?thema=creme'); demoEingebettet = false; }
       if (!ok && !demoEingebettet) {
         frameDemo.setAttribute('src', 'livedemo/index.html'); demoEingebettet = true;
         // Auf dem Laptop ohne App: Spracherkennung des Browsers hört gleich mit

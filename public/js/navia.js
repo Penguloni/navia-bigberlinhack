@@ -7,6 +7,8 @@
   const $ = (id) => document.getElementById(id);
   const { t, lang } = window.Navia;
   const koerper = document.body;
+  // Helle Variante für das Pitch-Deck: /navia?thema=creme (feste Werte, nichts von außen übernehmen)
+  if (new URLSearchParams(location.search).get('thema') === 'creme') koerper.classList.add('thema-creme');
   let modus = 'gradium'; // gradium | browser | tippen
   let beschaeftigt = false;
   // Browser spielen Ton erst nach der ersten Berührung ab. Jeder Klick oder Tastendruck auf dem Gerät schaltet ihn frei.
