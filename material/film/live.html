@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Navia live</title>
+<style>
+  @font-face { font-family: "Neu"; src: url("a/bricolage-grotesque.woff2"); font-weight: 200 800; }
+  @font-face { font-family: "Manrope"; src: url("a/manrope-variable.woff2"); font-weight: 200 800; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 1920px; height: 1080px; overflow: hidden; background: #432712; }
+  #buehne { position: absolute; inset: 0; overflow: hidden; background: #432712; }
+  .wolke { position: absolute; left: 0; top: 0; width: 1500px; height: 1500px; border-radius: 50%; }
+  /* Die Handy-Aufnahme als Karte */
+  #karte { position: absolute; left: 0; top: 0; width: 529px; height: 940px; border-radius: 34px; overflow: hidden;
+    box-shadow: 0 50px 90px -30px rgba(15, 8, 2, .7), 0 0 0 3px rgba(248, 244, 236, .08); background: #000; }
+  #karte img { position: absolute; left: 0; top: 0; width: 100%; height: 100%; object-fit: cover; }
+  /* Gesprochenes in groß */
+  .zeile { position: absolute; width: 820px; font: 800 86px/1.06 "Neu"; letter-spacing: -2.4px; color: #F8F4EC; visibility: hidden; }
+  .zeile .w { opacity: .16; display: inline-block; }
+  .zeile .w.riesig { font-size: 230px; letter-spacing: -8px; line-height: .95; margin-right: .16em; }
+  .marke { position: absolute; visibility: hidden; }
+  .pille { display: inline-flex; align-items: center; gap: 14px; padding: 16px 26px; border-radius: 18px; font: 800 30px "Manrope"; background: #E07A55; color: #2a120a; white-space: nowrap; }
+  .pille i { width: 14px; height: 14px; border-radius: 50%; background: currentColor; }
+  #wisch { position: absolute; inset: 0; background: #F8F4EC; visibility: hidden; }
+  #blitz { position: absolute; inset: 0; background: #F8F4EC; opacity: 0; }
+</style>
+</head>
+<body>
+<div id="buehne">
+  <div class="wolke" id="wo1"></div><div class="wolke" id="wo2"></div>
+  <div id="karte"><img id="bild" src="f1/0001.jpg" alt=""></div>
+  <div class="zeile gross" id="z1">1 in 3 people over 65 in Germany live alone.</div>
+  <div class="zeile" id="z2">A fact that is actually really sad.</div>
+  <div class="zeile" id="z3">So we have something that breaks this pattern.</div>
+  <div class="zeile" id="z4">So we built them a companion to make their life less lonely.</div>
+  <div class="zeile" id="z5">She also reminds you when you need to take your pill.</div>
+  <div class="marke" id="m1"><span class="pille"><i></i>Fall detected on the device</span></div>
+  <div class="marke" id="m2" style="font: 800 150px/1 'Neu'; letter-spacing: -5px; color: #FF7A5C">131 ms</div>
+  <div id="blitz"></div>
+  <div id="wisch"></div>
+</div>
+<script>
+const $ = (id) => document.getElementById(id);
+const klemm = (x) => Math.max(0, Math.min(1, x));
+const glatt = (x) => { x = klemm(x); return x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; };
+const raus = (x) => { x = klemm(x); return 1 - Math.pow(1 - x, 4); };
+const feder = (x) => { x = klemm(x); const c1 = 1.7, c3 = c1 + 1; return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2); };
+const mix = (a, b, x) => a + (b - a) * x;
+for (const z of document.querySelectorAll('.zeile')) z.innerHTML = z.textContent.split(' ').map((w, i) => `<span class="w${z.classList.contains('gross') && i < 3 ? ' riesig' : ''}">${w}</span>${z.classList.contains('gross') && i === 2 ? '<br>' : ''}`).join(' ');
+
+// Ablauf: jede Szene = Clip, Zeitabbildung (Stücke [ClipVon, ClipBis, Tempo]), Seite, Zeile, Sprechzeiten im Clip
+const RATE = 30, ANZ = { 1: 177, 2: 93, 3: 189, 4: 191, 5: 206, 6: 120 };
+const SZ = [
+  { k: 1, stuecke: [[0.25, 5.55, 1]], seite: 'links', zeile: 'z1', sprech: [0.5, 5.25], zoom: [[0, 1], [3.8, 1.0], [5.3, 1.12]] },
+  { k: 2, stuecke: [[0.75, 3.06, 1]], seite: 'rechts', zeile: 'z2', sprech: [1.2, 2.8], zoom: [[0, 1.05], [2.31, 1.15]] },
+  { k: 3, stuecke: [[3.15, 6.27, 1]], seite: 'links', zeile: 'z3', sprech: [3.6, 5.9], zoom: [[0, 1.0], [3.12, 1.06]] },
+  { k: 6, stuecke: [[0.2, 3.97, 1]], seite: 'rechts', zeile: 'z4', sprech: [0.55, 2.75], zoom: [[0, 1.0], [3.77, 1.08]] },
+  { k: 4, stuecke: [[1.2, 3.85, 1.6], [3.85, 4.7, 0.55], [4.7, 6.34, 1], [6.34, 6.34, 0]], halten: 1.3, seite: 'mitte', zoom: [[0, 1.0], [1.65, 1.0], [1.85, 1.22], [3.3, 1.22], [3.45, 1.0]] },
+  { k: 5, stuecke: [[2.0, 6.55, 1]], seite: 'links', zeile: 'z5', sprech: [2.2, 5.3], zoom: [[0, 1.0], [3.6, 1.04]], ende: true },
+];
+// Dauer und Clip-Zeit je Szene
+for (const s of SZ) {
+  s.dauer = 0;
+  for (const [a, b, r] of s.stuecke) s.dauer += r ? (b - a) / r : 0;
+  s.dauer += s.halten || 0;
+}
+let summe = 0; for (const s of SZ) { s.start = summe; summe += s.dauer; }
+const UEBERGANG = 0.9; // Zoom in das Gerät und Creme-Welle
+window.DAUER = summe + UEBERGANG;
+window.SZENEN = SZ.map((s) => ({ k: s.k, start: s.start, dauer: s.dauer, stuecke: s.stuecke, sprech: s.sprech || null }));
+function clipZeit(s, lokal) {
+  let rest = lokal;
+  for (const [a, b, r] of s.stuecke) {
+    if (!r) break;
+    const d = (b - a) / r;
+    if (rest <= d) return a + rest * r;
+    rest -= d;
+  }
+  const letzt = s.stuecke.filter((x) => x[2]).pop(); return letzt[1];
+}
+function zoomBei(s, lokal) {
+  const z = s.zoom; if (lokal <= z[0][0]) return z[0][1];
+  for (let i = 1; i < z.length; i++) if (lokal < z[i][0]) return mix(z[i - 1][1], z[i][1], glatt((lokal - z[i - 1][0]) / (z[i][0] - z[i - 1][0])));
+  return z[z.length - 1][1];
+}
+const POS = { links: [560, 'rechts'], rechts: [1360, 'links'], mitte: [960, null] };
+
+function blob(r, x, y, t) {
+  const pts = [];
+  for (let i = 0; i < 72; i++) {
+    const a = i / 72 * Math.PI * 2;
+    const rr = r * (1 + .07 * Math.sin(3 * a + t * 2.3) + .045 * Math.sin(5 * a - t * 3.1));
+    pts.push(`${(x + Math.cos(a) * rr).toFixed(1)}px ${(y + Math.sin(a) * rr).toFixed(1)}px`);
+  }
+  return `polygon(${pts.join(',')})`;
+}
+
+async function render(t) {
+  // Wolken im Hintergrund
+  for (const [id, ph, sx, sy] of [['wo1', 0, 380, 260], ['wo2', 2.4, 1250, 520]]) {
+    const e = $(id); e.style.background = 'radial-gradient(circle at 50% 50%, rgba(255,236,210,.06), transparent 62%)';
+    e.style.transform = `translate(${sx - 750 + Math.sin(t * .23 + ph) * 160}px, ${sy - 750 + Math.cos(t * .19 + ph) * 120}px)`;
+  }
+  const tt = Math.min(t, summe - 1 / 60);
+  const s = SZ.find((x) => tt >= x.start && tt < x.start + x.dauer) || SZ[SZ.length - 1];
+  const lokal = tt - s.start;
+  const ct = clipZeit(s, lokal);
+  const nr = Math.max(1, Math.min(ANZ[s.k], Math.floor(ct * RATE) + 1));
+  const bild = $('bild'); const src = `f${s.k}/${String(nr).padStart(4, '0')}.jpg`;
+  if (!bild.src.endsWith(src)) { bild.src = src; await bild.decode().catch(() => {}); }
+
+  // Karte: kommt mit Schwung herein, kleiner Ruck beim Schnitt
+  const [x0] = POS[s.seite];
+  const rein = klemm(lokal / .45); const von = s.seite === 'links' ? -260 : s.seite === 'rechts' ? 260 : 0;
+  const ruck = lokal < .2 ? Math.sin(lokal * 90) * (1 - lokal / .2) * 7 : 0;
+  let groesse = s.seite === 'mitte' ? 1.06 : 1;
+  let kx = x0 + (1 - feder(rein)) * von + ruck, ky = 540 + (s.seite === 'mitte' ? (1 - feder(rein)) * 120 : 0);
+  let kipp = (1 - feder(rein)) * (s.seite === 'links' ? -4 : s.seite === 'rechts' ? 4 : 0);
+  // Übergang am Ende: Karte wächst, Bild zoomt ins Gerät (links im Bild)
+  let z = zoomBei(s, lokal), ursprung = s.k === 4 && lokal > 1.6 && lokal < 3.6 ? '50% 70%' : '50% 35%';
+  const u = klemm((t - (summe - 1.0)) / 0.95);
+  let gx = 760, gy = 560;
+  if (s.ende && u > 0) {
+    const g = glatt(u); groesse = mix(1, 2.6, g);
+    kx = mix(kx, 960 + .32 * 529 * groesse, g); ky = mix(ky, 540 - .05 * 940 * groesse, g); z = mix(z, 2.0, g); ursprung = '18% 55%';
+  }
+  if (s.ende) { gx = kx - .32 * 529 * groesse; gy = ky + .05 * 940 * groesse; }
+  const karte = $('karte');
+  karte.style.transform = `translate(${kx - 264.5}px, ${ky - 470}px) rotate(${kipp}deg) scale(${groesse * mix(.92, 1, raus(rein))})`;
+  karte.style.opacity = klemm(rein * 4);
+  bild.style.transformOrigin = ursprung; bild.style.transform = `scale(${z})`;
+
+  // Große Zeile auf der freien Seite, Wörter füllen sich im Sprechtempo
+  for (const z2 of document.querySelectorAll('.zeile')) z2.style.visibility = 'hidden';
+  if (s.zeile) {
+    const e = $(s.zeile); const seite = POS[s.seite][1];
+    e.style.visibility = 'visible';
+    const x = seite === 'rechts' ? 960 : 140;
+    const ein = raus(klemm((lokal - .1) / .4)), aus = klemm((lokal - s.dauer + .25) / .25);
+    e.style.transform = `translate(${x + (1 - ein) * (seite === 'rechts' ? 80 : -80)}px, ${540 - e.offsetHeight / 2}px)`;
+    e.style.opacity = ein * (1 - aus) * (s.ende ? 1 - klemm(u * 4) : 1);
+    const ws = e.querySelectorAll('.w'); const [a, b] = s.sprech; const n = ws.length;
+    ws.forEach((w, i) => { const p = klemm((ct - a - (i / n) * (b - a)) / .12); w.style.opacity = mix(.16, 1, p); w.style.transform = `translateY(${(1 - raus(p)) * 14}px)`; });
+  }
+  // Sturz: Markierung neben dem Gerät
+  const m1 = $('m1'), m2 = $('m2');
+  if (s.k === 4) {
+    const zeig = lokal - (s.dauer - (s.halten || 0) - 0.55);
+    const p = klemm(zeig / .45), q = klemm((zeig - .3) / .45);
+    m1.style.visibility = p > 0 ? 'visible' : 'hidden'; m2.style.visibility = q > 0 ? 'visible' : 'hidden';
+    m1.style.opacity = klemm(p * 3); m1.style.transform = `translate(${1300 + (1 - feder(p)) * 60}px, 420px) scale(${mix(.6, 1, feder(p))})`;
+    m2.style.opacity = klemm(q * 3); m2.style.transform = `translate(${1300 + (1 - feder(q)) * 60}px, 520px) scale(${mix(.6, 1, feder(q))})`;
+    // Sturz-Blitz und Wackeln
+    const sturz = lokal - (2.65 / 1.6);
+    $('blitz').style.opacity = sturz > 0 && sturz < .18 ? (1 - sturz / .18) * .35 : 0;
+    if (sturz > 0 && sturz < .5) karte.style.transform += ` translate(${Math.sin(sturz * 80) * 10 * (1 - sturz / .5)}px, ${Math.cos(sturz * 70) * 8 * (1 - sturz / .5)}px)`;
+  } else { m1.style.visibility = 'hidden'; m2.style.visibility = 'hidden'; $('blitz').style.opacity = 0; }
+
+  // Creme-Welle aus dem Gerät heraus
+  const w = klemm((t - (summe - .3)) / (UEBERGANG)); const wisch = $('wisch');
+  if (w > 0) { wisch.style.visibility = 'visible'; wisch.style.clipPath = blob(raus(w) * 2500, gx, gy, t); } else wisch.style.visibility = 'hidden';
+}
+render(0);
+</script>
+</body>
+</html>
