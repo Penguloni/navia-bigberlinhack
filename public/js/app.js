@@ -997,11 +997,13 @@ falterSvg.id = 'falter';
 falterSvg.setAttribute('aria-label', 'Navia');
 falterSvg.style.transform = 'none'; // die Verschiebung in app.css galt dem alten Bild, das SVG ist schon mittig
 $('falter').replaceWith(falterSvg);
-const lader = ladeKreis(falterSvg);
-const mindestens = new Promise((weiter) => setTimeout(weiter, 1500)); // die Blätter sollen sich einmal sichtbar öffnen
+// Im Pitch-Deck (?demo=1) kein Schmetterling: das Handy blendet ruhig aus Creme direkt in die App über
+const imDemo = document.body.classList.contains('im-demo');
+const lader = imDemo ? null : ladeKreis(falterSvg);
+const mindestens = new Promise((weiter) => setTimeout(weiter, imDemo ? 0 : 1500)); // die Blätter sollen sich einmal sichtbar öffnen
 async function startbildFertig() {
   await Promise.all([mindestens, document.fonts ? document.fonts.ready : null]);
-  await lader.fertig();
+  if (lader) await lader.fertig();
 }
 
 function vorhangAuf() {

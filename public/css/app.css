@@ -923,3 +923,6 @@ body, button, input, textarea { font-family: var(--text); }
 .im-demo .geraet-foto img { height: 190px; }
 .im-demo .geraet-foto.gross { height: 230px; }
 .im-demo .geraet-foto.gross img { height: 220px; }
+/* Demo im Pitch-Deck: kein Ladezeichen (Schmetterling), nur ruhiges Creme, das in die App überblendet */
+.im-demo .vorhang .falter { display: none; }
+.im-demo .vorhang { transition: opacity .45s ease, visibility 0s linear .45s; }
