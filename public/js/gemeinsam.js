@@ -43,7 +43,7 @@ window.Navia = (function () {
         naviaEntdecken: 'Discover Navia',
         vAllesGut: 'All in order', vAllesGutText: 'No falls, no emergency calls today', vNotfall: 'Emergency today', vNotfallText: 'Navia raised the alarm', vHeute: 'today',
         vVormittag: 'This morning', vNachmittag: 'This afternoon', vAbend: 'This evening', vNichtAufgezeichnet: 'not recorded',
-        vInfo: { tablette_genommen: 'Confirmed by Mum', erinnerung: 'Navia asked her', nachfrage: 'Navia asked again', tablette_offen: 'No answer yet', notfall: 'Navia raised the alarm', anna_angerufen: 'Call placed', anna_sms: 'Text sent', notfall_erledigt: 'Marked as handled' },
+        vInfo: { tablette_genommen: 'Confirmed by Mum', erinnerung: 'Navia asked her', nachfrage: 'Navia asked again', tablette_offen: 'No answer yet', notfall: 'Navia raised the alarm', entwarnung: 'Mum said she is okay', anna_angerufen: 'Call placed', anna_sms: 'Text sent', notfall_erledigt: 'Marked as handled' },
         einblickeTitel: 'Insights into Navia', modelleTitel: 'Models', farbenTitel: 'Colours',
         unzufrieden: 'Not happy with her colour?', unzufriedenText: 'See all six colours on the knitted Navia.',
         praesenz: { hoert: 'Mum is talking to Navia right now', denkt: 'Navia is thinking', spricht: 'Navia is speaking with Mum', alarm: 'Navia raised an alarm' },
@@ -123,7 +123,7 @@ window.Navia = (function () {
       ereignis: {
         geredet: 'Talked with Navia', tablette_genommen: 'Medicine taken', erinnerung: 'Navia reminded her',
         nachfrage: 'Navia asked again', tablette_offen: 'Medicine still open after 60 min', notfall: 'Emergency detected',
-        anna_angerufen: 'Navia called you', anna_sms: 'Navia texted you', notfall_erledigt: 'Alarm ended', nachricht: 'Navia read out your message',
+        anna_angerufen: 'Navia called you', anna_sms: 'Navia texted you', notfall_erledigt: 'Alarm ended', entwarnung: 'Navia checked on her, all fine', nachricht: 'Navia read out your message',
       },
     },
     de: {
@@ -162,7 +162,7 @@ window.Navia = (function () {
         naviaEntdecken: 'Navia entdecken',
         vAllesGut: 'Alles in Ordnung', vAllesGutText: 'Kein Sturz, keine Notrufe heute', vNotfall: 'Notfall heute', vNotfallText: 'Navia hat Alarm gegeben', vHeute: 'heute',
         vVormittag: 'Heute Vormittag', vNachmittag: 'Heute Nachmittag', vAbend: 'Heute Abend', vNichtAufgezeichnet: 'nicht aufgezeichnet',
-        vInfo: { tablette_genommen: 'Von Mama bestätigt', erinnerung: 'Navia hat sie erinnert', nachfrage: 'Navia hat nachgefragt', tablette_offen: 'Noch keine Antwort', notfall: 'Navia hat Alarm gegeben', anna_angerufen: 'Anruf raus', anna_sms: 'SMS verschickt', notfall_erledigt: 'Als erledigt markiert' },
+        vInfo: { tablette_genommen: 'Von Mama bestätigt', erinnerung: 'Navia hat sie erinnert', nachfrage: 'Navia hat nachgefragt', tablette_offen: 'Noch keine Antwort', notfall: 'Navia hat Alarm gegeben', entwarnung: 'Mama sagt, alles okay', anna_angerufen: 'Anruf raus', anna_sms: 'SMS verschickt', notfall_erledigt: 'Als erledigt markiert' },
         einblickeTitel: 'Einblicke in Navia', modelleTitel: 'Modelle', farbenTitel: 'Farben',
         unzufrieden: 'Unzufrieden mit ihrer Farbe?', unzufriedenText: 'Alle sechs Farben an der gestrickten Navia ansehen.',
         praesenz: { hoert: 'Mama spricht gerade mit Navia', denkt: 'Navia denkt nach', spricht: 'Navia spricht mit Mama', alarm: 'Navia hat Alarm gegeben' },
@@ -240,7 +240,7 @@ window.Navia = (function () {
       ereignis: {
         geredet: 'Mit Navia geredet', tablette_genommen: 'Medizin genommen', erinnerung: 'Navia hat erinnert',
         nachfrage: 'Navia hat nachgefragt', tablette_offen: 'Medizin nach 60 Min. noch offen', notfall: 'Notfall erkannt',
-        anna_angerufen: 'Navia hat dich angerufen', anna_sms: 'Navia hat dir geschrieben', notfall_erledigt: 'Alarm beendet', nachricht: 'Navia hat deine Nachricht vorgelesen',
+        anna_angerufen: 'Navia hat dich angerufen', anna_sms: 'Navia hat dir geschrieben', notfall_erledigt: 'Alarm beendet', entwarnung: 'Navia hat nachgefragt, alles gut', nachricht: 'Navia hat deine Nachricht vorgelesen',
       },
     },
   };

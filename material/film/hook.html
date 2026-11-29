@@ -19,8 +19,21 @@
 <div id="satz"></div>
 <div id="quelle">Destatis, Microcensus 2025</div>
 <script>
+// Sicher einsetzen statt innerHTML: Markup mit DOMParser lesen (dabei läuft nichts), Skripte und on...-Attribute entfernen,
+// dann die fertigen Knoten einsetzen. Hier nur für unsere eigenen festen Texte.
+function knotenAus(markup) {
+  const doc = new DOMParser().parseFromString('<body>' + String(markup) + '</body>', 'text/html');
+  doc.querySelectorAll('script, iframe, object, embed').forEach((e) => e.remove());
+  doc.querySelectorAll('*').forEach((e) => { for (const a of [...e.attributes]) if (/^on/i.test(a.name)) e.removeAttribute(a.name); });
+  const teil = document.createDocumentFragment();
+  for (const n of [...doc.body.childNodes]) teil.appendChild(document.importNode(n, true));
+  return teil;
+}
+function setzeHtml(el, markup) { el.replaceChildren(knotenAus(markup)); }
+function htmlDazu(el, markup) { el.appendChild(knotenAus(markup)); }
+
 const satz = 'One in three people over 65 in Germany lives alone.';
-document.getElementById('satz').innerHTML = satz.split(' ').map((w, i) => `<span class="w${i < 3 ? ' zahl' : ''}">${w}</span>`).join(' ');
+document.setzeHtml(getElementById('satz'), satz.split(' ').map((w, i) => `<span class="w${i < 3 ? ' zahl' : ''}">${w}</span>`).join(' '));
 const klemm = (x) => Math.max(0, Math.min(1, x));
 const raus = (x) => 1 - Math.pow(1 - klemm(x), 4);
 window.DAUER = 5.0;

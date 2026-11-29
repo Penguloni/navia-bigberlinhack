@@ -149,8 +149,14 @@ import csv, os
 # Vor dem Hackathon vorbereitete Sätze (120 deutsch, 60 englisch im Training; 60 deutsch, 24 englisch im Test)
 MATERIAL = os.path.join(os.path.dirname(__file__), "..", "material")
 
+# Nur diese beiden Dateien aus material/ werden gelesen (feste Liste, kein beliebiger Pfad)
+ERLAUBTE_CSV = {"train-vorab.csv", "test-vorab.csv"}
+
 def lies_csv(name):
-    zeilen = list(csv.DictReader(open(os.path.join(MATERIAL, name), encoding="utf-8")))
+    if name not in ERLAUBTE_CSV:
+        raise ValueError(f"Unbekannte Datei: {name}")
+    with open(os.path.join(MATERIAL, os.path.basename(name)), encoding="utf-8") as datei:
+        zeilen = list(csv.DictReader(datei))
     daten = {}
     for z in zeilen:
         daten.setdefault(z["answer"], []).append(z["question"])

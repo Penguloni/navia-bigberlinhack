@@ -1,7 +1,15 @@
 /* Navia Pitch: Steuerung. Ohne Bibliotheken, läuft offline. */
 (function () {
   'use strict';
-  var DEMO = new URLSearchParams(location.search).get('demo') || 'http://localhost:3333';
+  // Adresse der Live-Demo: nur http(s) auf diesem Rechner erlaubt, sonst der Standard (kein javascript: o. Ä. über die URL)
+  var DEMO = (function () {
+    var wunsch = new URLSearchParams(location.search).get('demo');
+    try {
+      var u = new URL(wunsch || '');
+      if (/^https?:$/.test(u.protocol) && /^(localhost|127\.0\.0\.1)$/.test(u.hostname)) return u.origin;
+    } catch (e) { /* keine gültige Adresse */ }
+    return 'http://localhost:3333';
+  })();
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
 
@@ -22,11 +30,29 @@
   }
   addEventListener('resize', skaliere);
 
+  /* ---------- Sicher einsetzen statt innerHTML ----------
+     Unsere Texte enthalten kleine Auszeichnungen (<b>, <br>, <small>). Wir lesen sie mit DOMParser (dabei läuft nichts),
+     entfernen Skripte und Ereignis-Attribute und setzen dann die fertigen Knoten ein. */
+  function knoten(markup) {
+    var doc = new DOMParser().parseFromString('<body>' + String(markup == null ? '' : markup) + '</body>', 'text/html');
+    doc.querySelectorAll('script, iframe, object, embed, style, link, meta').forEach(function (e) { e.remove(); });
+    doc.querySelectorAll('*').forEach(function (e) {
+      Array.prototype.slice.call(e.attributes).forEach(function (a) {
+        if (/^on/i.test(a.name) || /^\s*javascript:/i.test(a.value)) e.removeAttribute(a.name);
+      });
+    });
+    var teil = document.createDocumentFragment();
+    Array.prototype.slice.call(doc.body.childNodes).forEach(function (n) { teil.appendChild(document.importNode(n, true)); });
+    return teil;
+  }
+  function setze(el, markup) { el.replaceChildren(knoten(markup)); }
+  function haengeAn(el, markup) { el.appendChild(knoten(markup)); }
+
   /* ---------- Texte ---------- */
   function t(key) { var d = window.TEXTE[sprache]; return (d && d[key] != null) ? d[key] : (window.TEXTE.de[key] || ''); }
   function setzeTexte() {
     document.documentElement.lang = sprache;
-    $$('[data-t]').forEach(function (el) { el.innerHTML = t(el.getAttribute('data-t')); });
+    $$('[data-t]').forEach(function (el) { setze(el, t(el.getAttribute('data-t'))); });
     zeigeZahlen(false);
     setzeGruss();
     if (geraete && geraete[farbIdx]) farbname.textContent = geraetName(geraete[farbIdx]);
@@ -100,7 +126,7 @@
     var fb = $('#fundsBalken'), ul = $('#uofListe');
     var funds = window.FUNDS || [];
     if (fb) {
-      fb.innerHTML = '';
+      fb.replaceChildren();
       funds.forEach(function (f, i) {
         var d = document.createElement('div');
         d.style.flex = f.prozent + ' 0 0';
@@ -110,14 +136,14 @@
       });
     }
     if (ul) {
-      ul.innerHTML = '';
+      ul.replaceChildren();
       funds.forEach(function (f, i) {
         var z = document.createElement('div');
         z.className = 'uof-zeile a';
         z.style.setProperty('--i', i + 3);
-        z.innerHTML = '<b>' + t(f.key) + '<small>' + t('uof.d' + (i + 1)) + '</small></b>' +
+        setze(z, '<b>' + t(f.key) + '<small>' + t('uof.d' + (i + 1)) + '</small></b>' +
           '<span class="bahn"><i style="--p:' + f.prozent + ';transition-delay:' + (0.8 + i * 0.2) + 's"></i></span>' +
-          '<span class="pz platzhalter">' + f.prozent + ' %</span>';
+          '<span class="pz platzhalter">' + f.prozent + ' %</span>');
         ul.appendChild(z);
       });
     }
@@ -228,7 +254,7 @@
     var g = geraete[i]; if (!g) return;
     farbIdx = i;
     $$('#farbpunkte .fp').forEach(function (b, j) { b.classList.toggle('aktiv', j === i); });
-    gb.classList.remove('wand'); var wk = $('#wandKnopf'); wk.classList.remove('aktiv'); wk.setAttribute('data-t', 'loesung.wand'); wk.innerHTML = t('loesung.wand');
+    gb.classList.remove('wand'); var wk = $('#wandKnopf'); wk.classList.remove('aktiv'); wk.setAttribute('data-t', 'loesung.wand'); setze(wk, t('loesung.wand'));
     kreis.style.backgroundColor = kreisFarbe(g.hex);
     farbname.textContent = geraetName(g);
     if (!sanft) { geraetBild.src = g.bild; return; }
@@ -236,7 +262,7 @@
     setTimeout(function () { geraetBild.onload = function () { geraetBild.classList.remove('wechsel'); }; geraetBild.src = g.bild; }, 260);
   }
   function baueGeraete() {
-    var fp = $('#farbpunkte'); fp.innerHTML = '';
+    var fp = $('#farbpunkte'); fp.replaceChildren();
     geraete.forEach(function (g, i) {
       var b = document.createElement('button');
       b.className = 'fp'; b.style.setProperty('--fp', g.hex); b.setAttribute('aria-label', geraetName(g));
@@ -245,7 +271,7 @@
       var pre = new Image(); pre.src = g.bild;
     });
     zeigeFarbe(Math.min(farbIdx, geraete.length - 1), false);
-    var reihe = $('#schlussReihe'); reihe.innerHTML = '';
+    var reihe = $('#schlussReihe'); reihe.replaceChildren();
     geraete.forEach(function (g) { var im = document.createElement('img'); im.src = g.bild; im.alt = ''; reihe.appendChild(im); });
     baueNameFarben();
     setzeNameGeraet();
@@ -255,7 +281,7 @@
     var an = gb.classList.toggle('wand');
     this.classList.toggle('aktiv', an);
     this.setAttribute('data-t', an ? 'loesung.tisch' : 'loesung.wand');
-    this.innerHTML = t(an ? 'loesung.tisch' : 'loesung.wand');
+    setze(this, t(an ? 'loesung.tisch' : 'loesung.wand'));
   });
 
   /* ---------- 10 Personalisierung: Name, Stimme, Farben ---------- */
@@ -271,7 +297,7 @@
   }
   function baueNameFarben() {
     var box = $('#nameFarben'); if (!box) return;
-    box.innerHTML = '';
+    box.replaceChildren();
     geraete.forEach(function (g, i) {
       var b = document.createElement('button');
       b.className = 'nf'; b.style.setProperty('--fp', g.hex); b.setAttribute('aria-label', geraetName(g));
@@ -372,7 +398,7 @@
     var liste = window.OFFLINE_BSP || []; if (!liste.length) return;
     var b = liste[offIdx % liste.length], band = $('#oBand'); if (!band) return;
     function setze() {
-      $('#oZitat').innerHTML = (sprache === 'de' && b.zitat_de) ? b.zitat_de : b.zitat;
+      setze($('#oZitat'), (sprache === 'de' && b.zitat_de) ? b.zitat_de : b.zitat);
       $('#oGlosse').textContent = sprache === 'de' ? b.de : b.en;
       var et = $('#oEtikett'); et.className = 'o-etikett ' + (b.klasse || ''); et.textContent = t(b.etikett);
       band.classList.remove('wechsel');
@@ -399,21 +425,21 @@
   }
   function bauePartner() {
     var box = $('#partnerRaster'); if (!box) return;
-    box.innerHTML = '';
+    box.replaceChildren();
     (window.PARTNER || []).forEach(function (p, i) {
       var d = document.createElement('div'); d.className = 'p-karte a'; d.style.setProperty('--i', i + 2);
       var txt = p[sprache] || p.de;
-      d.innerHTML = '<div class="p-logo"><b>' + p.name + '</b></div><span class="p-rolle">' + txt[0] + '</span><p>' + txt[1] + '</p><code>' + p.code + '</code>';
+      setze(d, '<div class="p-logo"><b>' + p.name + '</b></div><span class="p-rolle">' + txt[0] + '</span><p>' + txt[1] + '</p><code>' + p.code + '</code>');
       // Offizielles Logo, falls abgelegt: erst SVG, dann PNG
       var logo = new Image(), ziel = $('.p-logo', d);
       logo.alt = p.name;
-      logo.onload = function () { ziel.innerHTML = ''; ziel.appendChild(logo); if (p.zeichen) { ziel.classList.add('zeichen'); ziel.insertAdjacentHTML('beforeend', '<b>' + p.name + '</b>'); } };
+      logo.onload = function () { ziel.replaceChildren(); ziel.appendChild(logo); if (p.zeichen) { ziel.classList.add('zeichen'); haengeAn(ziel, '<b>' + p.name + '</b>'); } };
       logo.onerror = function () { if (!/\.png$/.test(logo.src)) logo.src = 'assets/partner/' + p.id + '.png'; };
       logo.src = (window.PARTNER_LOGOS && window.PARTNER_LOGOS[p.id]) || ('assets/partner/' + p.id + '.svg');
       box.appendChild(d);
     });
     var s = document.createElement('div'); s.className = 'p-karte summe a'; s.style.setProperty('--i', 9);
-    s.innerHTML = '<b>' + t('partner.summe') + '</b><p>' + t('partner.summe.d') + '</p>';
+    setze(s, '<b>' + t('partner.summe') + '</b><p>' + t('partner.summe.d') + '</p>');
     box.appendChild(s);
   }
 

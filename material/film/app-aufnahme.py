@@ -5,6 +5,13 @@ TIPPS = []
 from playwright.async_api import async_playwright
 
 BASIS = 'http://localhost:3333'
+AUSGABE = '/tmp/app'  # alle Dateien landen nur hier
+
+def sicherer_name(name):
+    # Nur bekannte Abläufe aus kleinen Buchstaben: so kann kein Pfad aus der Kommandozeile woanders hinzeigen
+    if name not in ABLAEUFE or not name.isalpha() or not name.islower():
+        raise ValueError(f'Unbekannter Ablauf: {name}')
+    return name
 FINGER_JS = r"""
 (() => {
   if (window.__finger) return;
@@ -37,6 +44,8 @@ async def tippe(pg, sel, warte=.55, klick=True):
     await pg.wait_for_timeout(int(warte * 1000))
 
 async def aufnehmen(name, ablauf, breite=390, hoehe=844):
+    name = sicherer_name(name)
+    ordner = os.path.join(AUSGABE, 'roh-' + name)
     async with async_playwright() as p:
         b = await p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--use-gl=swiftshader', '--enable-webgl', '--ignore-gpu-blocklist'])
         ctx = await b.new_context(viewport={'width': breite, 'height': hoehe}, device_scale_factor=2, is_mobile=True, has_touch=True)
@@ -58,20 +67,23 @@ async def aufnehmen(name, ablauf, breite=390, hoehe=844):
         await cdp.send('Page.stopScreencast')
         await b.close()
     # Feste 30 fps: für jede Bildzeit das letzte Bild davor
-    os.makedirs(f'/tmp/app/roh-{name}', exist_ok=True)
+    os.makedirs(ordner, exist_ok=True)
     t0 = bilder[0][0]; dauer = bilder[-1][0] - t0 + .3; n = int(dauer * 30)
     pfade = []
     for i, (ts, data) in enumerate(bilder):
-        p_ = f'/tmp/app/roh-{name}/{i:05d}.jpg'; open(p_, 'wb').write(base64.b64decode(data)); pfade.append((ts - t0, p_))
-    liste = f'/tmp/app/roh-{name}/liste.txt'
+        p_ = os.path.join(ordner, f'{i:05d}.jpg')
+        with open(p_, 'wb') as datei: datei.write(base64.b64decode(data))
+        pfade.append((ts - t0, p_))
+    liste = os.path.join(ordner, 'liste.txt')
     with open(liste, 'w') as f:
         for i, (t, p_) in enumerate(pfade):
             naechste = pfade[i + 1][0] if i + 1 < len(pfade) else dauer
             f.write(f"file '{p_}'\nduration {max(1/60, naechste - t):.4f}\n")
         f.write(f"file '{pfade[-1][1]}'\n")
     subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', liste, '-vf', 'fps=30,scale=780:1688:flags=lanczos,format=yuv420p',
-                    '-c:v', 'libx264', '-crf', '16', '-preset', 'veryfast', f'/tmp/app/{name}.mp4'], check=True)
-    json.dump({'tipps': [round(t - t0, 3) for t in TIPPS], 'dauer': dauer}, open(f'/tmp/app/{name}.json', 'w'))
+                    '-c:v', 'libx264', '-crf', '16', '-preset', 'veryfast', os.path.join(AUSGABE, name + '.mp4')], check=True)
+    with open(os.path.join(AUSGABE, name + '.json'), 'w') as datei:
+        json.dump({'tipps': [round(t - t0, 3) for t in TIPPS], 'dauer': dauer}, datei)
     TIPPS.clear()
     print(name, len(bilder), 'Bilder', round(dauer, 2), 's')
 
@@ -133,4 +145,6 @@ async def medizin(pg, vorbereiten):
     await pg.evaluate('__weg()')
 
 ABLAEUFE = {'medizin': medizin, 'farben': farben, 'einrichten': einrichten, 'heute': heute, 'alarm': alarm, 'entdecken': entdecken}
-for n in sys.argv[1:]: asyncio.run(aufnehmen(n, ABLAEUFE[n]))
+for n in sys.argv[1:]:
+    n = sicherer_name(n)
+    asyncio.run(aufnehmen(n, ABLAEUFE[n]))

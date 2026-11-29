@@ -33,6 +33,19 @@
   <div class="schluss" id="schluss">Runs on the device in about 130 ms. No internet needed.</div>
 </div>
 <script>
+// Sicher einsetzen statt innerHTML: Markup mit DOMParser lesen (dabei läuft nichts), Skripte und on...-Attribute entfernen,
+// dann die fertigen Knoten einsetzen. Hier nur für unsere eigenen festen Texte.
+function knotenAus(markup) {
+  const doc = new DOMParser().parseFromString('<body>' + String(markup) + '</body>', 'text/html');
+  doc.querySelectorAll('script, iframe, object, embed').forEach((e) => e.remove());
+  doc.querySelectorAll('*').forEach((e) => { for (const a of [...e.attributes]) if (/^on/i.test(a.name)) e.removeAttribute(a.name); });
+  const teil = document.createDocumentFragment();
+  for (const n of [...doc.body.childNodes]) teil.appendChild(document.importNode(n, true));
+  return teil;
+}
+function setzeHtml(el, markup) { el.replaceChildren(knotenAus(markup)); }
+function htmlDazu(el, markup) { el.appendChild(knotenAus(markup)); }
+
 // Szene mit fester Zeit: render(t) zeichnet den Zustand zur Sekunde t (für das Video Bild für Bild)
 window.DAUER = 5.6;
 const $ = (id) => document.getElementById(id);
@@ -45,7 +58,7 @@ const BALKEN = [ // Wert in Prozent, Start und Ende des Wachsens (Sekunden)
 ];
 const VOLL = 1120; // Breite in Pixel für 100 %
 // Titel in einzelne Wörter zerlegen
-const titel = $('titel'); titel.innerHTML = titel.textContent.split(' ').map((w) => `<span class="w">${w}</span>`).join(' ');
+const titel = $('titel'); setzeHtml(titel, titel.textContent.split(' ').map((w) => `<span class="w">${w}</span>`).join(' '));
 window.render = (t) => {
   titel.querySelectorAll('.w').forEach((w, i) => {
     const p = raus(klemm((t - i * .07) / .32));

@@ -17,7 +17,9 @@
   };
   function icon(el, name) {
     el.dataset.i = name;
-    el.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + (ICONS[name] || '') + '</svg>';
+    // Ohne innerHTML: als XML lesen (führt nichts aus) und das fertige SVG einsetzen
+    const xml = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + (ICONS[name] || '') + '</svg>';
+    el.replaceChildren(document.importNode(new DOMParser().parseFromString(xml, 'image/svg+xml').documentElement, true));
   }
   document.querySelectorAll('.ico[data-i]').forEach(el => icon(el, el.dataset.i));
 
@@ -111,9 +113,17 @@
     if (d.telefon) a.href = 'tel:' + d.telefon; else a.onclick = () => alertLeise('In the pilot this calls Mum’s phone directly.');
     $('#idee').textContent = d.idee || '';
 
-    $('#zeitleiste').innerHTML = d.ereignisse.length
-      ? d.ereignisse.slice(0, 6).map(e => `<li class="${e.art}"><time>${uhr(e.zeit)}</time><span>${TEXT[e.art] || e.art}</span></li>`).join('')
-      : '<li class="leer">Nothing yet today.</li>';
+    // Zeitleiste mit DOM-Bausteinen: Daten vom Server landen nur als Text, nie als HTML
+    const liste = d.ereignisse.slice(0, 6).map((e) => {
+      const li = document.createElement('li');
+      li.className = String(e.art || '').replace(/[^\w-]/g, '');
+      const zeit = document.createElement('time'); zeit.textContent = uhr(e.zeit);
+      const text = document.createElement('span'); text.textContent = TEXT[e.art] || e.art;
+      li.append(zeit, text);
+      return li;
+    });
+    if (!liste.length) { const li = document.createElement('li'); li.className = 'leer'; li.textContent = 'Nothing yet today.'; liste.push(li); }
+    $('#zeitleiste').replaceChildren(...liste);
   }
   function alertLeise(t) { $('#heldText').textContent = t; }
 

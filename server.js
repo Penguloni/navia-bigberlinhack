@@ -50,9 +50,13 @@ function namen() {
 // Version für die Service-Seite: aktueller Git-Stand, falls vorhanden
 function version() {
   try {
+    // Nur feste Pfade lesen: welcher Zweig, entscheidet eine feste Liste, nie der Dateiinhalt
     const kopf = fs.readFileSync(path.join(__dirname, '.git', 'HEAD'), 'utf8').trim();
-    const hash = kopf.startsWith('ref:') ? fs.readFileSync(path.join(__dirname, '.git', kopf.slice(5)), 'utf8').trim() : kopf;
-    return hash.slice(0, 7);
+    const ZWEIGE = { 'ref: refs/heads/main': ['refs', 'heads', 'main'], 'ref: refs/heads/master': ['refs', 'heads', 'master'] };
+    if (/^[0-9a-f]{40}$/.test(kopf)) return kopf.slice(0, 7);
+    if (!ZWEIGE[kopf]) return 'lokal';
+    const hash = fs.readFileSync(path.join(__dirname, '.git', ...ZWEIGE[kopf]), 'utf8').trim();
+    return /^[0-9a-f]{40}$/.test(hash) ? hash.slice(0, 7) : 'lokal';
   } catch {
     return 'lokal';
   }
@@ -325,7 +329,6 @@ function starteRueckfrage(lang, wunsch) {
   beendeRueckfrage();
   rueckfrage = { lang, versuche: 0, wunsch, timer: null };
   rueckfrageUhr();
-  ereignis('rueckfrage', '');
 }
 // Alarm auslösen (nach bestätigter Rückfrage oder ohne Antwort). Gibt den Satz zurück, den Navia sagt.
 async function notfallAusloesen(lang, grund) {
@@ -765,9 +768,34 @@ async function leseJson(anfrage) {
   try { return JSON.parse(puffer.toString('utf8') || '{}'); } catch { return {}; }
 }
 
+// Statische Dateien: Beim Start (und bei Bedarf neu) einmal alle Dateien in public/ auflisten.
+// Ausgeliefert wird nur, was in dieser Liste steht. Der Pfad zum Lesen kommt immer aus der Liste,
+// nie aus der Anfrage: So kann niemand mit ../ oder anderen Tricks fremde Dateien lesen.
+let DATEIEN = new Map();
+let letzteListe = 0;
+function listeDateien() {
+  const neu = new Map();
+  const besuche = (ordner, vorne) => {
+    for (const eintrag of fs.readdirSync(ordner, { withFileTypes: true })) {
+      if (eintrag.name.startsWith('.')) continue;
+      const voll = path.join(ordner, eintrag.name);
+      const rel = vorne ? vorne + '/' + eintrag.name : eintrag.name;
+      if (eintrag.isDirectory()) besuche(voll, rel);
+      else if (eintrag.isFile()) neu.set(rel, voll);
+    }
+  };
+  try { besuche(OEFFENTLICH, ''); } catch { /* Ordner fehlt: dann gibt es eben nichts */ }
+  DATEIEN = neu;
+  letzteListe = Date.now();
+}
+listeDateien();
+
 function dateiSenden(antwort, relativ, bereich) {
-  const ziel = path.normalize(path.join(OEFFENTLICH, relativ));
-  if (!ziel.startsWith(OEFFENTLICH + path.sep)) { antwort.writeHead(403); return antwort.end(); } // kein ../
+  const schluessel = String(relativ || '').replace(/\\/g, '/');
+  // Neue Datei (z.B. gerade von Elina abgelegt)? Liste höchstens alle 2 Sekunden neu einlesen
+  if (!DATEIEN.has(schluessel) && Date.now() - letzteListe > 2000) listeDateien();
+  const ziel = DATEIEN.get(schluessel);
+  if (!ziel) { antwort.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }); return antwort.end('Not found'); }
   fs.readFile(ziel, (fehler, inhalt) => {
     if (fehler) { antwort.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }); return antwort.end('Not found'); }
     const typ = TYPEN[path.extname(ziel)] || 'application/octet-stream';

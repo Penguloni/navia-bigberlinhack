@@ -33,6 +33,11 @@
 };
   document.querySelectorAll('[data-icon]').forEach(function (el) {
     var inner = ICONS[el.getAttribute('data-icon')]; if (!inner) return;
-    el.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + inner + '</svg>';
+    // Ohne innerHTML: als XML lesen (führt nichts aus) und das fertige SVG einsetzen
+    inner = inner.replace(/^<svg[^>]*>/, '').replace(/<\/svg>\s*$/, '');
+    var xml = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + inner + '</svg>';
+    var svg = new DOMParser().parseFromString(xml, 'image/svg+xml').documentElement;
+    if (svg.nodeName !== 'svg') return; // fehlerhaftes Symbol: lieber nichts zeigen
+    el.replaceChildren(document.importNode(svg, true));
   });
 })();

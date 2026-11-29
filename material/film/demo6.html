@@ -55,6 +55,19 @@
   <div id="korn"></div>
 </div>
 <script>
+// Sicher einsetzen statt innerHTML: Markup mit DOMParser lesen (dabei läuft nichts), Skripte und on...-Attribute entfernen,
+// dann die fertigen Knoten einsetzen. Hier nur für unsere eigenen festen Texte.
+function knotenAus(markup) {
+  const doc = new DOMParser().parseFromString('<body>' + String(markup) + '</body>', 'text/html');
+  doc.querySelectorAll('script, iframe, object, embed').forEach((e) => e.remove());
+  doc.querySelectorAll('*').forEach((e) => { for (const a of [...e.attributes]) if (/^on/i.test(a.name)) e.removeAttribute(a.name); });
+  const teil = document.createDocumentFragment();
+  for (const n of [...doc.body.childNodes]) teil.appendChild(document.importNode(n, true));
+  return teil;
+}
+function setzeHtml(el, markup) { el.replaceChildren(knotenAus(markup)); }
+function htmlDazu(el, markup) { el.appendChild(knotenAus(markup)); }
+
 const $ = (id) => document.getElementById(id);
 const klemm = (x) => Math.max(0, Math.min(1, x));
 const glatt = (x) => { x = klemm(x); return x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; };
@@ -87,7 +100,7 @@ function hintergrund(t, farbe = '#432712', licht = .06) {
 // Großer Titel: Wörter springen nacheinander rein (kein Wischen)
 function titel(id, text, x, y, l, an = 0, farbe = '#F8F4EC', groesse = 128) {
   const e = $(id);
-  if (e.dataset.text !== text) { e.dataset.text = text; e.innerHTML = text.split(' ').map((w) => `<span class="w">${w}</span>`).join(' '); }
+  if (e.dataset.text !== text) { e.dataset.text = text; setzeHtml(e, text.split(' ').map((w) => `<span class="w">${w}</span>`).join(' ')); }
   e.style.visibility = l >= an ? 'visible' : 'hidden'; e.style.color = farbe; e.style.fontSize = groesse + 'px';
   e.style.transform = `translate(${x}px, ${y}px)`;
   e.querySelectorAll('.w').forEach((w, i) => { const p = klemm((l - an - i * .07) / .12); w.style.opacity = p > 0 ? 1 : 0; w.style.transform = `scale(${mix(1.25, 1, raus(p))})`; });
@@ -111,7 +124,7 @@ SZENEN.farben = { dauer: 3.75, async render(l) {
   const f = $('farbname'); f.style.visibility = 'visible'; f.textContent = name; f.style.color = hex === '#DFCDAE' ? '#F8F4EC' : hex;
   f.style.transform = `translate(906px, 500px)`; f.style.filter = 'brightness(1.35)';
   const c = $('chips'); c.style.visibility = 'visible'; c.style.transform = 'translate(910px, 620px)';
-  if (!c.children.length) c.innerHTML = FARBEN.map(([, h]) => `<i style="background:${h}"></i>`).join('');
+  if (!c.children.length) setzeHtml(c, FARBEN.map(([, h]) => `<i style="background:${h}"></i>`).join(''));
   [...c.children].forEach((ch, i) => { const order = [1, 2, 3, 4, 5, 0][i] ?? i; ch.style.transform = `scale(${ki === i ? 1.25 : 1})`; ch.style.boxShadow = ki === i ? '0 0 0 5px #F8F4EC' : '0 0 0 3px rgba(248,244,236,.25)'; });
 } };
 // Einrichten: Name und Stimme

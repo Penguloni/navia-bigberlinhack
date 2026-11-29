@@ -117,6 +117,16 @@ function el(tag, klasse, text) {
   if (text !== undefined) e.textContent = text;
   return e;
 }
+
+// Eigene SVG-Symbole einsetzen, ganz ohne innerHTML: Der Text wird als XML gelesen (dabei läuft nie ein Skript)
+// und als fertiges Element eingefügt. Nur für feste Symbole aus diesem Code, nie für Eingaben von außen.
+const NS_SVG = 'http://www.w3.org/2000/svg';
+function symbol(inhalt, klasse = '') {
+  const xml = `<svg xmlns="${NS_SVG}" viewBox="0 0 24 24" aria-hidden="true">${inhalt}</svg>`;
+  const svg = document.importNode(new DOMParser().parseFromString(xml, 'image/svg+xml').documentElement, true);
+  if (klasse) svg.setAttribute('class', klasse);
+  return svg;
+}
 function knopf(text, klasse, beiKlick) {
   const b = el('button', klasse, text);
   b.type = 'button';
@@ -204,7 +214,7 @@ function baueKapseln() {
       for (const eintrag of reihe) {
         const teil = document.createElement('span');
         // "bild" ist ein kleines Symbol im Kreis, sonst ein Thema
-        if (eintrag.bild) { teil.className = 'kapsel rund'; teil.innerHTML = `<svg viewBox="0 0 24 24">${SYMBOLE[eintrag.bild]}</svg>`; }
+        if (eintrag.bild) { teil.className = 'kapsel rund'; teil.replaceChildren(symbol(SYMBOLE[eintrag.bild])); }
         else { teil.className = eintrag.hell ? 'kapsel hell' : 'kapsel'; teil.textContent = eintrag.text; }
         band.append(teil);
       }
@@ -292,7 +302,7 @@ const VERLAUF_SYMBOL = {
   schild: '<path d="M12 3 5 6v5c0 4.5 3 8.5 7 10 4-1.5 7-5.5 7-10V6z"/><path d="m9 12 2 2 4-4"/>',
   alarm: '<path d="M12 3 5 6v5c0 4.5 3 8.5 7 10 4-1.5 7-5.5 7-10V6z"/><path d="M12 8v4M12 16h.01"/>',
 };
-const SYMBOL_FUER = { geredet: 'geredet', tablette_genommen: 'tablette', tablette_offen: 'tablette', erinnerung: 'glocke', nachfrage: 'glocke', notfall: 'alarm', anna_angerufen: 'telefon', anna_sms: 'telefon', notfall_erledigt: 'schild', ok: 'schild' };
+const SYMBOL_FUER = { geredet: 'geredet', tablette_genommen: 'tablette', tablette_offen: 'tablette', erinnerung: 'glocke', nachfrage: 'glocke', notfall: 'alarm', entwarnung: 'glocke', anna_angerufen: 'telefon', anna_sms: 'telefon', notfall_erledigt: 'schild', ok: 'schild' };
 
 // Tageszeit zu einer Uhrzeit: Vormittag, Nachmittag, Abend
 function tageszeit(iso) {
@@ -306,7 +316,7 @@ function verlaufZeile(ev) {
 function verlaufKarte(art, titel, zeile, zeit) {
   const li = el('li', 'verlauf-karte');
   li.dataset.art = art;
-  li.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${VERLAUF_SYMBOL[SYMBOL_FUER[art] || 'glocke']}</svg>`;
+  li.replaceChildren(symbol(VERLAUF_SYMBOL[SYMBOL_FUER[art] || 'glocke']));
   const text = el('span');
   text.append(el('b', '', titel), el('small', '', zeile));
   li.append(text, el('time', '', zeit));
@@ -565,7 +575,7 @@ function zeigeMedizin() {
     if (zustand[0] !== 'genommen') aktionen.append(knopf(t.a.erinnernJetzt, 'mini-knopf', () => erinnereJetzt(m.id)));
     const bearbeiten = knopf('', 'icon-knopf', () => bearbeiteMedizin(m));
     bearbeiten.setAttribute('aria-label', t.a.bearbeiten);
-    bearbeiten.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>';
+    bearbeiten.replaceChildren(symbol('<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>'));
     aktionen.append(bearbeiten);
     li.append(zeit, text, aktionen);
     return li;
@@ -637,8 +647,13 @@ function oeffneKarte(k) {
 }
 // Bilder zu den Karten und Videos (aus dem Pitch, zugeschnitten in /img/entdecken)
 const BILD = (name) => `/img/entdecken/${name}.jpg`;
-const CHEVRON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>';
-const PLAY = '<span class="play" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z"/></svg></span>';
+const CHEVRON = '<path d="m9 18 6-6-6-6"/>';
+function playZeichen() {
+  const span = el('span', 'play');
+  span.setAttribute('aria-hidden', 'true');
+  span.append(symbol('<path d="M8 5.5v13l10.5-6.5z"/>'));
+  return span;
+}
 
 // Runde Geschichten: Alltag, Familie, Sicherheit, Service
 $('geschichten').replaceChildren(...t.a.geschichten.map((g) => {
@@ -663,7 +678,7 @@ $('einblicke').replaceChildren(...t.a.karten.map((k) => {
   b.style.backgroundImage = `url(${BILD('karte-' + k.id)})`;
   const titel = el('b', '', k.titel);
   b.append(titel);
-  b.insertAdjacentHTML('beforeend', CHEVRON);
+  b.append(symbol(CHEVRON));
   return b;
 }));
 
@@ -685,7 +700,7 @@ function zeigeTutorials() {
       ziel.append(knopf(t.a.schliessen, 'leise', schliesseBlatt));
     }));
     b.style.backgroundImage = `url(${BILD('video-' + a.id)})`;
-    b.insertAdjacentHTML('beforeend', PLAY);
+    b.append(playZeichen());
     b.append(el('b', '', a.titel));
     return b;
   }));
@@ -699,11 +714,11 @@ zeigeTutorials();
 // ---------- Profilbild: auswählen, rund zuschneiden, oben anzeigen ----------
 // Gespeichert nur im Browser dieses Handys (localStorage), nicht auf dem Server.
 const FOTO_SCHLUESSEL = 'naviaProfilbild';
-const PERSON_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>';
+const PERSON_SVG = '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>';
 function zeigeFoto(daten) {
   for (const ziel of [$('fotoVorschau'), $('zuEinstellungen')]) {
     if (daten) { const bild = document.createElement('img'); bild.src = daten; bild.alt = ''; ziel.replaceChildren(bild); ziel.classList.add('mit-foto'); }
-    else { ziel.innerHTML = PERSON_SVG; ziel.classList.remove('mit-foto'); }
+    else { ziel.replaceChildren(symbol(PERSON_SVG)); ziel.classList.remove('mit-foto'); }
   }
   $('fotoWeg').hidden = !daten;
 }
@@ -744,7 +759,7 @@ function zeigeStimmen() {
     waehlen.setAttribute('aria-pressed', String(id === stimmeGewaehlt));
     // Runder Auswahlpunkt links: leer oder Salbei mit Haken
     const punkt = el('i', 'stimme-punkt');
-    punkt.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 12.5 4 4 8-9"/></svg>';
+    punkt.replaceChildren(symbol('<path d="m6 12.5 4 4 8-9"/>'));
     const texte = el('span', 'stimme-texte');
     texte.append(el('b', '', name), el('small', '', id === stimmeGewaehlt ? `${t.a.gewaehlt} · ${wer}` : wer));
     waehlen.append(punkt, texte);
@@ -821,7 +836,7 @@ const EINBLICK_SYMBOL = {
 };
 $('einblickRaster').replaceChildren(...t.a.karten.map((k) => {
   const b = knopf('', 'einblick-karte', () => oeffneKarte(k));
-  b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${EINBLICK_SYMBOL[k.id] || VERLAUF_SYMBOL.glocke}</svg>`;
+  b.replaceChildren(symbol(EINBLICK_SYMBOL[k.id] || VERLAUF_SYMBOL.glocke));
   b.append(el('b', '', k.titel));
   return b;
 }));
@@ -905,13 +920,13 @@ async function ladeService() {
     info: '<circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/>',
     bt: '<path d="m7 7 10 10-5 5V2l5 5L7 17"/>',
   };
-  const zeile = (titel, text, beiKlick, rechts, symbol) => {
+  const zeile = (titel, text, beiKlick, rechts, symbolName) => {
     const b = beiKlick ? knopf('', 'zeile', beiKlick) : el('div', 'zeile');
-    if (symbol) b.insertAdjacentHTML('beforeend', `<svg class="zeile-symbol" viewBox="0 0 24 24" aria-hidden="true">${SYMBOL[symbol]}</svg>`);
+    if (symbolName) b.append(symbol(SYMBOL[symbolName], 'zeile-symbol'));
     const sp = el('span'); sp.append(el('b', '', titel), el('small', '', text));
     b.append(sp);
     if (rechts) b.append(rechts);
-    else if (beiKlick) b.insertAdjacentHTML('beforeend', '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>');
+    else if (beiKlick) b.append(symbol(CHEVRON));
     return b;
   };
   const wlan = zeile(t.a.wlan, s.internetMs != null ? t.a.wlanGut(s.internetMs) : s.offline ? t.a.wlanWeg : t.a.wlanText, async () => {

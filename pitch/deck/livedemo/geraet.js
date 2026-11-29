@@ -15,7 +15,14 @@
   async function ladeInfo() {
     try {
       info = await (await fetch('/api/info')).json();
-      $('#partner').innerHTML = Object.keys(NAMEN).map(k => `<span class="${info.partner[k] ? 'an' : ''}" title="${info.partner[k] ? 'connected' : 'fallback'}">${NAMEN[k]}</span>`).join('');
+      // Partner-Liste mit DOM-Bausteinen statt innerHTML
+      $('#partner').replaceChildren(...Object.keys(NAMEN).map((k) => {
+        const s = document.createElement('span');
+        if (info.partner[k]) s.className = 'an';
+        s.title = info.partner[k] ? 'connected' : 'fallback';
+        s.textContent = NAMEN[k];
+        return s;
+      }));
       $('#netz').hidden = !info.offline;
       const knopf = $('#internet'); knopf.classList.toggle('aus', info.offline); knopf.textContent = info.offline ? 'Internet on' : 'Internet off';
     } catch (e) { /* Server startet noch */ }
@@ -26,9 +33,19 @@
     const leer = gespraech.querySelector('.leer'); if (leer) leer.remove();
     const d = document.createElement('div');
     d.className = 'zeile ' + (wer === 'navia' ? 'navia' : 'ingrid');
-    d.innerHTML = `<span class="wer">${wer === 'navia' ? info.profil.ki : info.profil.seniorin}</span><p></p>`;
-    d.querySelector('p').textContent = text;
-    if (etikett) { const e = document.createElement('span'); e.className = 'etikett ' + etikett.etikett; e.innerHTML = (ETIKETT_NAME[etikett.etikett] || etikett.etikett.replace('_', ' ')) + `<small>${etikett.quelle === 'regeln' ? 'rules' : 'safety model'} · ${etikett.ms} ms</small>`; d.appendChild(e); }
+    // Nur Text einsetzen, nie HTML: Namen und Sätze kommen vom Server bzw. aus der Spracherkennung
+    const name = document.createElement('span'); name.className = 'wer';
+    name.textContent = wer === 'navia' ? info.profil.ki : info.profil.seniorin;
+    const absatz = document.createElement('p'); absatz.textContent = text;
+    d.append(name, absatz);
+    if (etikett) {
+      const e = document.createElement('span');
+      e.className = 'etikett ' + String(etikett.etikett).replace(/[^\w-]/g, '');
+      const klein = document.createElement('small');
+      klein.textContent = `${etikett.quelle === 'regeln' ? 'rules' : 'safety model'} · ${etikett.ms} ms`;
+      e.append(ETIKETT_NAME[etikett.etikett] || String(etikett.etikett).replace('_', ' '), klein);
+      d.appendChild(e);
+    }
     gespraech.appendChild(d);
     while (gespraech.children.length > 8) gespraech.firstChild.remove();
   }

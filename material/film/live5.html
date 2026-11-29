@@ -62,6 +62,19 @@
   <div id="wisch"></div>
 </div>
 <script>
+// Sicher einsetzen statt innerHTML: Markup mit DOMParser lesen (dabei läuft nichts), Skripte und on...-Attribute entfernen,
+// dann die fertigen Knoten einsetzen. Hier nur für unsere eigenen festen Texte.
+function knotenAus(markup) {
+  const doc = new DOMParser().parseFromString('<body>' + String(markup) + '</body>', 'text/html');
+  doc.querySelectorAll('script, iframe, object, embed').forEach((e) => e.remove());
+  doc.querySelectorAll('*').forEach((e) => { for (const a of [...e.attributes]) if (/^on/i.test(a.name)) e.removeAttribute(a.name); });
+  const teil = document.createDocumentFragment();
+  for (const n of [...doc.body.childNodes]) teil.appendChild(document.importNode(n, true));
+  return teil;
+}
+function setzeHtml(el, markup) { el.replaceChildren(knotenAus(markup)); }
+function htmlDazu(el, markup) { el.appendChild(knotenAus(markup)); }
+
 const $ = (id) => document.getElementById(id);
 const klemm = (x) => Math.max(0, Math.min(1, x));
 const glatt = (x) => { x = klemm(x); return x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; };
@@ -70,7 +83,7 @@ const feder = (x) => { x = klemm(x); const c1 = 1.7, c3 = c1 + 1; return 1 + c3 
 const mix = (a, b, x) => a + (b - a) * x;
 // Zufall, der pro Bild gleich bleibt (Korn, Wackeln)
 const zufall = (n) => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
-for (const z of document.querySelectorAll('.zeile')) z.innerHTML = z.textContent.split(' ').map((w, i) => `<span class="w${z.classList.contains('gross1') && i < 3 ? ' riesig' : ''}">${w}</span>${z.classList.contains('gross1') && i === 2 ? '<br>' : ''}`).join(' ');
+for (const z of document.querySelectorAll('.zeile')) setzeHtml(z, z.textContent.split(' ').map((w, i) => `<span class="w${z.classList.contains('gross1') && i < 3 ? ' riesig' : ''}">${w}</span>${z.classList.contains('gross1') && i === 2 ? '<br>' : ''}`).join(' '));
 
 const RATE = 30, ANZ = { 1: 177, 2: 93, 3: 189, 4: 191, 5: 206, 6: 120 };
 async function zeigeBild(k, src) {

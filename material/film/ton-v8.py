@@ -46,7 +46,8 @@ zeit = lambda d: np.arange(int(d * SR)) / SR
 note = lambda m: 440.0 * 2 ** ((m - 69) / 12)
 def lies(p):
     sr, x = wavfile.read(p); x = x.astype(float) / (32768 if x.dtype == np.int16 else 1)
-    assert sr == SR, (p, sr); return x
+    if sr != SR: raise ValueError(f'{p}: Abtastrate {sr} statt {SR}')
+    return x
 def rampe(x, a=.02, b=.02):
     x = x.copy(); n1, n2 = int(a * SR), int(b * SR)
     if n1: x[:n1] *= np.linspace(0, 1, n1)[:, None] if x.ndim == 2 else np.linspace(0, 1, n1)

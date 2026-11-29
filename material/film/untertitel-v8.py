@@ -89,7 +89,8 @@ zeilen_out = []
 for n, text in ZEILEN.items():
     z = ZEITEN[n]; pausen = z['pausen']
     abschnitte = [a.strip() for a in text.split('|')]
-    assert len(abschnitte) == len(pausen) + 1, (n, len(abschnitte), pausen)
+    if len(abschnitte) != len(pausen) + 1:
+        raise ValueError(f'Zeile {n}: {len(abschnitte)} Abschnitte, aber {len(pausen)} Pausen gemessen')
     grenzen = [z['start']] + [x for p in pausen for x in p] + [z['ende']]
     bloecke = []   # Liste von Blöcken, jeder Block = Liste (anzeige, start, ende)
     for i, ab in enumerate(abschnitte):

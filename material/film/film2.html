@@ -124,6 +124,19 @@
 </div>
 <style>.klein-z { font-size: 96px; letter-spacing: -1.5px; color: var(--salbei); }</style>
 <script>
+// Sicher einsetzen statt innerHTML: Markup mit DOMParser lesen (dabei läuft nichts), Skripte und on...-Attribute entfernen,
+// dann die fertigen Knoten einsetzen. Hier nur für unsere eigenen festen Texte.
+function knotenAus(markup) {
+  const doc = new DOMParser().parseFromString('<body>' + String(markup) + '</body>', 'text/html');
+  doc.querySelectorAll('script, iframe, object, embed').forEach((e) => e.remove());
+  doc.querySelectorAll('*').forEach((e) => { for (const a of [...e.attributes]) if (/^on/i.test(a.name)) e.removeAttribute(a.name); });
+  const teil = document.createDocumentFragment();
+  for (const n of [...doc.body.childNodes]) teil.appendChild(document.importNode(n, true));
+  return teil;
+}
+function setzeHtml(el, markup) { el.replaceChildren(knotenAus(markup)); }
+function htmlDazu(el, markup) { el.appendChild(knotenAus(markup)); }
+
 // ---------- Hilfen ----------
 const $ = (id) => document.getElementById(id);
 const klemm = (x) => Math.max(0, Math.min(1, x));
@@ -140,10 +153,10 @@ function setz(e, o, x = 0, y = 0, s = 1, r = 0, extra = '') {
 }
 // Wörter vorbereiten
 for (const k of document.querySelectorAll('.kin')) {
-  const teile = k.innerHTML.split(/(<br>|<span[^>]*>|<\/span>)/);
-  k.innerHTML = teile.map((p) => (/^</.test(p) ? p : p.split(/(\s+)/).map((w) => (/^\s*$/.test(w) ? w : `<span class="w">${w}</span>`)).join(''))).join('');
+  const teile = k.getHTML().split(/(<br>|<span[^>]*>|<\/span>)/);
+  setzeHtml(k, teile.map((p) => (/^</.test(p) ? p : p.split(/(\s+)/).map((w) => (/^\s*$/.test(w) ? w : `<span class="w">${w}</span>`)).join(''))).join(''));
 }
-for (const p of document.querySelectorAll('p[data-text]')) p.innerHTML = p.dataset.text.split(' ').map((w) => `<span class="wort">${w}</span>`).join(' ');
+for (const p of document.querySelectorAll('p[data-text]')) setzeHtml(p, p.dataset.text.split(' ').map((w) => `<span class="wort">${w}</span>`).join(' '));
 // Große Wörter: einzeln mit Federn rein (Abstand je Wort), am Ende alles schnell raus
 function kin(id, t, a, b, schritt = .5) {
   const e = $(id); const ws = e.querySelectorAll('.w');
