@@ -67,7 +67,7 @@ flowchart LR
 
 - **Emergencies never go to the cloud.** The local model decides first. Gemini only gets small talk, after the check.
 - **Offline:** the model runs in Ollama on the device. A call that cannot go out waits and is sent as soon as the line is back.
-- **Family app:** login with an SMS code (Vonage Verify), live status via server-sent events. Only labels with a time leave the flat. Conversations stay in memory for 30 minutes and are never stored.
+- **Family app:** login with an SMS code (Vonage Verify), live status via server-sent events. Anna only ever gets labels with a time, never what Ingrid said. Speech is processed by Gradium (and small talk by Gemini) but never stored; conversations stay in memory for 30 minutes. Details: [what leaves the device](docs/SECURITY.md#what-leaves-the-device-precise).
 
 ## Gradium in five places
 

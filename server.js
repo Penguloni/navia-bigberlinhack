@@ -1152,7 +1152,11 @@ async function route(anfrage, antwort) {
     const gleich = { ok: true, an: verdeckt(telefon) };
     // Ohne Vonage gibt es den simulierten Code nur auf diesem Rechner, für jede Nummer gleich (verrät nichts)
     if (!vonage.eingerichtet() && !vonDiesemRechner(anfrage)) return json(antwort, 503, { fehler: 'SMS login is not set up on this Navia.' });
-    if (vonage.normalisiereNummer(telefon) !== vonage.normalisiereNummer(S.familieTelefon)) return json(antwort, 200, gleich, keks);
+    if (vonage.normalisiereNummer(telefon) !== vonage.normalisiereNummer(S.familieTelefon)) {
+      // So lange warten wie ein echter SMS-Versand dauert, damit die Antwortzeit nichts verrät
+      await new Promise((r) => setTimeout(r, 700 + crypto.randomInt(0, 600)));
+      return json(antwort, 200, gleich, keks);
+    }
 
     if (!vonage.eingerichtet()) {
       // Demo ohne Vonage: simulierte SMS (nur auf diesem Rechner, siehe oben)

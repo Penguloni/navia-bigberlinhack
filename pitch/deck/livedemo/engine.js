@@ -130,7 +130,8 @@
     if (etikett === 'PLAUDERN' || etikett === 'TABLETTE_GENOMMEN') {
       var t0 = performance.now();
       c = await claudeFragen(text);
-      if (c && etikett === 'PLAUDERN' && c.etikett !== 'PLAUDERN') { etikett = c.etikett; quelle = 'modell'; ms = Math.round(performance.now() - t0); }
+      // Das Modell darf nur zum Notfall hochstufen (sicherer). "Tablette genommen" kommt nur aus den Regeln, die Verneinung und Vergangenheit prüfen.
+      if (c && etikett === 'PLAUDERN' && c.etikett === 'NOTFALL') { etikett = c.etikett; quelle = 'modell'; ms = Math.round(performance.now() - t0); }
     }
     if (etikett === 'NOTFALL') {
       speichern('NOTFALL');
