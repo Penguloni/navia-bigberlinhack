@@ -456,7 +456,13 @@ def tv_stueck(von, dauer, ende_band=False):
         n = int(.3 * SR); rest = x[-n:]; idx = np.cumsum(np.linspace(1, .2, n)); idx = idx[idx < n - 1]
         x = np.concatenate([x[:-n], np.stack([np.interp(idx, np.arange(n), rest[:, c]) for c in (0, 1)], 1)])
     return rampe(x, .4, .05)
-lege(atmo, FRAGE, tv_stueck(3.0, FREI - FRAGE + .2), .07)
+# Kein Fernseh-Gemurmel mehr vor dem Sturz (wirkte wie störende Gespräche); der echte Ton des Sturzes bleibt
+# lege(atmo, FRAGE, tv_stueck(3.0, FREI - FRAGE + .2), .07)
+# Statt dessen nur leise Raumluft (keine Stimmen), damit die Stille nicht wie ein Tonausfall wirkt
+raum = tief(tief(np.cumsum(rng.standard_normal(int((FREI - FRAGE + .4) * SR))) * .02, 500), 500)
+raum = raum - np.convolve(raum, np.ones(4800) / 4800, 'same')
+raum = raum / (np.abs(raum).max() + 1e-9)
+lege(atmo, FRAGE, rampe(np.stack([raum, raum[::-1]], 1), .4, .3), .05)
 
 
 # ---------- 7. Mischen: Musik weicht den Stimmen aus ----------
