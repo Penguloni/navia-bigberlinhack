@@ -62,8 +62,10 @@
     if (teile.some(function (t) { return NOTFALL.test(t) && !VERGANGEN.test(t) && !VERNEINT.test(t); })) return 'NOTFALL';
     // Tablette nur, wenn sie heute genommen ist: nicht verneint, nicht gestern
     var GENOMMEN = /(schon genommen|hab.{0,20}genommen|geschluckt|hab ich schon|taken (it|my|the)|took (it|my|the)|already took|already taken|swallowed)/;
-    var NICHT_GENOMMEN = /\b(nicht|noch nicht|nie|kein|not|never|haven't|havent|didn't|didn’t|forgot|vergessen)\b|\b(gestern|yesterday|letzte woche|last week)\b/;
-    if (teile.some(function (t) { return GENOMMEN.test(t) && !NICHT_GENOMMEN.test(t); })) return 'TABLETTE_GENOMMEN';
+    var NICHT_GENOMMEN = /\b(nicht|noch nicht|nie|kein|not|never|haven't|havent|hasn't|didn't|didn’t|haven’t|forgot|vergessen|später|later|würde|would|if)\b|\b(gestern|yesterday|letzte woche|last week)\b/;
+    // Aufschub zuerst, dann "genommen" nur, wenn weder verneint noch Vergangenheit (letztes Jahr, früher, vor Jahren)
+    if (teile.some(function (t) { return /(noch nicht|not yet|nicht genommen|haven't taken|haven’t taken|didn't take|didn’t take)/.test(t); })) return 'NOCH_NICHT';
+    if (teile.some(function (t) { return GENOMMEN.test(t) && !NICHT_GENOMMEN.test(t) && !VERGANGEN.test(t); })) return 'TABLETTE_GENOMMEN';
     if (teile.some(function (t) { return /(später|noch nicht|nachher|later|not yet|not now|in a minute|in a bit|nicht genommen|haven't taken|didn't take|forgot)/.test(t); })) return 'NOCH_NICHT';
     return 'PLAUDERN';
   }
@@ -104,8 +106,11 @@
     if (!m) return null;
     try { return JSON.parse(m[0]); } catch (e) { return null; }
   }
+  // Antworten über Claude sind in der Ersatz-Demo abgeschaltet: Gesprächs- und Profildaten bleiben im Browser (wie dokumentiert).
+  // Die Demo antwortet dann mit festen Sätzen; die Sicherheitsprüfung läuft ohnehin nur mit den Regeln oben.
+  var CLAUDE_ANTWORTEN = false;
   async function claudeFragen(satz) {
-    if (!faehig.sample || z.offline) return null;
+    if (!CLAUDE_ANTWORTEN || !faehig.sample || z.offline) return null;
     var prompt = anweisung(satz);
     try {
       var v = null;

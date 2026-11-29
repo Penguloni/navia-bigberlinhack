@@ -35,9 +35,13 @@ if os.path.exists(cfg):
     name = yaml.safe_load(open(cfg))["base"]["student_model_name"]
     basis = {"Qwen3-0.6B": "Qwen/Qwen3-0.6B", "Qwen3-1.7B": "Qwen/Qwen3-1.7B"}.get(name, basis)
 print("Basismodell:", basis)
-modell = AutoModelForCausalLM.from_pretrained(basis, torch_dtype="auto", use_safetensors=True)
+# Basismodell auf einen festen Commit gepinnt (nicht der wandernde Name): genau die Version, mit der trainiert wurde
+REVISION = {"Qwen/Qwen3-0.6B": "c1899de289a04d12100db370d81485cdf75e47ca"}
+if basis not in REVISION:
+    sys.exit("Abbruch: für " + basis + " ist kein fester Commit hinterlegt")
+modell = AutoModelForCausalLM.from_pretrained(basis, revision=REVISION[basis], torch_dtype="auto", use_safetensors=True)
 modell = PeftModel.from_pretrained(modell, os.path.join(ordner, "model-adapter")).merge_and_unload()
-tok = AutoTokenizer.from_pretrained(basis)
+tok = AutoTokenizer.from_pretrained(basis, revision=REVISION[basis])
 modell.save_pretrained(ziel, safe_serialization=True)
 tok.save_pretrained(ziel)
 print("verschmolzen")

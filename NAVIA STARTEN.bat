@@ -14,11 +14,19 @@ if not exist "schluessel.txt" if not exist ".env" (
   echo schluessel.txt wurde angelegt. Bitte die Schluessel eintragen und speichern.
   notepad "schluessel.txt"
 )
-REM Offline-Sicherheitsmodell (distil labs): liegt es noch im Download-Ordner, hierher holen
+REM Offline-Sicherheitsmodell (distil labs): liegt es noch im Download-Ordner, hierher holen.
+REM Nur genau das gepruefte Modell (SHA-256 wie in tools/modell_holen.sh), sonst wird nichts uebernommen.
+set "MODELL_SHA=ea8767b28909bdea569456eb00000c3ec25d178a4c4601b8e96464ad8c8c45f6"
 if not exist "modell" mkdir "modell"
 if not exist "modell\navia-sicherheit.gguf" if exist "%USERPROFILE%\Downloads\navia-sicherheit.gguf" (
-  echo Hole navia-sicherheit.gguf aus dem Download-Ordner...
-  move "%USERPROFILE%\Downloads\navia-sicherheit.gguf" "modell\navia-sicherheit.gguf" >nul
+  set "NAVIA_DATEI=%USERPROFILE%\Downloads\navia-sicherheit.gguf"
+  powershell -NoProfile -Command "if ((Get-FileHash -Algorithm SHA256 -LiteralPath $env:NAVIA_DATEI).Hash -ieq $env:MODELL_SHA) { exit 0 } else { exit 1 }"
+  if errorlevel 1 (
+    echo Das Modell im Download-Ordner passt nicht zur geprueften Pruefsumme und wird NICHT verwendet.
+  ) else (
+    echo Hole navia-sicherheit.gguf aus dem Download-Ordner...
+    move "%USERPROFILE%\Downloads\navia-sicherheit.gguf" "modell\navia-sicherheit.gguf" >nul
+  )
 )
 REM ...und in Ollama anlegen, falls es dort noch fehlt
 REM Frisch installiertes Ollama ist evtl. noch nicht im PATH: Standardordner dazunehmen
@@ -35,10 +43,17 @@ if errorlevel 1 (
   )
   ollama list | findstr /i "navia-sicherheit" >nul
   if errorlevel 1 if exist "modell\navia-sicherheit.gguf" (
-    echo Lege das Navia-Modell in Ollama an...
-    pushd modell
-    ollama create navia-sicherheit -f Modelfile
-    popd
+    REM Vor dem Anlegen in Ollama die Pruefsumme kontrollieren: nur das gepruefte Modell darf Notfaelle erkennen
+    set "NAVIA_DATEI=%CD%\modell\navia-sicherheit.gguf"
+    powershell -NoProfile -Command "if ((Get-FileHash -Algorithm SHA256 -LiteralPath $env:NAVIA_DATEI).Hash -ieq $env:MODELL_SHA) { exit 0 } else { exit 1 }"
+    if errorlevel 1 (
+      echo Pruefsumme des Modells passt nicht: Navia nutzt die Stichwortliste.
+    ) else (
+      echo Lege das Navia-Modell in Ollama an...
+      pushd modell
+      ollama create navia-sicherheit -f Modelfile
+      popd
+    )
   )
 )
 start "" cmd /c "timeout /t 2 >nul & start http://localhost:3333/demo"

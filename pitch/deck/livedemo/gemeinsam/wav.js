@@ -1,6 +1,7 @@
 // Nimmt Sprache im Browser auf und macht daraus eine WAV-Datei (16 kHz, mono, 16 Bit), die Gradium versteht.
 window.NaviaAufnahme = (function () {
   let ctx, quelle, prozessor, stream, teile = [], rate = 48000;
+  let lauf = 0; // Nummer des letzten Starts: ein älterer, langsamer Start gibt sein Mikrofon sofort wieder frei
   function aufraeumen() {
     try { if (prozessor) prozessor.disconnect(); if (quelle) quelle.disconnect(); } catch (e) {}
     if (stream) stream.getTracks().forEach(t => t.stop());
@@ -9,18 +10,28 @@ window.NaviaAufnahme = (function () {
   }
   async function start() {
     aufraeumen(); // eine laufende Aufnahme zuerst sauber beenden, nie zwei Mikrofone gleichzeitig
+    const meiner = ++lauf;
+    let neu = null;
     try {
-      stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, channelCount: 1 } });
+      neu = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, channelCount: 1 } });
+      // Inzwischen kam ein neuerer Start (oder ein Stopp): dieses Mikrofon gleich wieder schließen
+      if (meiner !== lauf) { neu.getTracks().forEach(t => t.stop()); throw new Error('abgelöst'); }
+      stream = neu;
       ctx = new (window.AudioContext || window.webkitAudioContext)();
       rate = ctx.sampleRate; teile = [];
       quelle = ctx.createMediaStreamSource(stream);
       prozessor = ctx.createScriptProcessor(4096, 1, 1);
       prozessor.onaudioprocess = e => teile.push(new Float32Array(e.inputBuffer.getChannelData(0)));
       quelle.connect(prozessor); prozessor.connect(ctx.destination);
-    } catch (fehler) { aufraeumen(); throw fehler; }
+    } catch (fehler) {
+      if (neu && neu !== stream) neu.getTracks().forEach(t => t.stop());
+      if (meiner === lauf) aufraeumen();
+      throw fehler;
+    }
   }
   function lautstaerke() { const t = teile[teile.length - 1]; if (!t) return 0; let s = 0; for (let i = 0; i < t.length; i += 8) s += t[i] * t[i]; return Math.sqrt(s / (t.length / 8)); }
   async function stopp() {
+    lauf++; // ein noch laufender Start darf danach kein Mikrofon mehr offen halten
     const r = rate;
     aufraeumen();
     rate = r;

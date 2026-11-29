@@ -14,13 +14,24 @@ ORDNER="modell/$SLM"
 echo "== 1. Ergebnis bei distil labs"
 distil slm metrics "$SLM" || true
 
+# Ohne ausdrücklichen Wunsch wird nichts Ungeprüftes heruntergeladen oder entpackt:
+# Liegt das geprüfte Modell schon da (Prüfsumme stimmt), springen wir direkt zu Ollama.
+GEPRUEFT=nein
+if [ -f modell/navia-sicherheit.gguf ] && [ "$(sha256sum modell/navia-sicherheit.gguf | cut -d" " -f1)" = "$ERWARTET" ]; then GEPRUEFT=ja; fi
+if [ "$GEPRUEFT" != "ja" ] && [ "${NEUES_MODELL:-nein}" != "ja" ]; then
+  echo "Abbruch: kein geprüftes Modell (SHA-256 $ERWARTET) vorhanden. Neu herunterladen und bauen nur mit NEUES_MODELL=ja,"
+  echo "danach die neue Prüfsumme als ERWARTET eintragen und im Pull Request begründen."; exit 1
+fi
+
 echo "== 2. Modell herunterladen"
+if [ "$GEPRUEFT" != "ja" ]; then
 mkdir -p "$ORDNER"
 [ -f "$ORDNER/model.tar" ] || distil slm download --destination "$ORDNER" "$SLM"
 ls -la "$ORDNER"
 # Entpacken ohne absolute Pfade und ohne "../" (tar entfernt sie), nichts außerhalb des Modellordners
 for t in "$ORDNER"/*.tar "$ORDNER"/*.tar.gz; do [ -f "$t" ] && tar --no-same-owner -xf "$t" -C "$ORDNER"; done
 find "$ORDNER" -maxdepth 3 | head -40
+fi
 
 echo "== 3. In GGUF umwandeln"
 [ -f modell/navia-sicherheit.gguf ] || bash tools/gguf_bauen.sh "$ORDNER"
