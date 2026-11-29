@@ -661,3 +661,14 @@
   }, 60000);
   zustand('ruhe');
 })();
+
+// Oma-Test über den geheimen Link: Demo-Knöpfe ausblenden und den Namen der echten Person zeigen
+(function () {
+  if (new URLSearchParams(location.search).get('gast') === '1') {
+    for (const id of ['bNeu', 'leiste']) { const e = document.getElementById(id); if (e) e.style.display = 'none'; }
+  }
+  fetch('/api/status').then((a) => a.json()).then((s) => {
+    const wer = document.querySelector('#ingrid .wer');
+    if (wer && s.senior) wer.textContent = s.senior;
+  }).catch(() => {});
+})();

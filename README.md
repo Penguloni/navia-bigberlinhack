@@ -58,6 +58,21 @@ Results on the 144 held-out sentences, measured 28 November 2026:
 
 Details and every wrong answer: [`eval/ergebnisse.md`](eval/ergebnisse.md). The local run took 819 ms per sentence on a plain CPU (GitHub Codespace, no GPU) and 129 ms per sentence (median) on the pitch laptop, with identical answers.
 
+## Not another check-in call
+
+Most AI companions for older people are phone calls at set times. Between two calls, nobody knows how she is. Navia is a device that stays in the room.
+
+| | Check-in calls | Navia |
+|---|---|---|
+| When | at fixed times, then the call ends | always there, she talks whenever she wants |
+| Emergency | only noticed while a call is running | detected on the device in about 130 ms, also without internet |
+| Hardware | none, it uses her phone | a fabric speaker on her table, 3D-printed prototype |
+| Family | gets a report | writes messages that Navia reads aloud and can suggest topics to talk about |
+
+## Testing with a real person (Oma-Test)
+
+`NAVIA OMA-TEST STARTEN.bat` starts Navia for a test with a real older person over a secret link (phone or tablet), for example through the port forwarding in VS Code. Through the tunnel only the Navia page and its own endpoints are reachable; the family app, the demo controls, the test bench and the login stay local (`ueberTunnel()` and `gastDarf()` in `server.js`). The link expires after 6 hours, the test uses its own data folder (`daten-test`) and a neutral profile without Ingrid's story or medicine reminders.
+
 ## Voice AI in the wild: our noise metric
 
 Our metric for the track: **does Navia still catch an emergency when the TV is on, without raising false alarms?** The test bench at `/pruefstand` (`public/js/pruefstand.js`) speaks 8 emergency sentences and 8 everyday sentences in Navia's voice (Gradium), mixes in three TV voices talking at the same time, runs Gradium speech-to-text once without and once with ai-coustics in front, and lets the on-device model decide. **Pass** means at least 7 of 8 emergencies caught and no false alarm.

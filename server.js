@@ -614,6 +614,42 @@ function vonDiesemRechner(anfrage) {
   return lokal && !anfrage.headers['x-forwarded-for'];
 }
 
+// ---------------------------------------------------------------
+// Oma-Test: eine echte ältere Person spricht über einen geheimen Link mit Navia
+// (der Laptop ist dann über einen Tunnel wie die VS-Code-Portweiterleitung erreichbar)
+// ---------------------------------------------------------------
+const GAST = { token: S.omaTest ? crypto.randomBytes(18).toString('base64url') : null, bis: Date.now() + 6 * 60 * 60 * 1000 };
+
+// Kommt die Anfrage über einen Tunnel? Dann steht ein Domainname im Host (kein localhost, keine IP)
+// oder ein Proxy hat X-Forwarded-For gesetzt. Das Handy im WLAN (Host = IP) zählt nicht dazu.
+function ueberTunnel(anfrage) {
+  const host = String(anfrage.headers.host || '').toLowerCase().replace(/:\d+$/, '');
+  const istIp = /^\d{1,3}(\.\d{1,3}){3}$/.test(host) || host.startsWith('[');
+  return Boolean(anfrage.headers['x-forwarded-for'] || anfrage.headers['x-forwarded-host']) || (host !== 'localhost' && !istIp);
+}
+
+function hatGast(anfrage) {
+  if (!GAST.token || Date.now() > GAST.bis) return false;
+  const keks = String(anfrage.headers.cookie || '').split(';').map((k) => k.trim()).find((k) => k.startsWith('navia_gast='));
+  if (!keks) return false;
+  const a = Buffer.from(keks.slice('navia_gast='.length)), b = Buffer.from(GAST.token);
+  return a.length === b.length && crypto.timingSafeEqual(a, b);
+}
+
+// Was darf jemand von außen? Nur die Navia-Seite selbst, nie die Familien-App, die Demo oder den Prüfstand.
+const GAST_GET = new Set(['/navia', '/api/status', '/api/info', '/api/geraet/live']);
+const GAST_POST = new Set(['/api/geraet/ton', '/api/geraet/stimme', '/api/geraet/hoeren', '/api/geraet/live/start', '/api/geraet/live/ton',
+  '/api/geraet/live/ende', '/api/geraet/zustand', '/api/geraet/sagen']);
+function gastDarf(methode, weg) {
+  if (methode === 'GET') return GAST_GET.has(weg) || /^\/(css|js|img|fonts|vendor)\/[\w./-]+$/.test(weg) || weg === '/favicon.ico';
+  return methode === 'POST' && GAST_POST.has(weg);
+}
+
+function gastSeite(antwort, code, text) {
+  antwort.writeHead(code, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
+  antwort.end(`<!DOCTYPE html><html lang="de"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Navia</title><body style="font:20px/1.5 system-ui;padding:40px;color:#432712;background:#F8F4EC"><p>${text}</p></body></html>`);
+}
+
 function verdeckt(nummer) {
   const n = vonage.normalisiereNummer(nummer);
   return n.length > 6 ? '+' + n.slice(0, 4) + ' ••• ' + n.slice(-3) : '•••';
@@ -694,6 +730,18 @@ async function route(anfrage, antwort) {
   const url = new URL(anfrage.url, 'http://localhost');
   const weg = url.pathname;
   const methode = anfrage.method;
+
+  // Über einen Tunnel: nur der Oma-Test mit gültigem Link, alles andere bleibt zu
+  if (ueberTunnel(anfrage)) {
+    if (!S.omaTest) return gastSeite(antwort, 403, 'Navia ist hier nicht erreichbar.');
+    if (methode === 'GET' && weg === '/oma') {
+      const k = Buffer.from(String(url.searchParams.get('k') || '')), t = Buffer.from(GAST.token);
+      if (Date.now() > GAST.bis || k.length !== t.length || !crypto.timingSafeEqual(k, t)) return gastSeite(antwort, 403, 'Dieser Link gilt nicht mehr. Bitte frag Lean nach einem neuen.');
+      antwort.writeHead(302, { 'Set-Cookie': `navia_gast=${GAST.token}; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=${6 * 60 * 60}`, Location: '/navia?lang=de&gast=1', 'Cache-Control': 'no-store' });
+      return antwort.end();
+    }
+    if (!hatGast(anfrage) || !gastDarf(methode, weg)) return gastSeite(antwort, 403, 'Bitte öffne den Link, den du von Lean bekommen hast.');
+  }
 
   // Seiten
   // Das Pitch-Deck fragt hier, ob die Demo läuft
@@ -1124,6 +1172,12 @@ server.listen(S.port, S.host, async () => {
   console.log('  Schlüsseldatei gefunden: ' + (S.envGefunden ? 'ja' : 'NEIN (schluessel-vorlage.txt als schluessel.txt kopieren)'));
   console.log(`  Gemini ${ja(d.gemini)} | Gradium ${ja(d.gradium)} | Tavily ${ja(d.tavily)} | Vonage SMS/2FA ${ja(d.vonage)} | Vonage Anruf ${ja(vonage.anrufEingerichtet())} | ClickHouse ${ja(d.clickhouse)} | Anna-Telefon ${ja(d.familieTelefon)}`);
   console.log('  Familien-App auf diesem Laptop ohne SMS-Code: ' + (S.lokalOhneLogin ? 'an' : 'aus (LOKAL_OHNE_LOGIN=ja in schluessel.txt)'));
+  if (S.omaTest) {
+    console.log('');
+    console.log(`  OMA-TEST AN: ${S.seniorName}, Daten in "${S.datenOrdner}", Link gilt 6 Stunden`);
+    console.log('  Link für Oma = Adresse aus der VS-Code-Portweiterleitung + diesen Teil:');
+    console.log(`     /oma?k=${GAST.token}`);
+  }
   console.log(`  Sicherheitsmodell: ${ollama.laeuft ? (ollama.modellDa ? S.ollamaModell + ' läuft lokal' : S.ollamaModell + ' fehlt in Ollama, Regeln aktiv') : 'Ollama läuft nicht, Regeln aktiv'}`);
   console.log('');
   // Modell vorab laden, damit schon der erste Satz in der Demo schnell erkannt wird
