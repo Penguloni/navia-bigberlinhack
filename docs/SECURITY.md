@@ -23,7 +23,7 @@ Navia runs in the home of an older person and talks to her family. A mistake her
 
 ## Known limits (honest)
 
-- The device endpoints have no login, because the device and the server are the same box. If you set `HOST=0.0.0.0` for a demo, anyone in that Wi-Fi can talk to the device API. Use it only in a trusted network.
+- The device endpoints have no login, because the device and the server are the same box. With `HOST=0.0.0.0` other devices in the Wi-Fi only get the family app (with SMS login); the device API, the demo, live data and the test bench answer only on the machine itself.
 - Sessions live in memory; a server restart logs the family out.
 - No HTTPS in the local demo. A product would put the family app behind TLS.
 
@@ -48,3 +48,36 @@ Scan of `Penguloni/navia-bigberlinhack` with Aikido Security on 29 November 2026
 **Second scan: 0 open issues** (7 solved).
 
 ![Aikido after the fixes: 0 open issues](aikido-scan.jpg)
+
+## What leaves the device (precise)
+
+- **Ingrid's audio** goes to Gradium for speech-to-text, because the device has no speech recognition of its own. If Gradium cannot be reached, the browser's recognition takes over, on the device first; only without a local language pack it uses the browser's own online service.
+- **Her words** go to Gemini only after the local safety model has checked them (about 130 ms). Emergencies and suspected emergencies are never sent to the cloud.
+- **Search questions** go to Tavily when Gemini needs current information.
+- **Stored** are only labels with a time (pill taken, talked today, emergency), never the conversation.
+- The pitch-deck version of the live demo (`pitch/deck/livedemo`) can answer with Claude when the viewer allows it. It only sees the demo sentences typed or spoken in that page, never data from the real device.
+
+## Aikido AI code analysis (29 November, later scan)
+
+Aikido's AI code analysis found 16 grouped issues (33 single findings) that the rule-based scan did not see. We checked every finding against the code. Most were real, and they were worth it:
+
+| Finding (Aikido) | Severity | What we did |
+|---|---|---|
+| Emergency classifier fails open on symptom-only sentences | High | New symptom check (`symptomVerdacht` in `lib/sprache.js`): "my arm is numb, my face is drooping" now starts the second check ("Do you need help?") instead of small talk |
+| Demo OTP fallback bypasses family login | High | Simulated SMS code only for requests from the device itself |
+| Queued offline emergency deleted at midnight | High | Day change keeps an open emergency (`lib/speicher.js`) |
+| Speech dropped after a Gradium failure | High | Navia keeps listening with the on-device browser recognition right away |
+| Unsafe deserialization and shared `/tmp` in model conversion | High | Only `safetensors` accepted, private temp folder, checksum written and verified |
+| Shared `/tmp` paths and helpers in the video scripts | Medium, Low | All film scripts use a private folder in the user's home; effects load from the repository file |
+| Logout kept the server session alive | Medium | Logout now deletes the session on the server |
+| Strangers could burn the pending login code | Medium | Code check only with the cookie from the phone that requested it |
+| Login revealed the registered number | Low | Same answer for every number; rate limit before the check |
+| LAN clients could read live data and use the device API | Medium | In Wi-Fi mode other devices only get the family app |
+| Reminder queue shared between test and real profile | Medium | Reminders and voice choice live in the profile's own data folder |
+| Prompt injection could create reminders | Medium | Reminders only when Ingrid's own sentence asks for one |
+| "No, don't call" read as yes | Low | Explicit "don't call" wins in the answer to the second check |
+| Live demo: negation and past tense applied to the whole sentence | Medium | Each clause is checked on its own |
+| Microphone delegated to any local port in the pitch deck | Medium | Only `localhost:3333`, set as the iframe's allow list |
+| Unbounded RSS download | Low | Feeds are read up to 2 MB |
+| Speech sent to Gemini before the safety check, cloud ASR vs. privacy text | Medium | Gemini now waits for the local check; this document says exactly what leaves the device |
+| Film capture used real provider keys | Low | Capture starts the server with `OHNE_SCHLUESSEL=ja` |

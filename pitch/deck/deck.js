@@ -6,7 +6,8 @@
     var wunsch = new URLSearchParams(location.search).get('demo');
     try {
       var u = new URL(wunsch || '');
-      if (/^https?:$/.test(u.protocol) && /^(localhost|127\.0\.0\.1)$/.test(u.hostname)) return u.origin;
+      // Nur Navia auf diesem Rechner (Port 3333): nur dieser Seite gibt das Deck das Mikrofon weiter
+      if (/^https?:$/.test(u.protocol) && /^(localhost|127\.0\.0\.1)$/.test(u.hostname) && u.port === '3333') return u.origin;
     } catch (e) { /* keine gültige Adresse */ }
     return 'http://localhost:3333';
   })();
@@ -346,7 +347,7 @@
   function pruefeDemo() {
     demoErreichbar().then(function (ok) {
       if (folien[aktuell] !== demoFolie) return;
-      if (ok && !demoLive) { frameDemo.setAttribute('src', DEMO + '/demo/'); demoEingebettet = false; }
+      if (ok && !demoLive) { frameDemo.setAttribute('allow', 'microphone ' + DEMO + '; autoplay ' + DEMO + '; fullscreen'); frameDemo.setAttribute('src', DEMO + '/demo/'); demoEingebettet = false; }
       if (!ok && !demoEingebettet) {
         frameDemo.setAttribute('src', 'livedemo/index.html'); demoEingebettet = true;
         // Auf dem Laptop ohne App: Spracherkennung des Browsers hört gleich mit

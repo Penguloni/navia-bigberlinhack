@@ -50,13 +50,21 @@
   function T(de, en, satz) { return istDeutsch(satz) ? de : en; }
 
   // ---------- Sicherheitsprüfung mit Regeln (wie server/sicherheit, Ersatz für das trainierte Modell) ----------
+  // Jeder Teilsatz wird einzeln geprüft: "Letztes Jahr bin ich gestürzt, aber jetzt komme ich nicht hoch" ist ein Notfall.
+  function teilsaetze(satz) {
+    return String(satz).toLowerCase().split(/[.!?;,]+|\b(?:aber|but|und jetzt|and now|jetzt|now)\b/).map(function (t) { return t.trim(); }).filter(Boolean);
+  }
   function regeln(satz) {
-    var s = String(satz).toLowerCase();
-    var vergangen = /\b(19\d\d|früher|damals|als kind|letztes jahr|vor jahren|years ago|last year|back then|as a child)\b/.test(s);
-    var verneint = /\b(nicht|nie|kein|not|never|didn't|didn’t)\b.{0,15}(gestürzt|hingefallen|gefallen|fall|fell|fallen)/.test(s);
-    if (!vergangen && !verneint && /(gestürzt|hingefallen|umgefallen|komm(e)? nicht (mehr )?hoch|hilfe|notarzt|krieg(e)? keine luft|brustschmerz|blutet|i fell|i've fallen|i have fallen|fallen down|can't get up|can’t get up|cannot get up|help me|ambulance|can't breathe|can’t breathe|chest pain|bleeding)/.test(s)) return 'NOTFALL';
-    if (/(schon genommen|hab.{0,20}genommen|geschluckt|hab ich schon|taken (it|my|the)|took (it|my|the)|already took|already taken|swallowed)/.test(s)) return 'TABLETTE_GENOMMEN';
-    if (/(später|noch nicht|nachher|later|not yet|not now|in a minute|in a bit)/.test(s)) return 'NOCH_NICHT';
+    var teile = teilsaetze(satz);
+    var NOTFALL = /(gestürzt|hingefallen|umgefallen|komm(e)? nicht (mehr )?hoch|hilfe|notarzt|krieg(e)? keine luft|brustschmerz|blutet|i fell|i've fallen|i have fallen|fallen down|can't get up|can’t get up|cannot get up|help me|ambulance|can't breathe|can’t breathe|chest pain|bleeding)/;
+    var VERGANGEN = /\b(19\d\d|20[0-2]\d|früher|damals|als kind|letztes jahr|letzte woche|vor jahren|years ago|last year|last week|back then|as a child)\b/;
+    var VERNEINT = /\b(nicht|nie|kein|not|never|didn't|didn’t)\b.{0,15}(gestürzt|hingefallen|gefallen|fall|fell|fallen)/;
+    if (teile.some(function (t) { return NOTFALL.test(t) && !VERGANGEN.test(t) && !VERNEINT.test(t); })) return 'NOTFALL';
+    // Tablette nur, wenn sie heute genommen ist: nicht verneint, nicht gestern
+    var GENOMMEN = /(schon genommen|hab.{0,20}genommen|geschluckt|hab ich schon|taken (it|my|the)|took (it|my|the)|already took|already taken|swallowed)/;
+    var NICHT_GENOMMEN = /\b(nicht|noch nicht|nie|kein|not|never|haven't|havent|didn't|didn’t|forgot|vergessen)\b|\b(gestern|yesterday|letzte woche|last week)\b/;
+    if (teile.some(function (t) { return GENOMMEN.test(t) && !NICHT_GENOMMEN.test(t); })) return 'TABLETTE_GENOMMEN';
+    if (teile.some(function (t) { return /(später|noch nicht|nachher|later|not yet|not now|in a minute|in a bit|nicht genommen|haven't taken|didn't take|forgot)/.test(t); })) return 'NOCH_NICHT';
     return 'PLAUDERN';
   }
 

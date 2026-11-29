@@ -3,9 +3,13 @@
 import json, subprocess, glob, os, numpy as np
 import os as _os0
 # Feste Auswahl: Ordner der Sprecher-Dateien, Zeitplan und Ausgabe je Sprecher
-WAHL = {'garrett': ('/tmp/v5/vo', '/tmp/v7/vo-zeiten-garrett.json', '/tmp/v7/ton-garrett.wav'),
-        'elina': ('/tmp/v7/elina', '/tmp/v7/vo-zeiten-elina.json', '/tmp/v7/ton-elina.wav'),
-        'ohne': ('/tmp/v5/vo', '/tmp/v7/vo-zeiten.json', '/tmp/v7/ton-ohne-sprecher.wav')}
+import os as _os_arbeit
+# Privater Arbeitsordner im eigenen Home (nicht das gemeinsame /tmp, in das andere Nutzer schreiben könnten)
+ARBEIT = _os_arbeit.path.join(_os_arbeit.path.expanduser('~'), '.navia-film')
+_os_arbeit.makedirs(ARBEIT, mode=0o700, exist_ok=True)
+WAHL = {'garrett': (f'{ARBEIT}/v5/vo', f'{ARBEIT}/v7/vo-zeiten-garrett.json', f'{ARBEIT}/v7/ton-garrett.wav'),
+        'elina': (f'{ARBEIT}/v7/elina', f'{ARBEIT}/v7/vo-zeiten-elina.json', f'{ARBEIT}/v7/ton-elina.wav'),
+        'ohne': (f'{ARBEIT}/v5/vo', f'{ARBEIT}/v7/vo-zeiten.json', f'{ARBEIT}/v7/ton-ohne-sprecher.wav')}
 SPRECHER = _os0.environ.get('SPRECHER', 'garrett')
 if SPRECHER not in WAHL: raise ValueError('SPRECHER muss garrett, elina oder ohne sein')
 VO_ORDNER, ZEITEN_DATEI, TON_DATEI = WAHL[SPRECHER]
@@ -18,7 +22,7 @@ rng = np.random.default_rng(5)
 REIHE = ['l-echt', 'n02-reveal', 'n03-farben', 'n04-einrichten', 'n05-sprechen', 'n06-blick', 'n07-nachricht', 'n08-medizin', 'n09-pille', 'n10-notfall', 'n11-alarm', 'n115-modell', 'n12-test', 'n13-technik', 'n14-outro', 'n15-ende']
 def bilder(n):
     out = subprocess.run(['ffprobe', '-v', 'error', '-select_streams', 'v', '-count_packets', '-show_entries', 'stream=nb_read_packets',
-                          '-of', 'csv=p=0', f'/tmp/v5/szenen/{n}.mp4'], capture_output=True, text=True).stdout
+                          '-of', 'csv=p=0', f'{ARBEIT}/v5/szenen/{n}.mp4'], capture_output=True, text=True).stdout
     return int(out.strip().split(',')[0])
 START, t = {}, 0.0
 for n in REIHE: START[n] = t; t += bilder(n) / 30
@@ -78,7 +82,7 @@ def schneller(x, tempo):
         subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', f'{d}/a.wav', '-af', f'atempo={tempo}', f'{d}/b.wav'], check=True)
         return lies(f'{d}/b.wav')
 for k, a, b, s0, tempo in CLIPS:
-    x = lies(f'/tmp/stimme/sauber{k}n.wav'); x = np.concatenate([x[234:], np.zeros(234)])
+    x = lies(f'{ARBEIT}/stimme/sauber{k}n.wav'); x = np.concatenate([x[234:], np.zeros(234)])
     x = x[int(a * SR):int(b * SR)]
     if tempo != 1: x = schneller(x, tempo)
     lege(stimme, E + s0, rampe(x))
@@ -87,14 +91,15 @@ for k, a, b, s0, tempo in CLIPS:
 # ---------- Navias echte Stimme ----------
 messer = pyln.Meter(SR)
 def navia_satz(name, bis):
-    x = lies(f'/tmp/v5/navia/{name}.wav')[:int(bis * SR)]
+    x = lies(f'{ARBEIT}/v5/navia/{name}.wav')[:int(bis * SR)]
     x = pyln.normalize.loudness(x, messer.integrated_loudness(x), -18.5)
     return rampe(x, .005, .06)
 
 # ---------- 3. Echtes Klavier aus Samples ----------
 SAMP = {}
-for p in glob.glob('/tmp/klang/npy/*.npy'):
-    m, v = os.path.basename(p)[:-4].split('_'); SAMP[(int(m), int(v))] = np.load(p)
+for p in glob.glob(f'{ARBEIT}/klang/npy/*.npy'):
+    if os.path.getsize(p) > 50 * 1024 * 1024: continue  # Schutz: keine riesigen Dateien laden
+    m, v = os.path.basename(p)[:-4].split('_'); SAMP[(int(m), int(v))] = np.load(p, allow_pickle=False)
 TOENE = sorted(set(m for m, v in SAMP))
 def klavier(m, vel=.5, dauer=2.0, los=.45):
     s = min(TOENE, key=lambda x: abs(x - m)); d = m - s
@@ -136,7 +141,7 @@ def shaker(vol=1.0):
 # ---------- Sprecher (Gradium, Stimme Garrett) und Navias echte Stimme ----------
 VO = {}
 for n in range(1, 13):
-    x = lies(f'/tmp/v5/vo/v{n:02d}.wav')
+    x = lies(f'{ARBEIT}/v5/vo/v{n:02d}.wav')
     if n == 1: x = np.concatenate([x[:int(1.32 * SR)], x[int(1.56 * SR):]])   # Pause zwischen den Sätzen kürzer
     x = pyln.normalize.loudness(x, messer.integrated_loudness(x), -17.5); VO[n] = rampe(x, .005, .06)
 VO_ZEIT = {1: START['n02-reveal'] + 2.35, 2: START['n03-farben'] + .5, 3: START['n04-einrichten'] + .25, 4: START['n05-sprechen'] + .2,
@@ -146,7 +151,7 @@ OHNE_SPRECHER = SPRECHER == 'ohne'
 if SPRECHER == 'elina':
     # Elinas Aufnahme: 13 Zeilen, Startzeiten aus dem Plan der Sprechhilfe
     VO, VO_ZEIT = {}, {}
-    for z in json.load(open('/tmp/v7/plan-elina.json')):
+    for z in json.load(open(f'{ARBEIT}/v7/plan-elina.json')):
         x = lies(f"{VO_ORDNER}/v{z['nr']:02d}.wav")
         x = pyln.normalize.loudness(x, messer.integrated_loudness(x), -17.5); VO[z['nr']] = rampe(x, .005, .06); VO_ZEIT[z['nr']] = z['start']
 for n, t0 in VO_ZEIT.items():
@@ -272,7 +277,7 @@ frage_toene = frage_toene * .8 + np.stack([fftconvolve(frage_toene[:, c], ir[:, 
 musik += frage_toene
 for sp in (spaet, spaet2): musik += sp * .8 + np.stack([fftconvolve(sp[:, c], saal(1.4)[:, c])[:N] for c in (0, 1)], 1) * .45
 
-exec(open('/tmp/ton/ton5.py').read().split('# Wischer')[0].split('# ---------- Effekte, bewusst nicht von der Stange ----------')[1]
+exec(open(_os_arbeit.path.join(_os_arbeit.path.dirname(_os_arbeit.path.abspath(__file__)), 'ton5.py')).read().split('# Wischer')[0].split('# ---------- Effekte, bewusst nicht von der Stange ----------')[1]
      , {**globals(), 'klavier': lambda m, dauer=2.4, hart=1.0: klavier(m - 12, .4, dauer * .4, dauer * .6).mean(1), 'note': note}, globals())
 
 
@@ -284,7 +289,7 @@ for z in (41.4, 52.15): lege(sfx, abbild(z), kalimba(81), .16); lege(sfx, abbild
 for i, x in enumerate([190, 500, 810, 1120, 1430, 1740]): lege(sfx, abbild(68.3 + (6.2 * (x - 190) / 1550) * .9), kalimba([74, 76, 78, 81, 83, 86][i]), .15)
 for g in range(4):
     for d, m in ((0, 62 + g * 2), (.12, 66 + g * 2)): lege(sfx, abbild(57.3 + g * .35 + d), kalimba(m, 1.0), .11)
-senden = json.load(open('/tmp/film/tipp4.json'))[-1]['z'] + .3
+senden = json.load(open(f'{ARBEIT}/film/tipp4.json'))[-1]['z'] + .3
 for z in (senden - .1, 53.9): lege(sfx, abbild(z), holz(), .3)
 for z in (35.2, 37.85, 39.05): lege(sfx, abbild(z), uhr(), .2)
 rr = radio(2.9); rr *= np.clip((2.8 - np.arange(len(rr)) / SR) / .9, 0, 1); lege(sfx, abbild(13.0), rr, .1)
@@ -295,7 +300,7 @@ lege(sfx, abbild(7.5), kalimba(86), .1)
 for i, m in enumerate((74, 78, 81, 86)): lege(sfx, abbild(80.05 + i * .12), kalimba(m, 2.2), .12)
 
 # Tippgeräusche der App (klicks4) Stück für Stück umgerechnet
-_, kl = wavfile.read('/tmp/ton/klicks4.wav'); kl = kl.astype(float) / 32767
+_, kl = wavfile.read(f'{ARBEIT}/ton/klicks4.wav'); kl = kl.astype(float) / 32767
 if kl.ndim == 2: kl = kl.mean(1)
 for name, teile in MOTION.items():
     lokal = 0.0
@@ -333,7 +338,7 @@ def stoppuhr():
 
 
 # Sturz: echter Ton aus dem Clip (Schritte, Stolpern), die Zeitlupe tief, Aufprall, Gehstock klappert
-roh = lies('/tmp/v5/k4roh.wav'); roh = hoch(roh, 70)
+roh = lies(f'{ARBEIT}/v5/k4roh.wav'); roh = hoch(roh, 70)
 teil1 = roh[int(2.9 * SR):int(3.85 * SR)]
 teil2 = roh[int(3.85 * SR):int(4.35 * SR)]; teil2 = np.interp(np.arange(int(len(teil2) / .4)) * .4, np.arange(len(teil2)), teil2)
 lege(sfx, STURZ, rampe(teil1, .05, .01), 1.4); lege(sfx, STURZ + .95, rampe(tief(teil2, 3000), .01, .05), 1.8)
@@ -346,7 +351,7 @@ lege(sfx, FREI + .55, stoppuhr(), .35, .2)
 # Echte Berührungen in der App: kurzes Holz-Tock (Zeiten aus der Aufnahme, umgerechnet auf das Tempo der Szene)
 APP = {'n03-farben': ('farben', .3, 2.5), 'n04-einrichten': ('einrichten', .4, 1.35), 'n08-medizin': ('medizin', .9, 1.5), 'n11-alarm': ('alarm', 1.1, 1.4)}
 for szene, (aufn, a0, tempo) in APP.items():
-    for tp in json.load(open(f'/tmp/app/{aufn}.json'))['tipps']:
+    for tp in json.load(open(f'{ARBEIT}/app/{aufn}.json'))['tipps']:
         lok = (tp - a0) / tempo
         if 0 <= lok < bilder(szene) / 30: lege(sfx, START[szene] + lok, holz(), .22, .2)
 # Tippen von "Lotte": fünf leise Anschläge
@@ -360,7 +365,7 @@ for z, m in ((1.35, 74), (1.6, 76), (2.55, 81)): lege(sfx, START['n115-modell'] 
 lege(sfx, START['n11-alarm'] + .08, vibrieren(2.1, 51.15), .16)
 
 # ---------- 6. Fernseher im Nebenraum (aus rückwärts gespielter Sprache) ----------
-quellen = [lies(f'/tmp/stimme/roh{k}.wav') for k in (2, 3, 5)] + [lies(f'/tmp/v5/navia/{n}.wav') for n in ('notruf', 'erinnerung')]
+quellen = [lies(f'{ARBEIT}/stimme/roh{k}.wav') for k in (2, 3, 5)] + [lies(f'{ARBEIT}/v5/navia/{n}.wav') for n in ('notruf', 'erinnerung')]
 tv = np.concatenate([q[::-1] for q in quellen] * 2)
 tv = band(tv, 280, 3400); tv = tv / (np.abs(tv).max() + 1e-9)
 klein = saal(.6, .01); tv = np.stack([fftconvolve(tv, klein[:, c])[:len(tv)] for c in (0, 1)], 1) * .7 + np.stack([tv, tv], 1) * .3
@@ -415,7 +420,7 @@ for a_, b_ in zus:
     extra = np.minimum(extra, huelle2)
     print('Sprecher-Fenster', round(a_, 2), round(b_, 2), 'Abstand vorher', round(r, 1), 'dB')
 spuren['musik'] = spuren['musik'] * extra[:, None]
-if _os.environ.get('STEMS'): np.savez('/tmp/v5/stems.npz', **{k: v[:int(DAUER * SR)].astype(np.float32) for k, v in spuren.items()})
+if _os.environ.get('STEMS'): np.savez(f'{ARBEIT}/v5/stems.npz', **{k: v[:int(DAUER * SR)].astype(np.float32) for k, v in spuren.items()})
 mix = sum(spuren.values())
 mix = mix[:int(DAUER * SR)]
 # Ausblenden am Ende

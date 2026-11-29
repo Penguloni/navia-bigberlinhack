@@ -3,8 +3,12 @@
 import json, subprocess, numpy as np
 from scipy.signal import butter, lfilter
 from scipy.io import wavfile
+import os as _os_arbeit
+# Privater Arbeitsordner im eigenen Home (nicht das gemeinsame /tmp, in das andere Nutzer schreiben könnten)
+ARBEIT = _os_arbeit.path.join(_os_arbeit.path.expanduser('~'), '.navia-film')
+_os_arbeit.makedirs(ARBEIT, mode=0o700, exist_ok=True)
 SR = 48000
-sz = json.load(open('/tmp/live/szenen.json'))
+sz = json.load(open(f'{ARBEIT}/live/szenen.json'))
 DAUER = sz[-1]['start'] + sz[-1]['dauer'] + 0.9; N = int(DAUER * SR)
 rng = np.random.default_rng(31)
 note = lambda m: 440.0 * 2 ** ((m - 69) / 12)
@@ -20,12 +24,12 @@ def hoch(x, f): bb, aa = butter(2, f / (SR / 2), 'high'); return lfilter(bb, aa,
 # ---------- Elinas Stimme ----------
 for s in sz:
     k = s['k']
-    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', f'/tmp/live/k{k}.mp4', '-ac', '1', '-ar', str(SR),
+    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', f'{ARBEIT}/live/k{k}.mp4', '-ac', '1', '-ar', str(SR),
                     '-af', 'highpass=f=100,afftdn=nf=-28,acompressor=threshold=-24dB:ratio=3:attack=5:release=120,loudnorm=I=-17:TP=-2',
-                    f'/tmp/live/s{k}.wav'], check=True)
+                    f'{ARBEIT}/live/s{k}.wav'], check=True)
     if k == 4: continue                       # Sturz: Originalton weg, dafür Effekte
     # Stimme ohne Mikro gesäubert: WPE gegen Hall, DeepFilterNet3 gegen Rauschen, dann EQ (siehe stimme-kette.py)
-    _, x = wavfile.read(f'/tmp/stimme/sauber{k}n.wav'); x = x.astype(float) / 32768   # schon auf -17 LUFS mit Limiter
+    _, x = wavfile.read(f'{ARBEIT}/stimme/sauber{k}n.wav'); x = x.astype(float) / 32768   # schon auf -17 LUFS mit Limiter
     x = np.concatenate([x[234:], np.zeros(234)])          # 5 ms Versatz der Kette ausgleichen
     for a, b, r in s['stuecke']:
         if not r: continue
@@ -121,5 +125,5 @@ sw = rueckwaerts(HELL[0], 1.2); lege(sfx, DAUER - .6 - len(sw) / SR + .3, sw, .3
 
 mix = stimme * .9 + musik / np.abs(musik).max() * .32 + sfx / np.abs(sfx).max() * .4
 mix = np.tanh(mix * 1.1) / np.tanh(1.1)
-wavfile.write('/tmp/live/live-ton.wav', SR, (mix / np.abs(mix).max() * .89 * 32767).astype(np.int16))
+wavfile.write(f'{ARBEIT}/live/live-ton.wav', SR, (mix / np.abs(mix).max() * .89 * 32767).astype(np.int16))
 print('ok', round(DAUER, 2), 'Sturz bei', round(sturz, 2))

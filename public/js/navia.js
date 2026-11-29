@@ -511,13 +511,16 @@
     }
     if (modus === 'gradium') {
       try { const text = await hoereMitGradium(mitVorlauf); gradiumFehler = 0; return text; } catch {
-        // Erst nach drei Fehlern hintereinander auf die Erkennung des Browsers wechseln (bei leerem Guthaben sofort)
+        // Gradium antwortet nicht: den Satz nicht einfach fallen lassen (es könnte ein Notfall sein).
+        // Sofort mit der Erkennung des Browsers weiterhören, möglichst auf dem Gerät. Ingrid sieht, dass Navia zuhört.
         gradiumFehler++;
-        if (gradiumFehler < 3 && !gradiumLeer) return '';
-        modus = 'browser';
+        if (gradiumFehler >= 3 || gradiumLeer) modus = 'browser';
+        if (window.SpeechRecognition || window.webkitSpeechRecognition) { zustand('hoert'); return hoereMitBrowser(true).catch(() => ''); }
+        return '';
       }
     }
-    if (modus === 'browser') return hoereMitBrowser().catch(() => '');
+    // Erkennung des Browsers: zuerst auf dem Gerät (ohne Cloud), nur ohne Sprachpaket über den Dienst des Browsers
+    if (modus === 'browser') return hoereMitBrowser(true).catch(() => '');
     return '';
   }
 

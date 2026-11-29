@@ -38,7 +38,7 @@ Every sentence is also checked on the device by a small model we fine-tuned at t
 - [x] `eval/pruefstand.md` filled with real numbers (with and without ai-coustics)
 - [x] README: setup, every API and tool, technical documentation, results
 - [x] Demo video (1:46): explanation plus walkthrough of the key features
-- [ ] Video uploaded (Loom or unlisted YouTube), link added to the form and to the README
+- [x] Video uploaded (unlisted YouTube: https://youtu.be/acb9Qy6Lzxs), link in the README
 - [x] Aikido scan: 9 findings, all fixed, rescan 0 open (`docs/SECURITY.md`, `docs/aikido-scan.jpg`)
 - [ ] Repo public, fonts and model weights not included (see `.gitignore`)
 - [ ] Form: forms.techeurope.io/bbh-submission, tick Gradium and Aikido

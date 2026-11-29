@@ -1,11 +1,15 @@
 # Echte Klicks durch Elinas Familien-App aufnehmen (lokaler Navia-Server im Ersatzmodus, keine echten SMS oder Anrufe).
 # Ein sichtbarer Finger zeigt jede Berührung. Aufnahme per CDP-Screencast mit Zeitstempeln, danach feste 30 Bilder pro Sekunde.
 import asyncio, base64, json, os, subprocess, sys, time
+import os as _os_arbeit
+# Privater Arbeitsordner im eigenen Home (nicht das gemeinsame /tmp, in das andere Nutzer schreiben könnten)
+ARBEIT = _os_arbeit.path.join(_os_arbeit.path.expanduser('~'), '.navia-film')
+_os_arbeit.makedirs(ARBEIT, mode=0o700, exist_ok=True)
 TIPPS = []
 from playwright.async_api import async_playwright
 
 BASIS = 'http://localhost:3333'
-AUSGABE = '/tmp/app'  # alle Dateien landen nur hier
+AUSGABE = f'{ARBEIT}/app'  # alle Dateien landen nur hier
 
 def sicherer_name(name):
     # Nur bekannte Abläufe aus kleinen Buchstaben: so kann kein Pfad aus der Kommandozeile woanders hinzeigen

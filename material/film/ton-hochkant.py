@@ -4,6 +4,10 @@ from scipy.signal import butter, lfilter, fftconvolve
 from scipy.io import wavfile
 import pyloudnorm as pyln
 
+import os as _os_arbeit
+# Privater Arbeitsordner im eigenen Home (nicht das gemeinsame /tmp, in das andere Nutzer schreiben könnten)
+ARBEIT = _os_arbeit.path.join(_os_arbeit.path.expanduser('~'), '.navia-film')
+_os_arbeit.makedirs(ARBEIT, mode=0o700, exist_ok=True)
 SR = 48000; rng = np.random.default_rng(9)
 # Ablauf wie in hochkant.html
 A = [('kalt', None, None, None, 5.9), ('elina', 1, .3, 5.5, None), ('elina', 2, .75, 3.06, None), ('elina', 6, .2, 3.97, None),
@@ -31,8 +35,9 @@ def rampe(x, a=.02, b=.02):
     if n2: x[-n2:] *= (np.linspace(1, 0, n2)[:, None] if x.ndim == 2 else np.linspace(1, 0, n2))
     return x
 SAMP = {}
-for p in glob.glob('/tmp/klang/npy/*.npy'):
-    m, v = os.path.basename(p)[:-4].split('_'); SAMP[(int(m), int(v))] = np.load(p)
+for p in glob.glob(f'{ARBEIT}/klang/npy/*.npy'):
+    if os.path.getsize(p) > 50 * 1024 * 1024: continue  # Schutz: keine riesigen Dateien laden
+    m, v = os.path.basename(p)[:-4].split('_'); SAMP[(int(m), int(v))] = np.load(p, allow_pickle=False)
 TOENE = sorted(set(m for m, v in SAMP))
 def klavier(m, vel=.5, dauer=2.0, los=.45):
     s = min(TOENE, key=lambda x: abs(x - m)); d = m - s
@@ -56,7 +61,7 @@ def saal(sek=2.3, vor=.025):
     n = int(sek * SR); t = np.arange(n) / SR; ir = rng.standard_normal((n, 2)) * np.exp(-t * 6.91 / sek)[:, None]
     ir = tief(ir, 5200); ir[:int(vor * SR)] = 0; return ir / np.sqrt((ir ** 2).sum(0))
 # Effekte aus der Motion-Grafik (wolle, holz, rueckwaerts ...)
-exec(open('/tmp/ton/ton5.py').read().split('# Wischer')[0].split('# ---------- Effekte, bewusst nicht von der Stange ----------')[1],
+exec(open(_os_arbeit.path.join(_os_arbeit.path.dirname(_os_arbeit.path.abspath(__file__)), 'ton5.py')).read().split('# Wischer')[0].split('# ---------- Effekte, bewusst nicht von der Stange ----------')[1],
      {**globals(), 'klavier': lambda m, dauer=2.4, hart=1.0: klavier(m - 12, .4, dauer * .4, dauer * .6).mean(1)}, globals())
 def holzfall(n=6, f0=780):
     out = np.zeros(int(1.4 * SR)); z = 0.0; a = 1.0
@@ -77,10 +82,10 @@ def stoppuhr():
 # ---------- Stimmen ----------
 for (name, k, a, b, d), st in zip(A, START):
     if name == 'elina':
-        x = lies(f'/tmp/stimme/sauber{k}n.wav'); x = np.concatenate([x[234:], np.zeros(234)])
+        x = lies(f'{ARBEIT}/stimme/sauber{k}n.wav'); x = np.concatenate([x[234:], np.zeros(234)])
         lege(stimme, st, rampe(x[int(a * SR):int(b * SR)]))
 messer = pyln.Meter(SR)
-x = lies('/tmp/v5/navia/notruf.wav')[:int(3.3 * SR)]; x = pyln.normalize.loudness(x, messer.integrated_loudness(x), -18.5)
+x = lies(f'{ARBEIT}/v5/navia/notruf.wav')[:int(3.3 * SR)]; x = pyln.normalize.loudness(x, messer.integrated_loudness(x), -18.5)
 navia = np.zeros((N, 2)); frei = START[5] + 1.19; lege(navia, START[5] + 1.44, rampe(x, .005, .06))
 
 # ---------- Musik ----------
@@ -126,7 +131,7 @@ musik *= tor[:, None]
 musik += spaet * .8 + np.stack([fftconvolve(spaet[:, c], saal(1.4)[:, c])[:N] for c in (0, 1)], 1) * .45
 
 # ---------- Effekte ----------
-roh = hoch(lies('/tmp/v5/k4roh.wav'), 70)
+roh = hoch(lies(f'{ARBEIT}/v5/k4roh.wav'), 70)
 t1 = roh[int(2.9 * SR):int(3.85 * SR)]; t2 = roh[int(3.85 * SR):int(4.35 * SR)]; t2 = np.interp(np.arange(int(len(t2) / .4)) * .4, np.arange(len(t2)), t2)
 lege(sfx, k0 + .3, rampe(t1, .2, .01), 1.4); lege(sfx, k0 + 1.25, rampe(tief(t2, 3000), .01, .05), 1.8)
 lege(sfx, k0 + 2.5, bumm(), .55); lege(sfx, k0 + 2.52, holzfall(), .22, .25)
@@ -140,7 +145,7 @@ lege(sfx, START[5] + 1.74, stoppuhr(), .35, .2)
 for i, m in enumerate((74, 78, 81, 86)): lege(sfx, e0 + .05 + i * .12, kalimba(m, 2.2), .12)
 sw = rueckwaerts([62, 66, 69, 74], .9); lege(sfx, e0 + .02 - len(sw) / SR, sw, .18)
 # Fernseher im Nebenraum
-qu = [lies(f'/tmp/stimme/roh{k}.wav') for k in (2, 3, 5)] + [lies(f'/tmp/v5/navia/{n}.wav') for n in ('notruf', 'erinnerung')]
+qu = [lies(f'{ARBEIT}/stimme/roh{k}.wav') for k in (2, 3, 5)] + [lies(f'{ARBEIT}/v5/navia/{n}.wav') for n in ('notruf', 'erinnerung')]
 tv = band(np.concatenate([q[::-1] for q in qu] * 2), 280, 3400); tv /= np.abs(tv).max()
 kl = saal(.6, .01); tv = np.stack([fftconvolve(tv, kl[:, c])[:len(tv)] for c in (0, 1)], 1) * .7 + np.stack([tv, tv], 1) * .3
 lege(atmo, k0, rampe(tv[int(3 * SR):int(7.8 * SR)], .4, .25), .07)
@@ -155,5 +160,5 @@ for i in range(0, N, 480):
 mix = stimme * .6 + navia * .72 + musik / np.abs(musik).max() * .8 * (1 - .7 * duck)[:, None] + sfx / np.abs(sfx).max() * .75 * (1 - .25 * duck)[:, None] + atmo * 1.4
 mix = mix[:int(DAUER * SR)]; n = int(1.0 * SR); mix[-n:] *= np.linspace(1, 0, n)[:, None] ** 1.5
 mix = np.tanh(mix * 1.05) / np.tanh(1.05)
-wavfile.write('/tmp/v5/ton-hochkant.wav', SR, (mix / np.abs(mix).max() * .9 * 32767).astype(np.int16))
+wavfile.write(f'{ARBEIT}/v5/ton-hochkant.wav', SR, (mix / np.abs(mix).max() * .9 * 32767).astype(np.int16))
 print('ok', round(len(mix) / SR, 2))

@@ -4,6 +4,8 @@
 
 ![Navia: the knitted voice companion and the family app](docs/navia-hero.jpg)
 
+**Demo video (1:47):** https://youtu.be/acb9Qy6Lzxs
+
 **In numbers**
 
 - **35 of 36** emergencies caught on 144 sentences the model never saw, **0 false alarms** (keyword list: 12 missed, 11 false alarms)
@@ -111,6 +113,21 @@ What this shows:
 - Navia passes up to a loud TV (5 dB below her voice), with and without ai-coustics.
 - When the TV is as loud as she is, ai-coustics triples the emergencies that get through (1 to 3 of 8). That is still not good enough, and with ai-coustics there was one false alarm. This is the next thing we are improving.
 - The word error rate rises with the TV mostly because speech-to-text also writes down the TV voices (for example "and now ..."), which is why it can go above 100 %. A TV is speech too, so speech enhancement cannot simply remove it. Next test: household noise without speech (vacuum cleaner, dishes, street) and more sentences per level.
+
+## How Navia differs from what exists
+
+Companions for older people exist, open source and commercial. What we did not find is one that is also a safety net:
+
+| | Companion talk | Hears an emergency itself | Works with the TV on (measured) | Works offline | Family sees status, not conversations |
+|---|---|---|---|---|---|
+| ElliQ (commercial robot) | yes | no, a review notes it cannot call emergency services | not published | not stated | not stated |
+| Chatty Friend (open source, Raspberry Pi) | yes | no | not published | no (cloud realtime model) | no |
+| care-voice (open source, daily check-in) | short check-in | flags concerning answers in a check-in | not published | yes (rules) | plain-language alerts to carers |
+| **Navia** | yes | **yes, on-device model, 35 of 36** | **yes, 8 of 8, ai-coustics triples recall at full TV volume** | **yes** | **yes, labels only** |
+
+Reviews of companion devices say the same thing again and again: they are companions, not safety systems, and a parent may say "I'm hurt" to the companion instead of pressing an alarm button. Navia is built for exactly that sentence.
+
+Sources: [The Senior List, ElliQ review](https://www.theseniorlist.com/aging-in-place/elliq/), [Chatty Friend](https://github.com/Chapplication/chatty-friend), [care-voice](https://pypi.org/project/care-voice/), [AI Insights News, talking devices for seniors 2026](https://aiinsightsnews.net/?p=11866). Checked on 29 November 2026.
 
 ## Setup
 
