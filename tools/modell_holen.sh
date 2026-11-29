@@ -6,6 +6,9 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 ARBEIT="$(mktemp -d)"; chmod 700 "$ARBEIT"; trap 'rm -rf "$ARBEIT"' EXIT
 SLM=0a39653f-587b-49bf-8cb0-3e35bee0e0e9   # unser Training bei distil labs
+# SHA-256 genau des Modells, das wir trainiert und gemessen haben (eval/ergebnisse.md), festgehalten am 29.11.2026.
+# Steht im Repository und wird geprüft, bevor Ollama das Modell lädt. Ein absichtlich neu gebautes Modell: NEUES_MODELL=ja
+ERWARTET=ea8767b28909bdea569456eb00000c3ec25d178a4c4601b8e96464ad8c8c45f6
 ORDNER="modell/$SLM"
 
 echo "== 1. Ergebnis bei distil labs"
@@ -21,8 +24,11 @@ find "$ORDNER" -maxdepth 3 | head -40
 
 echo "== 3. In GGUF umwandeln"
 [ -f modell/navia-sicherheit.gguf ] || bash tools/gguf_bauen.sh "$ORDNER"
-# Echtheit: Das Modell muss genau die Datei sein, deren Prüfsumme beim Bauen festgehalten wurde
-if [ -f modell/navia-sicherheit.gguf.sha256 ]; then sha256sum -c modell/navia-sicherheit.gguf.sha256 || { echo "Abbruch: Prüfsumme des Modells stimmt nicht"; exit 1; }; fi
+# Echtheit: nur genau das Modell, dessen Prüfsumme oben im Repository steht
+IST="$(sha256sum modell/navia-sicherheit.gguf | cut -d" " -f1)"
+if [ "$IST" != "$ERWARTET" ] && [ "${NEUES_MODELL:-nein}" != "ja" ]; then
+  echo "Abbruch: Prüfsumme $IST passt nicht zum geprüften Modell. Absichtlich neu gebaut? Dann NEUES_MODELL=ja setzen und ERWARTET anpassen."; exit 1
+fi
 
 echo "== 4. Ollama einrichten"
 # Ollama selbst installieren (ollama.com/download); wir führen kein Skript aus dem Netz direkt aus

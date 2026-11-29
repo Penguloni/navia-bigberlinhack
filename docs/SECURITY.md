@@ -88,4 +88,4 @@ Aikido's AI code analysis found 16 grouped issues (33 single findings) that the 
 | Hanging up did not stop the browser voice | Low | Hang-up cancels speech |
 | Login in demo mode answered differently per number | Low | Same answer for every number |
 
-**Accepted risk:** the model file comes from our own distil labs account over authenticated HTTPS (`distil slm download`). We record its SHA-256 when we build it and check it before use; a signature from distil labs would be the next step.
+**Model integrity:** the model file comes from our own distil labs account over authenticated HTTPS (`distil slm download`). The SHA-256 of exactly the model we trained and measured is pinned in `tools/modell_holen.sh` and checked before Ollama loads it (`ea8767b2…c45f6`, the same digest Ollama shows for the running model).
