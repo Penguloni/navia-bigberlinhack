@@ -100,6 +100,10 @@ Results on the 144 held-out sentences, measured 28 November 2026:
 | Base model Qwen3-0.6B, untrained | 25.7 % | | | distil labs evaluation |
 | **Navia model, distil labs, local in Ollama** | **138/144 (96 %)** | **1** | **0** | `eval/vergleich.js` (distil labs: 95.8 %) |
 
+Base model vs trained model as reported by the distil labs platform for our SLM `0a39653f` (screenshot, 29 November 2026):
+
+<p align="center"><img src="docs/bilder/distil-metriken.jpg" alt="distil labs metrics: base model 25.69 %, tuned model 95.83 % (Rouge, Binary, LLM-as-a-Judge), reference-free judge 25.00 % vs 93.06 %" width="70%"></p>
+
 Details and every wrong answer: [`eval/ergebnisse.md`](eval/ergebnisse.md). The local run took 819 ms per sentence on a plain CPU (GitHub Codespace, no GPU) and 129 ms per sentence (median) on the pitch laptop, with identical answers.
 
 ## Not another check-in call
