@@ -244,12 +244,11 @@ Full details: [`docs/APIS.md`](docs/APIS.md).
 
 ## Built with coding agents, traced with Entire
 
-Two people built Navia in one weekend, with coding agents doing much of the typing. A diff alone does not say why an agent changed something, so we use [Entire](https://entire.com) to keep the reasoning next to the code:
+Two people built Navia in one weekend, with coding agents doing much of the typing. A diff alone does not say why an agent changed something, so during the hackathon we used [Entire](https://entire.com) to keep the reasoning next to the code:
 
-- **Every agent commit links to its session.** Commits made by Claude Code carry an `Entire-Checkpoint` trailer. On Entire you can open the session behind it: the prompt, the tool calls, and the decisions. Example: commit `c8e6775` (second check against false alarms) links to the session of the same name.
-- **Overview:** https://entire.com/gh/Penguloni/navia-bigberlinhack, all sessions: https://entire.com/gh/Penguloni/navia-bigberlinhack/sessions
-- **Trails instead of pull requests.** The second safeguard (Navia asks once before it alerts the family) went through [Entire trail 1](https://entire.com/gh/Penguloni/-/trails/1): Claude Code wrote the tests (`npm test`), Entire's review agents scored the change (code review: pass, slop: low), and it was merged into main from the trail.
-- **Mirror in the EU (Frankfurt).** Navia is about privacy for older people, so our code and agent history also live in an EU region, next to the US primary.
+- **Agent commits were linked to their sessions.** Commits made by Claude Code carry an `Entire-Checkpoint` trailer, for example commit `c8e6775` (second check against false alarms).
+- **Trails instead of pull requests.** The second safeguard (Navia asks once before it alerts the family) went through an Entire trail: Claude Code wrote the tests (`npm test`), Entire's review agents scored the change (code review: pass, slop: low), and it was merged into main from the trail.
+- **After the hackathon** we removed the recorded agent sessions and the Entire mirror for privacy. The trailers in the commit history remain.
 
 ## What was prepared before the hackathon
 
