@@ -168,6 +168,8 @@ cp schluessel-vorlage.txt schluessel.txt   # optional: paste your API keys; with
 node server.js                              # Windows: double-click "NAVIA STARTEN.bat"
 ```
 
+On Windows there are three more shortcuts: `NAVIA DEMO STARTEN.bat` (family app without SMS login, only on this computer), `APP OEFFNEN.bat` (family app in a phone-sized window) and `PITCH STARTEN.bat` (the pitch deck on port 3344, with the live demo).
+
 Open:
 
 - `http://localhost:3333/demo` demo view: the device at Ingrid's home on the left (with demo buttons), Anna's phone on the right
@@ -244,9 +246,9 @@ Full details: [`docs/APIS.md`](docs/APIS.md).
 
 Two people built Navia in one weekend, with coding agents doing much of the typing. A diff alone does not say why an agent changed something, so we use [Entire](https://entire.com) to keep the reasoning next to the code:
 
-- **Every agent commit links to its session.** Commits made by Claude Code carry an `Entire-Checkpoint` trailer. On Entire you can open the session behind it: the prompt, the tool calls, and the decisions. Example: commit `3ed52ad` (second check against false alarms) links to the session of the same name.
+- **Every agent commit links to its session.** Commits made by Claude Code carry an `Entire-Checkpoint` trailer. On Entire you can open the session behind it: the prompt, the tool calls, and the decisions. Example: commit `c8e6775` (second check against false alarms) links to the session of the same name.
 - **Overview:** https://entire.com/gh/Penguloni/navia-bigberlinhack, all sessions: https://entire.com/gh/Penguloni/navia-bigberlinhack/sessions
-- **Trails instead of pull requests.** The second safeguard (Navia asks once before it alerts the family) went through [Entire trail 1](https://entire.com/gh/Penguloni/-/trails/1): Claude Code wrote the tests (`npm test`), Entire's review agents scored the change (code review: pass, slop: low), and it was merged from the trail as pull request #2.
+- **Trails instead of pull requests.** The second safeguard (Navia asks once before it alerts the family) went through [Entire trail 1](https://entire.com/gh/Penguloni/-/trails/1): Claude Code wrote the tests (`npm test`), Entire's review agents scored the change (code review: pass, slop: low), and it was merged into main from the trail.
 - **Mirror in the EU (Frankfurt).** Navia is about privacy for older people, so our code and agent history also live in an EU region, next to the US primary.
 
 ## What was prepared before the hackathon
